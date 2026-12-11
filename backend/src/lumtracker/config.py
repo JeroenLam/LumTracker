@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -52,14 +52,39 @@ class _TomlFileSource(PydanticBaseSettingsSource):
         return dict(self._data)
 
 
+class ProviderConfig(BaseModel):
+    """Per-provider settings: ``[providers.<name>]`` in config.toml.
+
+    Any extra key is a provider option (``api_key`` etc.), reachable via :attr:`options`.
+    Environment form: ``LUMTRACKER_PROVIDERS__<NAME>__ENABLED=false``,
+    ``LUMTRACKER_PROVIDERS__TMDB__API_KEY=...``.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    enabled: bool = True
+    priority: int = 100  # lower = preferred when merging metadata
+
+    @property
+    def options(self) -> dict[str, Any]:
+        """Provider-specific options (everything except ``enabled``/``priority``)."""
+        return dict(self.model_extra or {})
+
+    def __repr__(self) -> str:  # never print secrets such as API keys
+        return f"ProviderConfig(enabled={self.enabled}, priority={self.priority}, options=<hidden>)"
+
+
 class Settings(BaseSettings):
     """LumTracker runtime configuration."""
 
-    model_config = SettingsConfigDict(env_prefix=ENV_PREFIX, extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix=ENV_PREFIX, env_nested_delimiter="__", extra="ignore"
+    )
 
     data_dir: Path = Path(DEFAULT_DATA_DIR)
     static_dir: Path = Path("/app/static")
     database_url: str | None = None  # default: sqlite file in data_dir
+    providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     log_level: str = "INFO"
     log_json: bool = False
     host: str = "0.0.0.0"

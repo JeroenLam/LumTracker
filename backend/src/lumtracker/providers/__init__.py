@@ -1,0 +1,54 @@
+"""Metadata providers: pluggable data sources behind a single interface."""
+
+from lumtracker.providers.base import MetadataProvider, ProviderCapabilities
+from lumtracker.providers.client import ProviderHttpClient, RateLimiter, TTLCache
+from lumtracker.providers.dto import (
+    CreditDTO,
+    ImageDTO,
+    MediaDetails,
+    RelationDTO,
+    SearchResult,
+    TagDTO,
+    TitleDTO,
+    UnitInfo,
+)
+from lumtracker.providers.errors import (
+    NotFound,
+    ProviderConfigError,
+    ProviderError,
+    ProviderUnavailable,
+    RateLimited,
+    UnsupportedMediaType,
+)
+from lumtracker.providers.registry import (
+    ProviderRegistry,
+    load_builtin_providers,
+    register_provider,
+    registered_provider_classes,
+)
+
+__all__ = [
+    "CreditDTO",
+    "ImageDTO",
+    "MediaDetails",
+    "MetadataProvider",
+    "NotFound",
+    "ProviderCapabilities",
+    "ProviderConfigError",
+    "ProviderError",
+    "ProviderHttpClient",
+    "ProviderRegistry",
+    "ProviderUnavailable",
+    "RateLimited",
+    "RateLimiter",
+    "RelationDTO",
+    "SearchResult",
+    "TTLCache",
+    "TagDTO",
+    "TitleDTO",
+    "UnitInfo",
+    "UnsupportedMediaType",
+    "load_builtin_providers",
+    "register_provider",
+    "registered_provider_classes",
+]

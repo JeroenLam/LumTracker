@@ -20,6 +20,7 @@ from lumtracker.db import (
 from lumtracker.errors import register_exception_handlers
 from lumtracker.logging import configure_logging
 from lumtracker.middleware import RequestIdMiddleware
+from lumtracker.providers import ProviderRegistry, load_builtin_providers
 from lumtracker.static import mount_static
 
 logger = logging.getLogger(__name__)
@@ -35,10 +36,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     engine = create_engine(url)
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
+    load_builtin_providers()
+    app.state.providers = ProviderRegistry(settings.providers)
     logger.info("Database ready (%s)", engine.url.render_as_string())
     try:
         yield
     finally:
+        await app.state.providers.aclose()
         await engine.dispose()
 
 
