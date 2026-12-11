@@ -70,6 +70,7 @@ class Media(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     metadata_refreshed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
+    units_refreshed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
 
     titles: Mapped[list[MediaTitle]] = relationship(
         back_populates="media", cascade="all, delete-orphan", passive_deletes=True, lazy="selectin"

@@ -74,6 +74,27 @@ class ProviderConfig(BaseModel):
         return f"ProviderConfig(enabled={self.enabled}, priority={self.priority}, options=<hidden>)"
 
 
+class AggregationSettings(BaseModel):
+    """Tuning for how provider data is merged (``[aggregation]`` in config.toml)."""
+
+    #: Per field group, provider names in order of preference, e.g.
+    #: ``{"description": ["jikan", "anilist"]}``. Unlisted providers follow in their
+    #: configured priority order. Groups: see ``lumtracker.aggregation.merge.FIELD_GROUPS``.
+    field_priority: dict[str, list[str]] = Field(default_factory=dict)
+    #: Look for the same work at providers that gave no explicit id, by title similarity.
+    fuzzy_matching: bool = True
+    #: Minimum title similarity (0-1) for the fuzzy fallback to accept a candidate.
+    match_threshold: float = Field(default=0.9, ge=0.5, le=1.0)
+    #: Per provider call, seconds.
+    provider_timeout: float = Field(default=15.0, gt=0)
+    #: Hours before metadata/units are considered stale, per release status
+    #: (``releasing``, ``finished``, ...). Missing statuses use built-in defaults.
+    metadata_ttl_hours: dict[str, float] = Field(default_factory=dict)
+    units_ttl_hours: dict[str, float] = Field(default_factory=dict)
+    #: Download and cache covers/banners under ``<data_dir>/images``.
+    cache_images: bool = True
+
+
 class Settings(BaseSettings):
     """LumTracker runtime configuration."""
 
@@ -85,6 +106,7 @@ class Settings(BaseSettings):
     static_dir: Path = Path("/app/static")
     database_url: str | None = None  # default: sqlite file in data_dir
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
+    aggregation: AggregationSettings = Field(default_factory=AggregationSettings)
     log_level: str = "INFO"
     log_json: bool = False
     host: str = "0.0.0.0"
