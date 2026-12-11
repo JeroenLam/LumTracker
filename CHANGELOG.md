@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Multi-arch image build: the frontend stage now runs on the build host's architecture instead of under
+  QEMU, which crashed with SIGILL when publishing.
+
 ### Added
 
 - Documentation: installation guide, configuration reference, FAQ, contributing guide and a

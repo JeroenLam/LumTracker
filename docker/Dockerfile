@@ -4,7 +4,9 @@
 # ---- Stage 1: frontend ------------------------------------------------------
 # Builds the Vite app into frontend/dist once frontend/package.json exists.
 # Until then an empty dist/ is produced so the image still builds.
-FROM node:22-alpine AS frontend
+# Runs on the build host's own architecture: the output is static files, and running node
+# under QEMU emulation for the other platform crashes (SIGILL) in native build tooling.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend
 WORKDIR /build
 COPY frontend/ ./
 RUN if [ -f package.json ]; then \
