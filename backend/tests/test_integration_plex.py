@@ -516,6 +516,76 @@ async def test_webhook_unselected_section_unknown_show_and_out_only(
     ).skipped == 1
 
 
+# -- scrobbling ------------------------------------------------------------------------------
+
+
+def stopped(rk: int, offset: int, duration: int = 3_000_000, **extra: Any) -> dict[str, Any]:
+    """A ``media.stop`` webhook payload as documented (position and duration in milliseconds)."""
+    return event("media.stop", rk, viewOffset=offset, duration=duration, **extra)
+
+
+async def test_scrobble_stop_at_threshold_marks_that_unit(env: Env, fake: FakePlex) -> None:
+    _, show = await env.seed("Severance", ids={"tvdb": "371980"})
+    p = make(fake)
+    below = await p.handle_webhook(env.ctx(), stopped(203, 2_699_999), {})
+    assert (below.skipped, below.updated) == (1, 0) and await env.watched(show) == set()
+    done = await p.handle_webhook(env.ctx(), stopped(203, 2_700_000), {})  # server: unwatched
+    assert (done.updated, done.failed) == (1, 0)
+    assert await env.watched(show) == {(1, 3.0)}
+    assert [r.source for r in await env.progress_rows(show)] == [ProgressSource.PLEX]
+
+
+async def test_scrobble_event_marks_played_and_is_idempotent(env: Env, fake: FakePlex) -> None:
+    _, show = await env.seed("Severance", ids={"tvdb": "371980"})
+    p = make(fake)
+    ctx = env.ctx()
+    assert (await p.handle_webhook(ctx, event("media.scrobble", 203), {})).updated == 1
+    before = len(fake.requests)
+    again = await p.handle_webhook(ctx, event("media.scrobble", 203), {})
+    assert (again.skipped, again.updated) == (1, 0) and len(fake.requests) == before
+    fresh = await p.handle_webhook(env.ctx(), stopped(203, 3_000_000), {})
+    assert fresh.updated == 0 and len(await env.progress_rows(show)) == 1
+
+
+async def test_scrobble_disabled_threshold_and_account(env: Env, fake: FakePlex) -> None:
+    _, show = await env.seed("Severance", ids={"tvdb": "371980"})
+    off = await make(fake, scrobble=False).handle_webhook(
+        env.ctx(), event("media.scrobble", 203), {}
+    )
+    assert off.skipped == 1 and await env.watched(show) == set()
+    half = make(fake, scrobble_threshold=50)
+    assert (await half.handle_webhook(env.ctx(), stopped(203, 1_400_000), {})).updated == 0
+    assert (await half.handle_webhook(env.ctx(), stopped(203, 1_500_000), {})).updated == 1
+    await env.unmark(show, [(1, 3.0)])
+    bob = make(fake, account_name="  BOB ")
+    assert bob.config.account_name == "BOB"
+    skipped = await bob.handle_webhook(env.ctx(), event("media.scrobble", 203), {})
+    assert skipped.skipped == 1 and await env.watched(show) == set()
+    no_account = {"event": "media.scrobble", "Metadata": {"type": "episode", "ratingKey": "203"}}
+    assert (await bob.handle_webhook(env.ctx(), no_account, {})).skipped == 1
+    alice = make(fake, account_name="Alice")  # case-insensitive
+    assert (await alice.handle_webhook(env.ctx(), event("media.scrobble", 203), {})).updated == 1
+    assert make(fake, account_name=" ").config.account_name is None
+
+
+async def test_scrobble_movie_and_stop_without_position(env: Env, fake: FakePlex) -> None:
+    _, film = await env.seed("Dune", kind=MediaType.MOVIE, year=2021, ids={"tmdb": "438631"})
+    fake.movies[0]["viewCount"] = 0
+    p = make(fake)
+    bare = event("media.stop", 100, "movie")  # no position info: the server's state decides
+    assert (await p.handle_webhook(env.ctx(), bare, {})).updated == 0
+    done = await p.handle_webhook(env.ctx(), stopped(100, 7_000_000, 7_200_000, type="movie"), {})
+    assert done.updated == 1 and await env.watched(film) == {(0, 1.0)}
+
+
+async def test_scrobble_respects_direction(env: Env, fake: FakePlex) -> None:
+    _, show = await env.seed("Severance", ids={"tvdb": "371980"})
+    out = await make(fake).handle_webhook(
+        env.ctx(direction=SyncDirection.OUT), stopped(203, 3_000_000), {}
+    )
+    assert out.skipped == 1 and await env.watched(show) == set()
+
+
 # -- media_info ------------------------------------------------------------------------------
 
 

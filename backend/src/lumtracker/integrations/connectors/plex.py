@@ -33,11 +33,17 @@ from lumtracker.integrations.mediaserver import (
     NotFound,
     RemoteUnit,
     RemoteWork,
+    mark_units_played,
     normalise_title,
     optional_url,
     paginate,
     parse_datetime,
+    playback_ratio,
     run_sync,
+    scrobble_enabled_field,
+    scrobble_seen,
+    scrobble_single,
+    scrobble_threshold_field,
     split_ids,
     sync_single,
     validate_http_url,
@@ -54,6 +60,9 @@ _SECTION_TYPES = {"movie": ("movie", 1), "show": ("series", 2)}
 _WEBHOOK_EVENTS = frozenset(
     {"media.scrobble", "media.stop", "media.markplayed", "media.markunplayed"}
 )
+#: Playback events that scrobble; ``media.scrobble`` is Plex's own "watched" flag, ``media.stop``
+#: carries the final position.
+_PLAYBACK_EVENTS = frozenset({"media.scrobble", "media.stop"})
 _LEGACY = {
     "thetvdb": "tvdb",
     "themoviedb": "tmdb",
@@ -89,6 +98,14 @@ class PlexConfig(IntegrationConfig):
     )
     page_size: int = Field(default=200, ge=50, le=500, title="Page size")
     timeout_seconds: int = Field(default=20, ge=1, le=120, title="Timeout (seconds)")
+    scrobble: bool = scrobble_enabled_field()
+    scrobble_threshold: int = scrobble_threshold_field()
+    account_name: str | None = Field(
+        default=None,
+        title="Plex account (scrobbling)",
+        description="Optional: only playback events of this Plex user name are scrobbled. "
+        "Leave empty to accept events of every account on the server.",
+    )
 
     @field_validator("base_url")
     @classmethod
@@ -99,6 +116,13 @@ class PlexConfig(IntegrationConfig):
     @classmethod
     def _public_url(cls, value: Any) -> str | None:
         return optional_url(value) if value is None or isinstance(value, str) else value
+
+    @field_validator("account_name", mode="before")
+    @classmethod
+    def _account(cls, value: Any) -> str | None:
+        if value is None or not str(value).strip():
+            return None
+        return str(value).strip()
 
     @field_validator("machine_identifier", mode="before")
     @classmethod
@@ -363,7 +387,16 @@ class PlexIntegration(Integration[PlexConfig]):
     async def handle_webhook(
         self, ctx: SyncContext, payload: dict[str, Any], headers: Mapping[str, str]
     ) -> SyncResult:
-        """Apply the item named by a Plex webhook event (read back from the server)."""
+        """Apply the item named by a Plex webhook event (read back from the server).
+
+        ``media.scrobble`` (Plex's own "watched" flag) and ``media.stop`` are scrobbles: ignored
+        when the instance has ``scrobble`` off or the event is for another ``account_name``.
+        ``media.scrobble`` marks the unit played now; ``media.stop`` does so when
+        ``Metadata.viewOffset / duration`` reaches ``scrobble_threshold`` (and is skipped below
+        it; a ``media.stop`` without both numbers falls back to the server's state). Writes go
+        through the instance's direction and conflict policy and happen at most once per few
+        minutes per item. ``media.markplayed``/``markunplayed`` just re-read the server state.
+        """
         result = SyncResult()
         if ctx.direction is SyncDirection.OUT:
             result.skipped += 1
@@ -377,6 +410,15 @@ class PlexIntegration(Integration[PlexConfig]):
             if not isinstance(meta, dict) or meta.get("type") not in ("movie", "episode"):
                 result.skipped += 1
                 return result
+            finished: bool | None = False
+            if payload.get("event") in _PLAYBACK_EVENTS:
+                if not self.config.scrobble or not self._wanted_account(payload):
+                    result.skipped += 1
+                    return result
+                finished = self._play_finished(payload, meta)
+                if finished is False or (finished and scrobble_seen(ctx, _key(raw))):
+                    result.skipped += 1  # stopped before the threshold, or already counted
+                    return result
             try:
                 item = await self._item(_key(raw))
                 if not self._in_selection(item):
@@ -398,8 +440,29 @@ class PlexIntegration(Integration[PlexConfig]):
             except NotFound:
                 result.skipped += 1  # removed since the event
                 return result
-            result.merge(await sync_single(self, ctx, work))
+            if finished:
+                mark_units_played(work, ctx.now())
+                result.merge(await scrobble_single(self, ctx, work, dedupe_key=_key(raw)))
+            else:
+                result.merge(await sync_single(self, ctx, work))
         return result
+
+    def _wanted_account(self, payload: Mapping[str, Any]) -> bool:
+        wanted = self.config.account_name
+        if not wanted:
+            return True
+        account = payload.get("Account")
+        title = account.get("title") if isinstance(account, dict) else None
+        return isinstance(title, str) and title.casefold() == wanted.casefold()
+
+    def _play_finished(self, payload: Mapping[str, Any], meta: Mapping[str, Any]) -> bool | None:
+        """Is this playback event a finished play? ``None``: it does not say (use the server)."""
+        if payload.get("event") == "media.scrobble":
+            return True
+        ratio = playback_ratio(meta.get("viewOffset"), meta.get("duration"))
+        if ratio is None:
+            return None
+        return ratio * 100 >= self.config.scrobble_threshold
 
     def _in_selection(self, item: Mapping[str, Any]) -> bool:
         chosen = split_ids(self.config.section_keys)

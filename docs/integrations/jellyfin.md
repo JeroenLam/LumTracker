@@ -93,7 +93,9 @@ Install the **Webhook** plugin (*Dashboard > Plugins > Catalog*), then add a **G
 Destination**:
 
 * Webhook URL: `https://<lumtracker>/api/integrations/webhook/<instance id>`
-* Notification types: *Playback Stop*, *User Data Saved* (and *Item Added* is not needed)
+* Notification types: *Playback Progress*, *Playback Stop*, *User Data Saved* (*Playback Progress*
+  is only needed for [scrobbling](#scrobbling-live-watch-tracking) while a file is still playing;
+  *Item Added* is not needed)
 * Users: your user only. Item types: Movies, Episodes.
 * Header: `X-Webhook-Secret` = the secret shown once when you created/rotated the webhook
   secret of the instance (*New webhook secret*). Also add `Content-Type: application/json`.
@@ -104,16 +106,45 @@ Destination**:
   "NotificationType": "{{NotificationType}}",
   "ItemId": "{{ItemId}}",
   "ItemType": "{{ItemType}}",
-  "UserId": "{{UserId}}"
+  "UserId": "{{UserId}}",
+  "PlaybackPositionTicks": "{{PlaybackPositionTicks}}",
+  "RunTimeTicks": "{{RunTimeTicks}}",
+  "PlayedToCompletion": "{{PlayedToCompletion}}"
 }
 ```
 
-Only `ItemId` is required. LumTracker does not trust the event's contents: it re-reads that one
+Only `ItemId` is required (the last three fields are for scrobbling; numbers and booleans may
+arrive quoted, depending on the template, and are read as such; see below). LumTracker does not trust the event's contents: it re-reads that one
 item (and its series) for the configured user from Jellyfin and applies just that unit, so a
 forged or stale event cannot set state. Events for other Jellyfin users (when `UserId` is given),
 item types other than movies/episodes, deleted items and items LumTracker does not track are
 skipped. Webhooks are ignored on `out`-only instances. Prefer the header; the `?token=` query
 form also works but ends up in access logs.
+
+### Scrobbling (live watch tracking)
+
+Playback events (`PlaybackProgress`, `PlaybackStop`) mark an episode/movie watched **while it is
+played**, without waiting for the next poll. Per-instance settings (*Settings > Integrations*):
+
+| Setting | Meaning |
+| --- | --- |
+| Scrobble playback (`scrobble`) | On by default. Off: playback events are ignored (state events such as *User Data Saved* still reconcile the item). |
+| Watched threshold (`scrobble_threshold`) | 1-100, default **90**: percent of the runtime at which a play counts as watched. |
+
+A play counts as watched when `PlayedToCompletion` is `true` or
+`PlaybackPositionTicks / RunTimeTicks` reaches the threshold. Below it nothing is written, and a
+playback event with no position information at all falls back to the server's state for the
+item. The item is still identified by re-reading `ItemId` from Jellyfin; only the *position* comes
+from the event. When the threshold is reached **exactly that unit** (all episodes of a
+multi-episode file) is marked complete with source `jellyfin` and `completed_at` = now, through the
+normal library rules (status changes, progress totals). It follows the instance's **direction**
+(ignored on `out`) and **conflict policy**: a unit already watched locally is left alone, and a
+unit you un-watched in LumTracker after it was in sync is a conflict decided by the policy (e.g.
+`lumtracker_wins` keeps it unwatched, `remote_wins`/`newest_wins` take the new play).
+
+It is **idempotent**: progress events arrive every few seconds, so a second event for the same
+item within 10 minutes is skipped without touching the database (kept in `state.scrobbled`, item
+id and time only), and a unit that already has progress is never written twice.
 
 ## Media page
 
@@ -140,3 +171,7 @@ The sandbox has no real Jellyfin: the tests use `httpx.MockTransport` with hand-
 fixtures that follow the documented API shapes (not recordings). Endpoints such as
 `AnyProviderIdEquals` and the webhook plugin's template variables should be re-checked against a
 real server.
+
+The scrobbling payloads (`PlaybackProgress`/`PlaybackStop` with `PlaybackPositionTicks`,
+`RunTimeTicks`, `PlayedToCompletion`) are likewise **hand-written** from the Webhook plugin's
+documented template variables, not recordings; verify them against a real server.

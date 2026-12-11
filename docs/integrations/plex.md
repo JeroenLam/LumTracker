@@ -18,6 +18,9 @@ and the conflict table are the same as for [Jellyfin](jellyfin.md#what-syncs).
 | Library sections | Optional comma-separated section numbers (`key` in `/library/sections`); empty means all movie and TV libraries. Music and photo sections are ignored. |
 | Public URL | Optional. If set, "Play in Plex" opens `<url>/web/index.html#!/server/<machine>/details?...` instead of app.plex.tv. |
 | Page size / Timeout | 50-500 items per request (default 200); timeout 1-120 s (default 20). |
+| Scrobble playback | On by default; see [Scrobbling](#scrobbling-live-watch-tracking). |
+| Watched threshold | 1-100 percent (default 90) at which a stopped play counts as watched. |
+| Plex account | Optional Plex user name; only its playback events are scrobbled. |
 
 *Test connection* calls `GET /identity` (version, machine id) and `GET /library/sections` with
 the token, and checks that the selected sections exist.
@@ -82,6 +85,30 @@ The state is always read back from the server for the token's account, so events
 users cannot change anything. Webhooks are ignored on `out`-only instances. If a webhook is not
 delivered, the next scheduled poll catches up.
 
+### Scrobbling (live watch tracking)
+
+`media.scrobble` (Plex's own "watched" flag, sent at about 90 %) and `media.stop` mark that
+episode/movie watched **while it is played**, without waiting for the next poll:
+
+* `media.scrobble`: the unit is marked complete now.
+* `media.stop`: complete when `Metadata.viewOffset / Metadata.duration` (milliseconds) reaches the
+  **watched threshold** (default 90 %, set per instance, so e.g. 80 % works even though Plex
+  itself would not have flagged it). Below the threshold nothing is written; a `media.stop`
+  without both numbers falls back to the server's state for the item.
+* **Scrobble playback** off: both events are ignored (`media.markplayed`/`markunplayed` still
+  reconcile the item).
+* **Plex account**: events carry the account that played (`Account.title`). Plex events cannot be
+  tied to the token's account otherwise, so set this when other people use the server;
+  with it empty a play by any account counts.
+
+The item is identified by re-reading its `ratingKey` from Plex; the unit is marked with source
+`plex` and `completed_at` = now through the normal library rules. It follows the instance's
+**direction** (ignored on `out`) and **conflict policy** exactly like a poll would (a unit already
+watched locally is untouched; a unit you un-watched after it was in sync is decided by the
+policy). It is **idempotent**: a second event for the same item within 10 minutes is skipped
+without touching the database (`state.scrobbled`, rating key and time only), and a unit that
+already has progress is never written twice.
+
 ## Media page
 
 "Play in Plex" links to
@@ -106,3 +133,7 @@ The sandbox has no real Plex Media Server or plex.tv access. Tests use `httpx.Mo
 hand-written fixtures that follow the documented `MediaContainer` shapes (not recordings); the
 PIN helpers are tested against a fake plex.tv. The exact set of Plex webhook event names and the
 scrobble endpoints should be re-checked against a real server.
+
+The scrobbling payloads (`media.scrobble`, `media.stop` with `Metadata.viewOffset`/`duration` and
+`Account.title`) are **hand-written** from Plex's documented webhook format, not recordings;
+verify them against a real server.

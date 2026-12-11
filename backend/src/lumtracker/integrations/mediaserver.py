@@ -11,6 +11,10 @@ else lives here so the two connectors behave identically:
   when more than one entry fits.
 * :func:`run_sync` / :func:`sync_work`: per-unit watch-state reconciliation under the
   instance's conflict policy, writing ``UnitProgress`` rows through the library service.
+* Scrobbling (live watch tracking from playback webhooks): :func:`scrobble_enabled_field` /
+  :func:`scrobble_threshold_field` (the per-instance settings), :func:`playback_ratio` and
+  :func:`scrobble_single`, which marks exactly one unit played through the same reconciliation
+  (so direction and conflict policy are respected) and ignores repeated events.
 
 These services live on private networks by design, so the SSRF protections used for the image
 cache are deliberately *not* applied here; only administrators can configure an instance.
@@ -22,12 +26,13 @@ import re
 import unicodedata
 from collections import defaultdict
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
-from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
 import httpx
+from pydantic import Field
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -649,4 +654,95 @@ async def sync_single(server: MediaServer, ctx: SyncContext, work: RemoteWork) -
         )
     ctx.state["snapshot"] = {k: v for k, v in snapshots.items() if int(k) in index.entry_ids}
     ctx.state["last_webhook"] = ctx.now().isoformat()
+    return result
+
+
+# -- scrobbling ------------------------------------------------------------------------------
+
+#: Default percentage of the runtime at which a play counts as watched.
+DEFAULT_SCROBBLE_THRESHOLD = 90
+#: A second event for the same server item inside this window is ignored (servers send
+#: progress events every few seconds, so one play produces many events past the threshold).
+SCROBBLE_DEDUPE = timedelta(minutes=10)
+_MAX_DEDUPE_KEYS = 100
+
+
+def scrobble_enabled_field() -> Any:
+    """The shared ``scrobble`` setting (a pydantic ``Field``) of the media server configs."""
+    return Field(
+        default=True,
+        title="Scrobble playback",
+        description="Mark an episode/movie watched while it is played (from the media server's "
+        "playback webhook events), not only on the next sync",
+    )
+
+
+def scrobble_threshold_field() -> Any:
+    """The shared ``scrobble_threshold`` setting: percent of the runtime that counts as watched."""
+    return Field(
+        default=DEFAULT_SCROBBLE_THRESHOLD,
+        ge=1,
+        le=100,
+        title="Watched threshold (%)",
+        description="A play counts as watched once this percentage of the runtime was reached "
+        "(or the server reports it as played). Default 90.",
+    )
+
+
+def _number(value: object) -> float | None:
+    """An int/float, or a numeric string (templates often quote everything), else ``None``."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int | float):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value.strip())
+        except ValueError:
+            return None
+    return None
+
+
+def playback_ratio(position: object, duration: object) -> float | None:
+    """``position / duration`` as a fraction, or ``None`` if either is missing or unusable.
+
+    Both must be in the same unit (Jellyfin ticks, Plex milliseconds); numeric strings are
+    accepted. Values above the runtime are clamped to 1.0; a non-positive duration yields ``None``.
+    """
+    pos, dur = _number(position), _number(duration)
+    if pos is None or dur is None or dur <= 0 or pos < 0:
+        return None
+    return min(1.0, pos / dur)
+
+
+def mark_units_played(work: RemoteWork, when: datetime) -> None:
+    """Flag every unit of ``work`` as played at ``when`` (the scrobble's own claim)."""
+    if work.units is not None:
+        work.units = [replace(u, played=True, played_at=when) for u in work.units]
+
+
+def scrobble_seen(ctx: SyncContext, dedupe_key: str) -> bool:
+    """Was ``dedupe_key`` scrobbled within :data:`SCROBBLE_DEDUPE`? (Checked before any I/O.)"""
+    recent = ctx.state.get("scrobbled")
+    seen = parse_datetime(recent.get(dedupe_key)) if isinstance(recent, dict) else None
+    return seen is not None and timedelta(0) <= ctx.now() - seen < SCROBBLE_DEDUPE
+
+
+async def scrobble_single(
+    server: MediaServer, ctx: SyncContext, work: RemoteWork, *, dedupe_key: str
+) -> SyncResult:
+    """Apply one finished play (``work.units`` flagged played) as a progress write.
+
+    It goes through :func:`sync_single`, so the instance's conflict policy decides when
+    LumTracker disagrees, an already watched unit is left untouched and only the units in
+    ``work`` are ever written. On success ``dedupe_key`` is remembered (see
+    :func:`scrobble_seen`; only ids and times, newest 100 kept).
+    """
+    result = await sync_single(server, ctx, work)
+    if not result.failed:
+        recent = ctx.state.get("scrobbled")
+        recent = dict(recent) if isinstance(recent, dict) else {}
+        recent[dedupe_key] = ctx.now().isoformat()
+        newest = sorted(recent.items(), key=lambda kv: str(kv[1]), reverse=True)
+        ctx.state["scrobbled"] = dict(newest[:_MAX_DEDUPE_KEYS])
     return result

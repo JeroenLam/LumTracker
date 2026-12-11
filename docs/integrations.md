@@ -9,8 +9,8 @@ Connectors appear under *Settings > Integrations > Add integration* automaticall
 
 | Connector | What it does |
 | --- | --- |
-| [Jellyfin](integrations/jellyfin.md) | Two-way per-episode/movie watch state, webhook, "Play in Jellyfin" |
-| [Plex](integrations/plex.md) | Two-way per-episode/movie watch state, webhook (Plex Pass), "Play in Plex" |
+| [Jellyfin](integrations/jellyfin.md) | Two-way per-episode/movie watch state, webhook, live scrobbling, "Play in Jellyfin" |
+| [Plex](integrations/plex.md) | Two-way per-episode/movie watch state, webhook (Plex Pass), live scrobbling, "Play in Plex" |
 
 Available connectors:
 

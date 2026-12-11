@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -640,6 +641,154 @@ async def test_webhook_bad_server_payload(env: Env, fake: FakeJellyfin) -> None:
     fake.raw[f"/Users/{UID}/Items/{gid(7)}"] = httpx.Response(200, json=[1])
     result = await make(fake).handle_webhook(env.ctx(), {"ItemId": gid(7)}, {})
     assert result.failed == 1
+
+
+# -- scrobbling ------------------------------------------------------------------------------
+
+TICKS = 10_000_000
+
+
+def playing(item: int, pct: float, kind: str = "PlaybackProgress", **extra: Any) -> dict[str, Any]:
+    """A Webhook-plugin playback event (hand-written from the documented template variables)."""
+    base: dict[str, Any] = {
+        "NotificationType": kind,
+        "ItemId": gid(item),
+        "UserId": UID,
+        "RunTimeTicks": 3000 * TICKS,
+        "PlaybackPositionTicks": int(3000 * TICKS * pct / 100),
+    }
+    return {**base, **extra}
+
+
+async def test_scrobble_marks_exactly_that_unit_at_threshold(env: Env, fake: FakeJellyfin) -> None:
+    _, show = await env.seed("Severance", ids={"tvdb": "371980"})
+    j = make(fake)
+    below = await j.handle_webhook(env.ctx(), playing(13, 89), {})
+    assert (below.skipped, below.updated) == (1, 0) and await env.watched(show) == set()
+    done = await j.handle_webhook(env.ctx(), playing(13, 90), {})  # server still says unplayed
+    assert (done.updated, done.failed) == (1, 0)
+    assert await env.watched(show) == {(1, 3.0)}
+    assert [r.source for r in await env.progress_rows(show)] == [ProgressSource.JELLYFIN]
+
+
+async def test_scrobble_accepts_quoted_template_values(env: Env, fake: FakeJellyfin) -> None:
+    _, show = await env.seed("Severance", ids={"tvdb": "371980"})
+    j = make(fake)
+    quoted = {"NotificationType": "PlaybackProgress", "ItemId": gid(13)}
+    quoted |= {
+        "PlaybackPositionTicks": "2900",
+        "RunTimeTicks": "3000",
+        "PlayedToCompletion": "False",
+    }
+    assert (await j.handle_webhook(env.ctx(), quoted, {})).updated == 1
+    assert await env.watched(show) == {(1, 3.0)}
+    await env.unmark(show, [(1, 3.0)])
+    flagged = {"NotificationType": "PlaybackStop", "ItemId": gid(13), "PlayedToCompletion": "True"}
+    assert (await j.handle_webhook(env.ctx(), flagged, {})).updated == 1
+    junk = {"NotificationType": "PlaybackProgress", "ItemId": gid(13), "RunTimeTicks": "abc"}
+    assert (await j.handle_webhook(env.ctx(), junk, {})).updated == 0
+
+
+async def test_scrobble_repeats_never_double_count(env: Env, fake: FakeJellyfin) -> None:
+    _, show = await env.seed("Severance", ids={"tvdb": "371980"})
+    j = make(fake)
+    ctx = env.ctx()
+    stop = {"NotificationType": "PlaybackStop", "ItemId": gid(13), "PlayedToCompletion": True}
+    assert (await j.handle_webhook(ctx, stop, {})).updated == 1
+    before = len(fake.requests)
+    again = await j.handle_webhook(ctx, playing(13, 99), {})  # inside the dedupe window
+    assert (again.skipped, again.updated) == (1, 0) and len(fake.requests) == before
+    fresh = await j.handle_webhook(env.ctx(), playing(13, 99), {})  # no dedupe memory
+    assert fresh.updated == 0
+    assert len(await env.progress_rows(show)) == 1
+
+
+async def test_scrobble_dedupe_window_expires_and_state_is_pruned(
+    env: Env, fake: FakeJellyfin
+) -> None:
+    await env.seed("Severance", ids={"tvdb": "371980"})
+    old = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    state: dict[str, Any] = {"scrobbled": {gid(13): old, **{f"k{i}": old for i in range(150)}}}
+    ctx = env.ctx(state=state)
+    result = await make(fake).handle_webhook(ctx, playing(13, 95), {})
+    assert result.updated == 1
+    assert len(ctx.state["scrobbled"]) == 100 and gid(13) in ctx.state["scrobbled"]
+
+
+async def test_scrobble_disabled_ignores_playback_but_not_state_events(
+    env: Env, fake: FakeJellyfin
+) -> None:
+    _, show = await env.seed("Severance", ids={"tvdb": "371980"})
+    j = make(fake, scrobble=False)
+    off = await j.handle_webhook(env.ctx(), playing(13, 100), {})
+    assert off.skipped == 1 and await env.watched(show) == set()
+    saved = await j.handle_webhook(
+        env.ctx(), {"NotificationType": "UserDataSaved", "ItemId": gid(12)}, {}
+    )
+    assert saved.updated == 1  # reconciliation of server state still works
+
+
+async def test_scrobble_custom_threshold(env: Env, fake: FakeJellyfin) -> None:
+    _, show = await env.seed("Severance", ids={"tvdb": "371980"})
+    j = make(fake, scrobble_threshold=50)
+    assert (await j.handle_webhook(env.ctx(), playing(13, 49), {})).updated == 0
+    assert (await j.handle_webhook(env.ctx(), playing(13, 50), {})).updated == 1
+    assert await env.watched(show) == {(1, 3.0)}
+    with pytest.raises(ValidationError):
+        JellyfinConfig(base_url=SERVER, api_key=KEY, user_id=UID, scrobble_threshold=0)  # type: ignore[arg-type]
+
+
+async def test_scrobble_movie_and_multi_episode_file(env: Env, fake: FakeJellyfin) -> None:
+    _, film = await env.seed("Dune", kind=MediaType.MOVIE, year=2021, ids={"tmdb": "438631"})
+    fake.works[1]["UserData"]["Played"] = False
+    j = make(fake)
+    assert (await j.handle_webhook(env.ctx(), playing(2, 92), {})).updated == 1
+    assert await env.watched(film) == {(0, 1.0)}
+    _, show = await env.seed("Severance", ids={"tvdb": "371980"}, seasons={1: 4})
+    fake.episodes[1].append(episode(15, 1, 1, 3, end=4))  # one file, E3-E4, both unplayed
+    fake.episodes[1].pop(2)
+    assert (await j.handle_webhook(env.ctx(), playing(15, 95), {})).updated == 1
+    assert await env.watched(show) == {(1, 3.0), (1, 4.0)}
+
+
+async def test_scrobble_respects_direction_and_policy(env: Env, fake: FakeJellyfin) -> None:
+    _, show = await env.seed("Severance", ids={"tvdb": "371980"})
+    j = make(fake)
+    out = await j.handle_webhook(env.ctx(direction=SyncDirection.OUT), playing(13, 100), {})
+    assert out.skipped == 1 and await env.watched(show) == set()
+    # E3 was in sync once and then un-watched locally: lumtracker_wins keeps it unwatched ...
+    await env.mark(show, [(1, 3.0)])
+    await env.unmark(show, [(1, 3.0)])
+    async with env.factory() as s:
+        from sqlalchemy import select
+
+        from lumtracker.models import MediaUnit
+
+        uid = await s.scalar(
+            select(MediaUnit.id).where(MediaUnit.number == 3, MediaUnit.season_number == 1)
+        )
+    snap: dict[str, Any] = {"snapshot": {str(show): [uid]}}
+    kept = await j.handle_webhook(
+        env.ctx(policy=ConflictPolicy.LUMTRACKER_WINS, state=dict(snap)), playing(13, 100), {}
+    )
+    assert kept.updated == 0 and await env.watched(show) == set()
+    # ... while remote_wins applies the new play.
+    won = await j.handle_webhook(
+        env.ctx(policy=ConflictPolicy.REMOTE_WINS, state=dict(snap)), playing(13, 100), {}
+    )
+    assert won.updated == 1 and await env.watched(show) == {(1, 3.0)}
+
+
+async def test_playback_without_position_falls_back_to_server_state(
+    env: Env, fake: FakeJellyfin
+) -> None:
+    _, show = await env.seed("Severance", ids={"tvdb": "371980"})
+    j = make(fake)
+    bare: dict[str, Any] = {"NotificationType": "PlaybackProgress", "ItemId": gid(13)}
+    assert (await j.handle_webhook(env.ctx(), bare, {})).updated == 0  # server: unplayed
+    bare = {"NotificationType": "PlaybackStop", "ItemId": gid(12), "RunTimeTicks": 0}
+    assert (await j.handle_webhook(env.ctx(), bare, {})).updated == 1  # server: played
+    assert await env.watched(show) == {(1, 2.0)}
 
 
 # -- media_info ------------------------------------------------------------------------------
