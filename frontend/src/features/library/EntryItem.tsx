@@ -1,0 +1,145 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { mediaType } from "@/config/mediaTypes";
+import type { Entry, EntryPatch } from "./api";
+import { atMax, formatProgress } from "./progress";
+import { formatScore, scoreToStars, SCORE_OPTIONS, starsToScore } from "./score";
+import { STATUSES, type LibraryStatus } from "./statuses";
+import type { ViewMode } from "./useViewMode";
+
+const control =
+  "rounded-md border border-slate-300 bg-white px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900";
+
+function Cover({ entry, className }: { entry: Entry; className: string }) {
+  const [failed, setFailed] = useState(false);
+  const url = entry.media.cover_url;
+  if (!url || failed) {
+    return (
+      <div
+        aria-hidden="true"
+        className={`${className} flex items-center justify-center bg-slate-200 text-2xl font-semibold text-slate-400 dark:bg-slate-800 dark:text-slate-600`}
+      >
+        {entry.media.title.charAt(0).toUpperCase()}
+      </div>
+    );
+  }
+  return (
+    <img
+      src={url}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={`${className} object-cover`}
+    />
+  );
+}
+
+function ScoreBadge({ score }: { score: number | null }) {
+  if (score === null) return null;
+  return (
+    <span
+      title="Score"
+      className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/60 dark:text-amber-200"
+    >
+      ★ {formatScore(score)}
+    </span>
+  );
+}
+
+interface Props {
+  entry: Entry;
+  view: ViewMode;
+  onUpdate: (id: number, patch: EntryPatch) => void;
+}
+
+export function EntryItem({ entry, view, onUpdate }: Props) {
+  const title = entry.media.title;
+  const type = mediaType(entry.media.media_type);
+  const max = atMax(entry);
+  const stars = scoreToStars(entry.score);
+
+  const controls = (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={max}
+        onClick={() => onUpdate(entry.id, { progress: entry.progress + 1 })}
+        aria-label={`Add one ${type.unit.singular} to ${title}`}
+        className="rounded-md bg-brand-600 px-2.5 py-1 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        +1
+      </button>
+      <select
+        aria-label={`Score for ${title}`}
+        value={stars ?? ""}
+        onChange={(e) => onUpdate(entry.id, { score: e.target.value === "" ? null : starsToScore(Number(e.target.value)) })}
+        className={control}
+      >
+        <option value="">No score</option>
+        {SCORE_OPTIONS.map((s) => (
+          <option key={s} value={s}>
+            {s}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label={`Status for ${title}`}
+        value={entry.status}
+        onChange={(e) => onUpdate(entry.id, { status: e.target.value as LibraryStatus })}
+        className={control}
+      >
+        {STATUSES.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  const heading = (
+    <Link
+      to={`/media/${entry.media.id}`}
+      className="line-clamp-2 font-medium hover:text-brand-600 focus-visible:underline dark:hover:text-brand-500"
+    >
+      {title}
+    </Link>
+  );
+
+  if (view === "list") {
+    return (
+      <li className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <Cover entry={entry} className="h-20 w-14 shrink-0 rounded" />
+          <div className="min-w-0">
+            {heading}
+            <p className="text-sm text-slate-500">
+              {type.label} · <span data-testid="progress">{formatProgress(entry)}</span>{" "}
+              <ScoreBadge score={entry.score} />
+            </p>
+          </div>
+        </div>
+        {controls}
+      </li>
+    );
+  }
+
+  return (
+    <li className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="relative">
+        <Cover entry={entry} className="aspect-[2/3] w-full" />
+        <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-xs text-white">{type.label}</span>
+        <span className="absolute right-2 top-2">
+          <ScoreBadge score={entry.score} />
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        {heading}
+        <p data-testid="progress" className="text-sm text-slate-500">
+          {formatProgress(entry)}
+        </p>
+        <div className="mt-auto">{controls}</div>
+      </div>
+    </li>
+  );
+}

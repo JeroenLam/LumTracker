@@ -39,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   generated from OpenAPI, sign-in and first-run setup, auth guard, light/dark theme and a
   responsive shell, with unit tests.
 - Dependabot for Actions, backend dependencies, Docker and (later) npm.
+- Library UI: status tabs with counts, type/genre/title filters, sorting, pagination, grid/list
+  views, quick progress +1, score and status editing, synced to the URL.
 
 ### Changed
 

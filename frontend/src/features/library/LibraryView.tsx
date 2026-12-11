@@ -1,0 +1,240 @@
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ErrorMessage } from "@/components/ErrorMessage";
+import { Spinner } from "@/components/Spinner";
+import { MEDIA_TYPES } from "@/config/mediaTypes";
+import { useLibraryList, useLibraryStats, useUpdateEntry } from "./api";
+import { EntryItem } from "./EntryItem";
+import { isDescending, PAGE_SIZE, parseParams, toSearchParams, type LibraryParams } from "./params";
+import { SORTS, STATUSES } from "./statuses";
+import { useViewMode, type ViewMode } from "./useViewMode";
+
+const field =
+  "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900";
+
+/** Text input that reports changes only after the user pauses typing. */
+function DebouncedInput({
+  value,
+  onCommit,
+  label,
+  ...rest
+}: { value: string; onCommit: (v: string) => void; label: string } & Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "value" | "onChange"
+>) {
+  const [draft, setDraft] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    setDraft(value);
+  }
+  useEffect(() => {
+    if (draft === value) return;
+    const t = setTimeout(() => onCommit(draft), 250);
+    return () => clearTimeout(t);
+  }, [draft, value, onCommit]);
+  return <input {...rest} aria-label={label} value={draft} onChange={(e) => setDraft(e.target.value)} className={field} />;
+}
+
+function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode) => void }) {
+  return (
+    <div role="group" aria-label="View" className="inline-flex overflow-hidden rounded-md border border-slate-300 dark:border-slate-700">
+      {(["grid", "list"] as const).map((v) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={view === v}
+          onClick={() => onChange(v)}
+          className={`px-3 py-1.5 text-sm capitalize ${
+            view === v ? "bg-brand-600 text-white" : "bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800"
+          }`}
+        >
+          {v}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function LibraryView() {
+  const [sp, setSp] = useSearchParams();
+  const params = parseParams(sp);
+  const [view, setView] = useViewMode();
+  const list = useLibraryList(params);
+  const stats = useLibraryStats();
+  const update = useUpdateEntry();
+
+  /** Change filters; anything but the page itself sends you back to page 1. */
+  const patch = (change: Partial<LibraryParams>, replace = false) =>
+    setSp(toSearchParams({ ...params, page: 1, ...change }), { replace });
+
+  const counts = stats.data?.by_status ?? {};
+  const tabs = [
+    { id: "" as const, label: "All", count: stats.data?.total },
+    ...STATUSES.map((s) => ({ id: s.id, label: s.label, count: counts[s.id] })),
+  ];
+
+  const total = list.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const filtered = Boolean(params.q || params.genre || params.type || params.status);
+  const genres = [...new Set((list.data?.items ?? []).flatMap((e) => e.media.genres))].sort();
+
+  return (
+    <div className="mt-4 space-y-4">
+      <div role="tablist" aria-label="Status" className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1">
+        {tabs.map((t) => {
+          const active = params.status === t.id;
+          return (
+            <button
+              key={t.id || "all"}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => patch({ status: t.id })}
+              className={`shrink-0 rounded-md px-3 py-1.5 text-sm font-medium ${
+                active
+                  ? "bg-brand-600 text-white"
+                  : "text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800"
+              }`}
+            >
+              {t.label}
+              {t.count !== undefined && <span className="ml-1.5 opacity-75">{t.count}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <DebouncedInput
+          type="search"
+          label="Search library"
+          placeholder="Filter by title"
+          value={params.q}
+          onCommit={(q) => patch({ q }, true)}
+        />
+        <select
+          aria-label="Media type"
+          value={params.type}
+          onChange={(e) => patch({ type: e.target.value })}
+          className={field}
+        >
+          <option value="">All types</option>
+          {MEDIA_TYPES.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+        <DebouncedInput
+          label="Genre"
+          placeholder="Genre"
+          list="library-genres"
+          value={params.genre}
+          onCommit={(genre) => patch({ genre }, true)}
+        />
+        <datalist id="library-genres">
+          {genres.map((g) => (
+            <option key={g} value={g} />
+          ))}
+        </datalist>
+        <select
+          aria-label="Sort by"
+          value={params.sort}
+          onChange={(e) => patch({ sort: e.target.value as LibraryParams["sort"], dir: "" })}
+          className={field}
+        >
+          {SORTS.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => patch({ dir: isDescending(params) ? "asc" : "desc" })}
+          aria-label={isDescending(params) ? "Descending, switch to ascending" : "Ascending, switch to descending"}
+          className={field}
+        >
+          {isDescending(params) ? "↓" : "↑"}
+        </button>
+        <div className="ml-auto">
+          <ViewToggle view={view} onChange={setView} />
+        </div>
+      </div>
+
+      {update.isError && <ErrorMessage error={update.error} />}
+
+      {list.isPending ? (
+        <Spinner label="Loading library" />
+      ) : list.isError ? (
+        <div className="space-y-2">
+          <ErrorMessage error={list.error} />
+          <button type="button" onClick={() => void list.refetch()} className={field}>
+            Retry
+          </button>
+        </div>
+      ) : list.data.items.length === 0 ? (
+        filtered ? (
+          <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
+            <p>No entries match these filters.</p>
+            <button
+              type="button"
+              onClick={() => setSp(new URLSearchParams())}
+              className="mt-2 text-brand-600 underline dark:text-brand-500"
+            >
+              Clear filters
+            </button>
+          </div>
+        ) : (
+          <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
+            <p>Your library is empty.</p>
+            <Link to="/search" className="mt-2 inline-block text-brand-600 underline dark:text-brand-500">
+              Search for something to add
+            </Link>
+          </div>
+        )
+      ) : (
+        <>
+          <ul
+            aria-label="Library entries"
+            className={
+              view === "grid"
+                ? "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+                : "flex flex-col gap-2"
+            }
+          >
+            {list.data.items.map((entry) => (
+              <EntryItem
+                key={entry.id}
+                entry={entry}
+                view={view}
+                onUpdate={(id, p) => update.mutate({ id, patch: p })}
+              />
+            ))}
+          </ul>
+          <nav aria-label="Pagination" className="flex items-center justify-between gap-2 text-sm">
+            <button
+              type="button"
+              disabled={params.page <= 1}
+              onClick={() => setSp(toSearchParams({ ...params, page: params.page - 1 }))}
+              className={`${field} disabled:opacity-40`}
+            >
+              Previous
+            </button>
+            <span>
+              Page {params.page} of {pages} · {total} {total === 1 ? "entry" : "entries"}
+            </span>
+            <button
+              type="button"
+              disabled={params.page >= pages}
+              onClick={() => setSp(toSearchParams({ ...params, page: params.page + 1 }))}
+              className={`${field} disabled:opacity-40`}
+            >
+              Next
+            </button>
+          </nav>
+        </>
+      )}
+    </div>
+  );
+}
