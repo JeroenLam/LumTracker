@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import {
   useDeleteInstance,
@@ -166,6 +166,16 @@ export function InstanceCard({ instance, onEdit, onWebhookSecret }: Props) {
         <p role="status" className={test.data.ok ? "text-sm text-emerald-700 dark:text-emerald-300" : "text-sm text-red-700 dark:text-red-300"}>
           {test.data.ok ? "Connection OK" : "Connection failed"}: {test.data.message}
         </p>
+      )}
+      {test.data && Object.keys(test.data.details).length > 0 && (
+        <dl aria-label="Connection details" className="grid grid-cols-[max-content_1fr] gap-x-3 text-xs text-slate-600 dark:text-slate-400">
+          {Object.entries(test.data.details).map(([key, value]) => (
+            <Fragment key={key}>
+              <dt className="font-medium">{key.replace(/_/g, " ")}</dt>
+              <dd className="break-words">{value}</dd>
+            </Fragment>
+          ))}
+        </dl>
       )}
       {[test, run, update, del, rotate].map((m, i) => (m.isError ? <ErrorMessage key={i} error={m.error} /> : null))}
       {showLog && <LogList instance={instance} />}

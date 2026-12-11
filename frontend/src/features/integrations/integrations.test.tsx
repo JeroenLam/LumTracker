@@ -154,6 +154,22 @@ describe("integrations page", () => {
     expect(await screen.findByText("No integrations configured yet.")).toBeInTheDocument();
   });
 
+  it("lists the details of a connection test", async () => {
+    mockApi({
+      ...base,
+      "GET /api/integrations/instances": { status: 200, body: [instance()] },
+      "POST /api/integrations/instances/3/test": {
+        status: 200,
+        body: { ok: true, message: "Connected", details: { version: "4.0.9", quality_profiles: "1 = Any, 4 = HD-1080p" } },
+      },
+    });
+    renderApp("/settings/integrations");
+    await userEvent.click(await screen.findByRole("button", { name: "Test connection" }));
+    expect(await screen.findByText("quality profiles")).toBeInTheDocument();
+    expect(screen.getByText("1 = Any, 4 = HD-1080p")).toBeInTheDocument();
+    expect(screen.getByText("4.0.9")).toBeInTheDocument();
+  });
+
   it("shows the sync log with item errors", async () => {
     mockApi({
       ...base,
