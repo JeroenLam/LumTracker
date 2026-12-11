@@ -1,0 +1,89 @@
+"""Users and their personal tracking data."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from lumtracker.db import Base
+from lumtracker.models.enums import LibraryStatus, ProgressSource
+from lumtracker.models.media import Media, MediaUnit
+from lumtracker.models.types import UTCDateTime, cascade_fk, str_enum, utcnow
+
+
+class User(Base):
+    """A LumTracker user.
+
+    Intentionally minimal: authentication fields (password hash, API keys) are added by the
+    auth issue (#12). It exists now so ``LibraryEntry`` can carry a ``user_id`` from day one.
+    """
+
+    __tablename__ = "user"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class LibraryEntry(Base):
+    """A user's relationship with one media item: status, score and progress."""
+
+    __tablename__ = "library_entry"
+    __table_args__ = (
+        UniqueConstraint("user_id", "media_id", name="uq_library_entry_user_media"),
+        CheckConstraint("score IS NULL OR (score >= 0 AND score <= 100)", name="score_range"),
+        CheckConstraint("progress >= 0", name="progress_nonneg"),
+        CheckConstraint("progress_volumes IS NULL OR progress_volumes >= 0", name="volumes_nonneg"),
+        CheckConstraint("repeat_count >= 0", name="repeat_nonneg"),
+        Index("ix_library_entry_user_status", "user_id", "status"),
+        Index("ix_library_entry_media_id", "media_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(cascade_fk("user.id"))
+    media_id: Mapped[int] = mapped_column(cascade_fk("media.id"))
+    status: Mapped[LibraryStatus] = mapped_column(
+        str_enum(LibraryStatus), default=LibraryStatus.PLANNING
+    )
+    score: Mapped[int | None] = mapped_column(Integer, default=None)  # canonical 0-100 scale
+    progress: Mapped[int] = mapped_column(Integer, default=0)  # episodes watched / chapters read
+    progress_volumes: Mapped[int | None] = mapped_column(Integer, default=None)
+    repeat_count: Mapped[int] = mapped_column(Integer, default=0)
+    started_on: Mapped[date | None] = mapped_column(Date, default=None)
+    completed_on: Mapped[date | None] = mapped_column(Date, default=None)
+    notes: Mapped[str | None] = mapped_column(Text, default=None)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+    user: Mapped[User] = relationship()
+    media: Mapped[Media] = relationship(lazy="joined")
+    unit_progress: Mapped[list[UnitProgress]] = relationship(
+        back_populates="entry", cascade="all, delete-orphan", passive_deletes=True, lazy="raise"
+    )
+
+
+class UnitProgress(Base):
+    """Per-unit consumed marker; lets integrations (Jellyfin/Plex) sync individual units."""
+
+    __tablename__ = "unit_progress"
+    __table_args__ = (Index("ix_unit_progress_unit_id", "unit_id"),)
+
+    entry_id: Mapped[int] = mapped_column(cascade_fk("library_entry.id"), primary_key=True)
+    unit_id: Mapped[int] = mapped_column(cascade_fk("media_unit.id"), primary_key=True)
+    completed_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    source: Mapped[ProgressSource] = mapped_column(
+        str_enum(ProgressSource), default=ProgressSource.MANUAL
+    )
+
+    entry: Mapped[LibraryEntry] = relationship(back_populates="unit_progress")
+    unit: Mapped[MediaUnit] = relationship()

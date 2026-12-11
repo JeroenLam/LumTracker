@@ -1,0 +1,128 @@
+"""Enumerations used by the domain model.
+
+All are ``StrEnum`` stored as plain strings (see :func:`lumtracker.models.types.str_enum`),
+so adding a member never requires a schema migration.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+
+
+class MediaType(StrEnum):
+    """Top-level kind of media. ``MOVIE``/``SERIES`` are reserved for the TMDB work (#23)."""
+
+    ANIME = "anime"
+    MANGA = "manga"
+    MOVIE = "movie"
+    SERIES = "series"
+
+
+class MediaFormat(StrEnum):
+    """Release format within a media type."""
+
+    TV = "tv"
+    TV_SHORT = "tv_short"
+    MOVIE = "movie"
+    SPECIAL = "special"
+    OVA = "ova"
+    ONA = "ona"
+    MUSIC = "music"
+    MANGA = "manga"
+    NOVEL = "novel"
+    ONE_SHOT = "one_shot"
+    MANHWA = "manhwa"
+    MANHUA = "manhua"
+    WEBTOON = "webtoon"
+    OTHER = "other"
+
+
+class ReleaseStatus(StrEnum):
+    """Publication / airing status of the media itself."""
+
+    NOT_YET_RELEASED = "not_yet_released"
+    RELEASING = "releasing"
+    FINISHED = "finished"
+    HIATUS = "hiatus"
+    CANCELLED = "cancelled"
+
+
+class UnitKind(StrEnum):
+    """What a ``MediaUnit`` is: the thing a user consumes and progresses through."""
+
+    EPISODE = "episode"
+    CHAPTER = "chapter"
+    VOLUME = "volume"
+    MOVIE = "movie"
+
+
+class TitleKind(StrEnum):
+    """Kind of title/alias."""
+
+    ROMAJI = "romaji"
+    ENGLISH = "english"
+    NATIVE = "native"
+    SYNONYM = "synonym"
+
+
+class ImageKind(StrEnum):
+    """Kind of artwork."""
+
+    COVER = "cover"
+    BANNER = "banner"
+    POSTER = "poster"
+    BACKDROP = "backdrop"
+
+
+class CreatorKind(StrEnum):
+    """Whether a creator is a person or a company."""
+
+    PERSON = "person"
+    COMPANY = "company"
+
+
+class CreditRole(StrEnum):
+    """Role a creator played on a media item."""
+
+    STUDIO = "studio"
+    PRODUCER = "producer"
+    PUBLISHER = "publisher"
+    AUTHOR = "author"
+    ARTIST = "artist"
+    DIRECTOR = "director"
+
+
+class RelationType(StrEnum):
+    """How one media item relates to another (including anime <-> manga adaptations)."""
+
+    SEQUEL = "sequel"
+    PREQUEL = "prequel"
+    SIDE_STORY = "side_story"
+    PARENT_STORY = "parent_story"
+    SPIN_OFF = "spin_off"
+    ALTERNATIVE = "alternative"
+    SUMMARY = "summary"
+    ADAPTATION = "adaptation"  # target is the work this was adapted from
+    SOURCE = "source"  # target is an adaptation of this
+    CHARACTER = "character"
+    OTHER = "other"
+
+
+class LibraryStatus(StrEnum):
+    """A user's status for an item in their library."""
+
+    PLANNING = "planning"
+    CURRENT = "current"
+    COMPLETED = "completed"
+    PAUSED = "paused"
+    DROPPED = "dropped"
+    REPEATING = "repeating"
+
+
+class ProgressSource(StrEnum):
+    """Where a unit-progress record came from."""
+
+    MANUAL = "manual"
+    IMPORT = "import"
+    JELLYFIN = "jellyfin"
+    PLEX = "plex"
