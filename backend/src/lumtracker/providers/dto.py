@@ -72,6 +72,25 @@ class RelationDTO(_Frozen):
     title: str | None = None
 
 
+def alternate_titles(
+    *, romaji: str | None = None, english: str | None = None, native: str | None = None
+) -> tuple[TitleDTO, ...]:
+    """The non-blank, distinct-per-kind titles among the arguments, as ``TitleDTO`` s.
+
+    Providers use this to fill :attr:`SearchResult.titles`. Surrounding whitespace is trimmed.
+    """
+    out: list[TitleDTO] = []
+    for kind, text in (
+        (TitleKind.ENGLISH, english),
+        (TitleKind.ROMAJI, romaji),
+        (TitleKind.NATIVE, native),
+    ):
+        cleaned = text.strip() if isinstance(text, str) else ""
+        if cleaned:
+            out.append(TitleDTO(kind=kind, title=cleaned))
+    return tuple(out)
+
+
 class SearchResult(_Frozen):
     """A lightweight search hit; enough to render a result card and to fetch details."""
 
@@ -79,6 +98,9 @@ class SearchResult(_Frozen):
     external_id: str
     media_type: MediaType
     title: str = Field(min_length=1)
+    #: Alternate titles the provider returned with the hit (english / romaji / native), so a
+    #: user's title language applies before the work is added. Empty when it sent none.
+    titles: tuple[TitleDTO, ...] = ()
     format: MediaFormat | None = None
     year: int | None = None
     cover_url: str | None = None

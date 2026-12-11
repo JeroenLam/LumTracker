@@ -14,6 +14,8 @@ from lumtracker.calendar import feed, service
 from lumtracker.db import get_session
 from lumtracker.library.router import MediaSummary
 from lumtracker.models import CalendarFeedToken, UnitKind, User
+from lumtracker.preferences.deps import TitlePreference
+from lumtracker.preferences.service import get_title_language
 
 router = APIRouter(prefix="/api", tags=["calendar"])
 
@@ -62,6 +64,7 @@ class FeedOut(BaseModel):
 async def get_calendar(
     session: DbSession,
     user: CurrentUser,
+    language: TitlePreference,
     start: Annotated[date, Query(description="First day (UTC), inclusive")],
     end: Annotated[date, Query(description="Last day (UTC), inclusive")],
 ) -> CalendarOut:
@@ -73,7 +76,7 @@ async def get_calendar(
     items = [
         CalendarItem(
             unit_id=r.unit.id,
-            media=MediaSummary.of(r.media),
+            media=MediaSummary.of(r.media, language),
             kind=r.unit.kind,
             season_number=r.unit.season_number,
             number=r.unit.number,
@@ -90,6 +93,7 @@ async def get_calendar(
 async def get_new_feed(
     session: DbSession,
     user: CurrentUser,
+    language: TitlePreference,
     since: Annotated[datetime, Query(description="Only units announced after this instant")],
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> FeedOut:
@@ -98,7 +102,7 @@ async def get_new_feed(
     return FeedOut(
         groups=[
             FeedGroupOut(
-                media=MediaSummary.of(g.media),
+                media=MediaSummary.of(g.media, language),
                 kind=g.kind,
                 count=g.count,
                 first_number=g.first_number,
@@ -179,7 +183,8 @@ async def get_calendar_feed(
     user = await feed.user_for_token(session, token)
     if user is None:
         raise HTTPException(status_code=404, detail="Not found")
-    body = await feed.build_feed(session, user.id)
+    language = await get_title_language(session, user.id)  # the feed owner's, not a viewer's
+    body = await feed.build_feed(session, user.id, language=language)
     etag = feed.etag_for(body)
     headers = {
         "ETag": etag,

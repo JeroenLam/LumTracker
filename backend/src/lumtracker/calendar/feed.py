@@ -20,6 +20,7 @@ from lumtracker.auth.tokens import hash_token
 from lumtracker.calendar import ical, service
 from lumtracker.models import CalendarFeedToken, UnitKind, User
 from lumtracker.models.types import utcnow
+from lumtracker.titles import DEFAULT_TITLE_LANGUAGE, TitleLanguage, display_title
 
 TOKEN_PREFIX = "lcal_"
 #: How far back and forward the feed reaches, so recent releases stay visible.
@@ -87,8 +88,16 @@ def _summary(media_title: str, kind: UnitKind, season: int, number: float) -> st
     return f"{media_title}: {prefix}{label[kind]} {n}"
 
 
-async def build_feed(session: AsyncSession, user_id: int, now: datetime | None = None) -> str:
-    """The user's upcoming (and last two weeks') releases as an iCalendar document."""
+async def build_feed(
+    session: AsyncSession,
+    user_id: int,
+    now: datetime | None = None,
+    language: TitleLanguage = DEFAULT_TITLE_LANGUAGE,
+) -> str:
+    """The user's upcoming (and last two weeks') releases as an iCalendar document.
+
+    Titles follow ``language``: the feed owner's ``title_language``.
+    """
     now = now or utcnow()
     rows = await service.releases_between(
         session, user_id, now - timedelta(days=PAST_DAYS), now + timedelta(days=FUTURE_DAYS)
@@ -97,14 +106,15 @@ async def build_feed(session: AsyncSession, user_id: int, now: datetime | None =
     for r in rows:
         assert r.unit.released_at is not None  # filtered by the query
         title = r.unit.title
+        shown = display_title(r.media.titles, r.media.title, language)
         events.append(
             ical.Event(
                 uid=f"unit-{r.unit.id}@lumtracker",
                 start=r.unit.released_at,
-                summary=_summary(r.media.title, r.unit.kind, r.unit.season_number, r.unit.number),
+                summary=_summary(shown, r.unit.kind, r.unit.season_number, r.unit.number),
                 description=(title or "")
                 + ("\n" if title else "")
-                + f"Tracked in LumTracker: {r.media.title}",
+                + f"Tracked in LumTracker: {shown}",
                 stamp=r.unit.first_seen_at,
                 duration=(
                     timedelta(minutes=r.unit.duration_minutes) if r.unit.duration_minutes else None

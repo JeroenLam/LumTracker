@@ -33,10 +33,13 @@ from lumtracker.models import (
     LibraryEntry,
     LibraryStatus,
     Media,
+    MediaTitle,
     MediaType,
     MediaUnit,
+    TitleKind,
     UnitKind,
     User,
+    UserPreference,
 )
 from lumtracker.notifications.service import NotificationService
 from lumtracker.scheduler.events import EventBus, NewUnitAvailable
@@ -551,3 +554,26 @@ def test_search_capability_is_validated_and_default_is_unsupported() -> None:
 
     with pytest.raises(NotSupported):
         asyncio.run(Integration.search_units(cls.__new__(cls), ref(), []))
+
+
+@pytest.mark.parametrize(
+    ("language", "shown"), [(None, "Severance (EN)"), ("default", "Severance")]
+)
+async def test_notification_text_uses_the_rule_owners_title_language(
+    env: Env, language: str | None, shown: str
+) -> None:
+    async with env.factory() as s:
+        media = await s.get(Media, env.media_id)
+        assert media is not None
+        media.titles.append(MediaTitle(kind=TitleKind.ENGLISH, title="Severance (EN)"))
+        if language is not None:
+            s.add(UserPreference(user_id=env.user_id, key="title_language", value=language))
+        await s.commit()
+    await env.add_instance()
+    await env.rule(search=False)
+    await env.publish()
+    (request,) = env.hooks.requests
+    body = request.content.decode()
+    assert shown in body
+    assert ("Severance (EN)" in body) == (language is None)
+    # The search action keeps matching on the stored title (it is not shown to anyone).

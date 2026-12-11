@@ -42,6 +42,7 @@ from lumtracker.notifications import NotificationService
 from lumtracker.notifications.router import router as notifications_router
 from lumtracker.portability.jobs import ImportJobManager
 from lumtracker.portability.router import router as portability_router
+from lumtracker.preferences.router import router as preferences_router
 from lumtracker.providers import ProviderRegistry, load_builtin_providers
 from lumtracker.scheduler import EventBus, SchedulerService
 from lumtracker.scheduler.router import router as scheduler_router
@@ -137,6 +138,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(stats_router)
     app.include_router(search_router)
     app.include_router(sources_router)
+    app.include_router(preferences_router)
     app.include_router(discovery_router)
     app.include_router(media_router)
     app.include_router(scheduler_router)

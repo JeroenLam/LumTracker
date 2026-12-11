@@ -17,7 +17,7 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import Select, delete, func, or_, select
+from sqlalchemy import ColumnElement, Select, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumtracker.models import (
@@ -32,6 +32,7 @@ from lumtracker.models import (
     UnitKind,
     UnitProgress,
 )
+from lumtracker.titles import TitleLanguage, fallback_kinds
 
 #: Unit kinds counted by ``LibraryEntry.progress`` (volumes have their own counter).
 PROGRESS_KINDS = (UnitKind.EPISODE, UnitKind.CHAPTER, UnitKind.MOVIE)
@@ -69,6 +70,8 @@ class LibraryFilter:
     #: ``None`` returns every match (used when grouping by franchise).
     limit: int | None = 50
     offset: int = 0
+    #: The user's title language: ``sort=title`` orders by the title shown in that language.
+    title_language: TitleLanguage = TitleLanguage.DEFAULT
 
 
 def _today() -> date:
@@ -102,13 +105,37 @@ def _filtered(user_id: int, f: LibraryFilter) -> Select[Any]:
     return stmt
 
 
-_SORT_COLUMNS = {
-    SortKey.TITLE: func.lower(Media.title),
-    SortKey.UPDATED: LibraryEntry.updated_at,
-    SortKey.ADDED: LibraryEntry.created_at,
-    SortKey.SCORE: LibraryEntry.score,
-    SortKey.PROGRESS: LibraryEntry.progress,
-}
+def displayed_title_expr(language: TitleLanguage) -> Any:
+    """SQL for the title :func:`lumtracker.titles.display_title` returns, per ``Media`` row.
+
+    One correlated scalar subquery per title kind in the fallback chain, wrapped in
+    ``coalesce`` ending in the stored title. Blank titles are skipped like in Python. Sorting
+    in SQL (instead of in Python for one page) keeps ``LIMIT``/``OFFSET`` pagination exact.
+    """
+    candidates: list[ColumnElement[str]] = [
+        select(func.trim(MediaTitle.title))
+        .where(
+            MediaTitle.media_id == Media.id,
+            MediaTitle.kind == kind,
+            func.trim(MediaTitle.title) != "",
+        )
+        .order_by(MediaTitle.id)
+        .limit(1)
+        .correlate(Media)
+        .scalar_subquery()
+        for kind in fallback_kinds(language)
+    ]
+    return func.coalesce(*candidates, Media.title) if candidates else Media.title
+
+
+def _sort_columns(language: TitleLanguage) -> dict[SortKey, Any]:
+    return {
+        SortKey.TITLE: func.lower(displayed_title_expr(language)),
+        SortKey.UPDATED: LibraryEntry.updated_at,
+        SortKey.ADDED: LibraryEntry.created_at,
+        SortKey.SCORE: LibraryEntry.score,
+        SortKey.PROGRESS: LibraryEntry.progress,
+    }
 
 
 async def list_entries(
@@ -117,7 +144,7 @@ async def list_entries(
     """A page of entries plus the total number matching the filter."""
     base = _filtered(user_id, f)
     total = await session.scalar(select(func.count()).select_from(base.subquery()))
-    column = _SORT_COLUMNS[f.sort]
+    column = _sort_columns(f.title_language)[f.sort]
     primary = column.desc() if f.descending else column.asc()
     # Unscored items always sort last; the id makes pagination deterministic.
     ordering = [primary.nulls_last(), LibraryEntry.id.asc()]

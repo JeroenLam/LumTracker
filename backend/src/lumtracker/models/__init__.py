@@ -36,6 +36,7 @@ from lumtracker.models.media import (
     Tag,
 )
 from lumtracker.models.meta import AppMeta
+from lumtracker.models.preferences import UserPreference
 from lumtracker.models.scheduler import JobState
 from lumtracker.models.sources import UserProviderPreference
 
@@ -76,5 +77,6 @@ __all__ = [
     "UnitKind",
     "UnitProgress",
     "User",
+    "UserPreference",
     "UserProviderPreference",
 ]

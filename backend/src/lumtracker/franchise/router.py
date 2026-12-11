@@ -16,6 +16,8 @@ from lumtracker.library import service as library_service
 from lumtracker.library.router import EntryOut, MediaSummary
 from lumtracker.library.service import LibraryFilter, SortKey
 from lumtracker.models import LibraryStatus, Media, MediaType, User
+from lumtracker.preferences.deps import TitlePreference
+from lumtracker.preferences.service import localized_titles
 
 router = APIRouter(prefix="/api", tags=["franchise"])
 
@@ -80,7 +82,9 @@ class FranchisePage(BaseModel):
 
 
 @router.get("/media/{media_id}/franchise", response_model=FranchiseOut)
-async def get_franchise(media_id: int, session: DbSession, user: CurrentUser) -> FranchiseOut:
+async def get_franchise(
+    media_id: int, session: DbSession, user: CurrentUser, language: TitlePreference
+) -> FranchiseOut:
     """All works connected to this one (sequels, side stories, adaptations, ...) in order.
 
     A work without stored relations is a franchise of one. Each part carries the signed-in
@@ -99,7 +103,7 @@ async def get_franchise(media_id: int, session: DbSession, user: CurrentUser) ->
         parts.append(
             FranchisePartOut(
                 position=position,
-                media=MediaSummary.of(medias[mid]),
+                media=MediaSummary.of(medias[mid], language),
                 is_current=mid == media_id,
                 library=PartProgressOut(
                     entry_id=entry.id,
@@ -127,6 +131,7 @@ async def get_franchise(media_id: int, session: DbSession, user: CurrentUser) ->
 async def list_library_franchises(
     session: DbSession,
     user: CurrentUser,
+    language: TitlePreference,
     media_type: MediaType | None = None,
     status: LibraryStatus | None = None,
     genre: Annotated[str | None, Query(max_length=64)] = None,
@@ -138,23 +143,25 @@ async def list_library_franchises(
 ) -> FranchisePage:
     """The library grouped by franchise; ``limit``/``offset`` count groups, not entries.
 
-    Same filters and sort keys as ``GET /api/library``. A group appears where its first
+    Same filters and sort keys as ``GET /api/library`` (``sort=title`` uses the displayed
+    title; the group title is the first part's displayed title). A group appears where its first
     matching entry would in the plain listing; entries inside a group follow franchise
     order. Works with no relations are groups of one.
     """
     desc = descending if descending is not None else sort != SortKey.TITLE
     entries, _ = await library_service.list_entries(
-        session, user.id, LibraryFilter(media_type, status, genre, q, sort, desc, None, 0)
+        session, user.id, LibraryFilter(media_type, status, genre, q, sort, desc, None, 0, language)
     )
     groups = await service.group_entries(session, entries)
     page = groups[offset : offset + limit]
+    shown = await localized_titles(session, [g.title_media_id for g in page], language)
     return FranchisePage(
         items=[
             FranchiseGroupOut(
                 key=g.key,
-                title=g.title,
+                title=shown.get(g.title_media_id, g.title),
                 size=g.size,
-                entries=[EntryOut.of(e) for e in g.entries],
+                entries=[EntryOut.of(e, language) for e in g.entries],
             )
             for g in page
         ],

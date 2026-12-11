@@ -19,6 +19,7 @@ from lumtracker.aggregation.matching import canonical_namespace, group_search_re
 from lumtracker.config import AggregationSettings
 from lumtracker.models import ExternalId, LibraryEntry, MediaType
 from lumtracker.providers import MetadataProvider, ProviderError, ProviderRegistry, SearchResult
+from lumtracker.titles import TitleLanguage, display_title
 
 
 class ProviderStatus(StrEnum):
@@ -56,6 +57,15 @@ class SearchItem:
     def primary(self) -> SearchResult:
         """The hit from the highest-priority provider."""
         return self.sources[0]
+
+    def display_title(self, language: TitleLanguage) -> str:
+        """The primary title in ``language``, using the alternates of every source.
+
+        Sources are tried in priority order, so the preferred provider's english title wins
+        over a lower-priority provider's. Falls back to the primary hit's own title.
+        """
+        alternates = [t for s in self.sources for t in s.titles]
+        return display_title(alternates, self.primary.title, language)
 
     @property
     def in_library(self) -> bool:

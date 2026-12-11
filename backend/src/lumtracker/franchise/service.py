@@ -193,8 +193,10 @@ class FranchiseGroup:
 
     #: Smallest media id of the whole franchise: stable as long as the franchise is.
     key: int
-    #: Title of the first part of the franchise (whether or not the user tracks it).
+    #: Title of the first part of the franchise (whether or not the user tracks it), as stored.
     title: str
+    #: The media item ``title`` belongs to, so callers can localise it.
+    title_media_id: int
     #: Number of works in the franchise (tracked or not).
     size: int
     entries: list[LibraryEntry]
@@ -242,6 +244,7 @@ async def group_entries(
             FranchiseGroup(
                 key=min(members),
                 title=info[order[0]].title if order else members_entries[0].media.title,
+                title_media_id=order[0] if order else members_entries[0].media_id,
                 size=len(members),
                 entries=members_entries,
             )
