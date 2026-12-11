@@ -65,6 +65,10 @@ breaking.
 4. Test with `mockApi` and `renderApp` (see `src/auth/auth.test.tsx`); unmocked requests
    fail the test instead of reaching the network.
 
+## Search
+
+See [ui-search](ui-search.md).
+
 ## Theme
 
 Light/dark follows the OS until the user toggles, then the choice is remembered. A small
