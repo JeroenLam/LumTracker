@@ -3,18 +3,43 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
 from lumtracker import __version__
 from lumtracker.api import router
 from lumtracker.config import Settings, get_settings
+from lumtracker.db import (
+    create_engine,
+    create_session_factory,
+    database_url,
+    run_migrations,
+)
 from lumtracker.errors import register_exception_handlers
 from lumtracker.logging import configure_logging
 from lumtracker.middleware import RequestIdMiddleware
 from lumtracker.static import mount_static
 
 logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Prepare the data dir, migrate the database, and expose a session factory."""
+    settings: Settings = app.state.settings
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    url = database_url(settings)
+    await run_migrations(url)
+    engine = create_engine(url)
+    app.state.engine = engine
+    app.state.session_factory = create_session_factory(engine)
+    logger.info("Database ready (%s)", engine.url.render_as_string())
+    try:
+        yield
+    finally:
+        await engine.dispose()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -27,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url="/api/docs",
         redoc_url=None,
         openapi_url="/api/openapi.json",
+        lifespan=lifespan,
     )
     app.state.settings = settings
     app.add_middleware(RequestIdMiddleware)
