@@ -70,7 +70,10 @@ class ProviderRegistry:
     def _build(self, name: str, cls: type[MetadataProvider], cfg: ProviderConfig) -> None:
         options = cfg.options
         if cls.capabilities.requires_api_key and not options.get("api_key"):
-            msg = f"{cls.display_name} requires an api_key"
+            msg = (
+                f"{cls.display_name} requires an api_key: set providers.{name}.api_key in "
+                f"config.toml or LUMTRACKER_PROVIDERS__{name.upper()}__API_KEY"
+            )
             self._errors[name] = msg
             logger.warning("Provider %s disabled: %s", name, msg)
             self._enabled[name] = False

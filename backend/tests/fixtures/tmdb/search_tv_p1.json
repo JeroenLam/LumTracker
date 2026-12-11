@@ -1,0 +1,43 @@
+{
+  "page": 1,
+  "total_pages": 1,
+  "total_results": 2,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": null,
+      "genre_ids": [
+        28,
+        878
+      ],
+      "id": 1396,
+      "original_language": "en",
+      "original_name": "Breaking Bad",
+      "name": "Breaking Bad",
+      "overview": "When Walter White, a New Mexico chemistry teacher, is diagnosed with Stage III cancer, he turns to a life of crime.",
+      "popularity": 42.5,
+      "poster_path": "/ggFHVNu6YYI5L9pCfOacjizRGt.jpg",
+      "first_air_date": "2008-01-20",
+      "vote_average": 8.2,
+      "vote_count": 25000
+    },
+    {
+      "adult": false,
+      "backdrop_path": null,
+      "genre_ids": [
+        28,
+        878
+      ],
+      "id": 95396,
+      "original_language": "en",
+      "original_name": "Severance",
+      "name": "Severance",
+      "overview": "Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives.",
+      "popularity": 42.5,
+      "poster_path": "/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
+      "first_air_date": "2022-02-17",
+      "vote_average": 8.2,
+      "vote_count": 25000
+    }
+  ]
+}
