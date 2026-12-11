@@ -454,3 +454,35 @@ async def test_composite_limiter_enforces_both_windows() -> None:
 def test_composite_limiter_requires_limiters() -> None:
     with pytest.raises(ValueError):
         CompositeRateLimiter([])
+
+
+# -- slow / flaky upstream ----------------------------------------------------------------------
+
+
+def test_timeout_options_default_and_are_clamped() -> None:
+    default = JikanProvider(transport=httpx.MockTransport(fixture_handler))
+    assert (default._http._timeout, default._http._retries, default._http._deadline) == (
+        20.0, 2, 28.0,
+    )  # fmt: skip
+    odd = JikanProvider(
+        {"timeout_seconds": 9999, "retries": -4, "deadline_seconds": "x"},
+        transport=httpx.MockTransport(fixture_handler),
+    )
+    assert (odd._http._timeout, odd._http._retries, odd._http._deadline) == (120.0, 0, 28.0)
+
+
+async def test_search_survives_an_upstream_504_and_a_slow_first_answer() -> None:
+    calls = {"n": 0}
+
+    def flaky(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return httpx.Response(504, json={"status": 504})  # Jikan: MyAnimeList did not answer
+        if calls["n"] == 2:
+            raise httpx.ReadTimeout("slow", request=request)
+        return fixture_handler(request)
+
+    provider = JikanProvider(transport=httpx.MockTransport(flaky))
+    hits = await provider.search("frieren", MediaType.ANIME)
+    assert hits and calls["n"] == 3
+    await provider.aclose()

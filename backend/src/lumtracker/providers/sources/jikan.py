@@ -201,6 +201,16 @@ def _start_year(item: Mapping[str, Any], media_type: MediaType) -> int | None:
     return started.year if started else None
 
 
+def _number(value: Any, default: float, low: float, high: float) -> float:
+    """``value`` as a number clamped to ``[low, high]``; ``default`` if unset or not numeric."""
+    if isinstance(value, bool) or not isinstance(value, int | float | str):
+        return default
+    try:
+        return min(max(float(value), low), high)
+    except ValueError:
+        return default
+
+
 @register_provider
 class JikanProvider(MetadataProvider):
     """MyAnimeList data through the Jikan v4 API."""
@@ -211,7 +221,7 @@ class JikanProvider(MetadataProvider):
         media_types=frozenset({MediaType.ANIME, MediaType.MANGA}),
         has_units=True,
         has_schedule=True,
-        options=("sfw",),
+        options=("sfw", "timeout_seconds", "retries", "deadline_seconds"),
     )
 
     def __init__(
@@ -227,6 +237,11 @@ class JikanProvider(MetadataProvider):
             rate_limiter=CompositeRateLimiter([RateLimiter(3, 1.0), RateLimiter(60, 60.0)]),
             cache=TTLCache(ttl=CACHE_TTL),
             transport=transport,
+            # Jikan is a free proxy in front of MyAnimeList and is often slow (several seconds)
+            # or answers 5xx/429 under load, so allow a generous attempt and a few retries.
+            timeout=_number(self.options.get("timeout_seconds"), 20.0, 1.0, 120.0),
+            retries=int(_number(self.options.get("retries"), 2, 0, 6)),
+            deadline=_number(self.options.get("deadline_seconds"), 28.0, 5.0, 300.0),
         )
 
     @property

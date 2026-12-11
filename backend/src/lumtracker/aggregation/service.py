@@ -171,7 +171,7 @@ class AggregationService:
         except ProviderError as exc:
             return f"{provider.display_name}: {exc}"
         except TimeoutError:
-            return f"{provider.display_name}: timed out"
+            return f"{provider.display_name}: timed out after {self._settings.provider_timeout:g}s"
 
     # -- search -----------------------------------------------------------------------
 
@@ -189,7 +189,9 @@ class AggregationService:
             except ProviderError as exc:
                 return ProviderOutcome(p.name, False, error=str(exc)), []
             except TimeoutError:
-                return ProviderOutcome(p.name, False, error="timed out"), []
+                return ProviderOutcome(
+                    p.name, False, error=f"timed out after {self._settings.provider_timeout:g}s"
+                ), []
             return ProviderOutcome(p.name, True, count=len(hits)), hits
 
         outcomes = await asyncio.gather(*(one(p) for p in providers))

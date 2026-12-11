@@ -48,7 +48,7 @@ Groups: `title`, `description`, `status`, `format`, `dates`, `season`, `counts`,
 [aggregation]
 fuzzy_matching = true
 match_threshold = 0.9
-provider_timeout = 15          # seconds per provider call
+provider_timeout = 30          # seconds per provider call (including its retries)
 cache_images = true
 
 [aggregation.field_priority]

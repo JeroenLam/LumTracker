@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Jikan/MyAnimeList searches no longer time out when the service is slow: the provider call was cut off
+  at 15 s, before its retries could run. Provider HTTP calls now have their own overall deadline
+  (25 s, Jikan 28 s) with per-attempt timeouts capped to the time left, the default
+  `aggregation.provider_timeout` is 30 s, Jikan gained `timeout_seconds`, `retries` and
+  `deadline_seconds` options, and timeout messages now state the limit that was hit.
 - Multi-arch image build: the frontend stage now runs on the build host's architecture instead of under
   QEMU, which crashed with SIGILL when publishing.
 

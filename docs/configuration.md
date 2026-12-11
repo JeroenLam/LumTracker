@@ -69,7 +69,7 @@ See [aggregation.md](aggregation.md). Prefix `LUMTRACKER_AGGREGATION__`.
 | `FIELD_PRIORITY` | built in | Per field group, the order of providers to prefer when merging. |
 | `FUZZY_MATCHING` | `true` | Match titles across providers when no shared id exists. |
 | `MATCH_THRESHOLD` | `0.9` | Minimum title similarity for a fuzzy match. |
-| `PROVIDER_TIMEOUT` | `15` | Seconds to wait for one provider. |
+| `PROVIDER_TIMEOUT` | `30` | Seconds to wait for one provider call, retries included. Keep it above the provider's own deadline (default 25 s, Jikan 28 s). |
 | `METADATA_TTL_HOURS`, `UNITS_TTL_HOURS` | built in | Per media type refresh intervals. |
 | `CACHE_IMAGES` | `true` | Keep posters and backdrops in the data dir. |
 

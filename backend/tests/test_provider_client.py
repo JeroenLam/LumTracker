@@ -39,6 +39,7 @@ def make_client(
     **kw: Any,
 ) -> tuple[ProviderHttpClient, FakeClock, list[httpx.Request]]:
     clock = FakeClock()
+    kw.setdefault("clock", clock)
     seen: list[httpx.Request] = []
     queue = list(responses or [])
 
@@ -118,6 +119,7 @@ async def test_retry_after_is_capped_and_garbage_ignored() -> None:
             httpx.Response(200, json=1),
         ],
         backoff=0.5,
+        deadline=None,
     )
     assert await client.get_json("/x") == 1
     assert clock.sleeps == [60.0, 1.0]  # capped; then own backoff for the date form
@@ -262,3 +264,63 @@ def test_cache_per_entry_ttl() -> None:
     cache.set("short", 1, ttl=1)
     clock.now += 2
     assert cache.get("short") == (False, None)
+
+
+# -- overall deadline: a slow server gets its retries, and the call always ends in time ------
+
+
+def timeouts_then(*after: httpx.Response, timeouts: int) -> httpx.MockTransport:
+    """A server that times out ``timeouts`` times, then answers with ``after``."""
+    state = {"n": 0}
+    queue = list(after)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        state["n"] += 1
+        if state["n"] <= timeouts:
+            raise httpx.ReadTimeout("slow", request=request)
+        return queue.pop(0) if len(queue) > 1 else queue[0]
+
+    return httpx.MockTransport(handler)
+
+
+async def test_slow_server_succeeds_on_a_retry_within_the_deadline() -> None:
+    client, clock, _ = make_client(
+        handler=timeouts_then(httpx.Response(200, json={"ok": 1}), timeouts=2),
+        retries=3, backoff=1, deadline=30,
+    )  # fmt: skip
+    assert await client.get_json("/slow") == {"ok": 1}
+    assert clock.sleeps == [1, 2]
+
+
+async def test_deadline_ends_the_call_with_a_clear_error() -> None:
+    client, clock, _ = make_client(
+        handler=timeouts_then(httpx.Response(200, json={}), timeouts=99),
+        retries=50, backoff=4, deadline=10,
+    )  # fmt: skip
+    with pytest.raises(ProviderUnavailable, match="gave up after 10s"):
+        await client.get_json("/slow")
+    assert sum(clock.sleeps) <= 10  # never waits past the budget
+
+
+async def test_each_attempt_is_capped_to_the_time_left() -> None:
+    timeouts: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        timeouts.append(request.extensions["timeout"]["read"])
+        raise httpx.ReadTimeout("slow", request=request)
+
+    client, clock, _ = make_client(
+        handler=httpx.MockTransport(handler), retries=2, backoff=1, timeout=20, deadline=25,
+    )  # fmt: skip
+    with pytest.raises(ProviderUnavailable):
+        await client.get_json("/slow")
+    assert timeouts[0] == 20 and all(t <= 20 for t in timeouts)
+
+
+async def test_no_deadline_keeps_the_old_behaviour() -> None:
+    client, clock, seen = make_client(
+        responses=[httpx.Response(500)], retries=2, backoff=1, deadline=None
+    )
+    with pytest.raises(ProviderUnavailable, match="HTTP 500"):
+        await client.get_json("/x")
+    assert len(seen) == 3
