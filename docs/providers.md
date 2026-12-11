@@ -1,0 +1,132 @@
+# Writing a metadata provider
+
+A *provider* is a source of metadata (AniList, MangaDex, TMDB, ...). Providers only **read and
+translate**; deciding which source wins for which field, merging duplicates and writing to
+the database is the aggregation layer's job (issue #11).
+
+## The contract
+
+Subclass `lumtracker.providers.MetadataProvider` and implement:
+
+| Member | Purpose |
+|---|---|
+| `name` | Stable lowercase id (`"anilist"`). Becomes `ExternalId.provider`, so never change it. |
+| `display_name` | Name shown in the UI. |
+| `capabilities` | `ProviderCapabilities`: media types served, whether it has per-unit data, schedules, images, whether an API key is required, option names. |
+| `search(query, media_type, *, limit)` | Free-text search -> `list[SearchResult]`, best first. No match is `[]`, not an error. |
+| `get(external_id, media_type)` | Full `MediaDetails`. Unknown id -> `NotFound`. |
+| `get_units(external_id, media_type)` | Episodes/chapters/volumes -> `list[UnitInfo]`. Optional; set `has_units=True` if you implement it. |
+| `aclose()` | Close HTTP clients. |
+
+Rules:
+
+* **Async only**, never block the event loop.
+* **Raise only `ProviderError` subclasses** (`NotFound`, `RateLimited`, `ProviderUnavailable`,
+  `ProviderConfigError`, `UnsupportedMediaType`). Never leak `httpx` or JSON errors. Call
+  `self.require_support(media_type)` first in each method.
+* `external_id` is always a **string**.
+* Normalise scores to **0-100**, dates to `date`/aware `datetime`, and map statuses and formats
+  onto the enums in `lumtracker.models.enums` (use `OTHER`/`None` rather than guessing).
+* Fill `cross_references` (`{"mal": "52991"}`) whenever the API reveals ids at other
+  providers; it is what makes cross-provider matching reliable.
+
+## Use the shared HTTP client
+
+`ProviderHttpClient` gives you timeouts, retries with exponential backoff, `Retry-After`
+handling, sliding-window rate limiting and response caching, and maps HTTP errors onto
+the exceptions above.
+
+```python
+from typing import Any, ClassVar, Mapping
+
+import httpx
+
+from lumtracker.models.enums import MediaType
+from lumtracker.providers import (
+    MediaDetails, MetadataProvider, ProviderCapabilities, ProviderHttpClient,
+    RateLimiter, SearchResult, TTLCache, register_provider,
+)
+
+
+@register_provider
+class ExampleProvider(MetadataProvider):
+    name: ClassVar[str] = "example"
+    display_name: ClassVar[str] = "Example"
+    capabilities: ClassVar[ProviderCapabilities] = ProviderCapabilities(
+        media_types=frozenset({MediaType.ANIME}),
+    )
+
+    def __init__(
+        self,
+        options: Mapping[str, Any] | None = None,
+        *,
+        transport: httpx.AsyncBaseTransport | None = None,  # tests inject a MockTransport
+    ) -> None:
+        super().__init__(options)
+        self._http = ProviderHttpClient(
+            self.name,
+            base_url="https://api.example.org",
+            rate_limiter=RateLimiter(30, 60),  # respect the API's documented limit
+            cache=TTLCache(ttl=600),
+            transport=transport,
+        )
+
+    async def search(self, query, media_type, *, limit=20):
+        self.require_support(media_type)
+        data = await self._http.get_json("/search", params={"q": query, "limit": limit})
+        return [SearchResult(provider=self.name, external_id=str(i["id"]),
+                             media_type=media_type, title=i["title"]) for i in data["items"]]
+
+    async def get(self, external_id, media_type): ...
+
+    async def aclose(self) -> None:
+        await self._http.aclose()
+```
+
+Make the `transport` constructor argument part of every provider: it is how tests (and only
+tests) swap the network for recorded responses.
+
+## Registering and configuring
+
+Put the module in `backend/src/lumtracker/providers/sources/` and decorate the class with
+`@register_provider`. Every module in that package is imported at startup
+(`load_builtin_providers()`), so nothing else needs editing; a module that fails to import is
+logged and skipped rather than stopping the app.
+Installations configure instances in `<data_dir>/config.toml` or via environment variables:
+
+```toml
+[providers.tmdb]
+enabled  = true
+priority = 10          # lower wins when merging
+api_key  = "..."       # any extra key is passed to the provider as an option
+```
+
+```sh
+LUMTRACKER_PROVIDERS__TMDB__API_KEY=...
+LUMTRACKER_PROVIDERS__ANILIST__ENABLED=false
+```
+
+A provider with `requires_api_key=True` and no key is reported as disabled (with the reason)
+instead of crashing startup. `GET /api/providers` lists every provider, its capabilities and
+state; secret option values are never returned.
+
+## Testing: the contract suite
+
+Never hit the live network in tests. Record real responses once, replay them through an
+`httpx.MockTransport`, and subclass the shared contract:
+
+```python
+from provider_contract import ProviderContract, Sample
+
+class TestExampleContract(ProviderContract):
+    samples = [Sample(MediaType.ANIME, "frieren", known_id="154587", unknown_id="0")]
+
+    @pytest.fixture
+    def provider(self) -> MetadataProvider:
+        return ExampleProvider(transport=fixture_transport())
+```
+
+The contract checks identity, search shape and `limit`, empty results, details and cross
+references, `NotFound`, unit consistency with `has_units`, unsupported-media handling and
+idempotent `aclose`. Add provider-specific tests for the mapping of statuses, formats, dates
+and error responses. See `tests/fakes.py` and `tests/test_provider_contract_fake.py`.
