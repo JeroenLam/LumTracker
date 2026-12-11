@@ -1,0 +1,16 @@
+{"data": {"Media": {
+  "id": 105398, "idMal": 121496, "type": "MANGA", "format": "MANGA", "status": "FINISHED",
+  "countryOfOrigin": "KR", "isAdult": false,
+  "title": {"romaji": "Na Honjaman Level Up", "english": "Solo Leveling", "native": "나 혼자만 레벨업"},
+  "synonyms": [],
+  "description": null,
+  "startDate": {"year": 2018, "month": 3, "day": null},
+  "endDate": {"year": 2021, "month": null, "day": null},
+  "season": null, "seasonYear": null,
+  "episodes": null, "chapters": 201, "volumes": null, "duration": null,
+  "averageScore": null,
+  "genres": ["Action", "Adventure", "Fantasy"],
+  "tags": [], "coverImage": {"extraLarge": null, "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx105398-b673Vt5ZSh5Q.jpg"},
+  "bannerImage": null, "siteUrl": "https://anilist.co/manga/105398",
+  "externalLinks": [], "studios": {"edges": []}, "staff": {"edges": []}, "relations": {"edges": []}
+}}}

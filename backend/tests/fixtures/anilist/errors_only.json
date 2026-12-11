@@ -1,0 +1,1 @@
+{"errors": [{"message": "Validation error of type FieldUndefined: Field 'foo' in type 'Media' is undefined", "status": 400}]}
