@@ -47,3 +47,10 @@ def test_reconfigure_does_not_duplicate_handlers() -> None:
     configure_logging("INFO")
     configure_logging("INFO")
     assert len(logging.getLogger().handlers) == 1
+
+
+def test_http_client_url_logging_is_silenced() -> None:
+    """httpx logs full request URLs at INFO, which can leak webhook tokens and API keys."""
+    configure_logging("DEBUG")
+    assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING
+    assert logging.getLogger("httpcore").getEffectiveLevel() >= logging.WARNING

@@ -176,3 +176,7 @@ described in [search.md](search.md).
 
 Refresh jobs and the internal event bus (`new_unit_available`) run inside the web process; see
 [scheduler.md](scheduler.md).
+
+## Notifications
+
+Channels subscribe to the event bus; see [notifications.md](notifications.md).

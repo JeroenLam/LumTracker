@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In-process scheduler (APScheduler) with refresh jobs for tracked releasing items, persisted
   job state that survives restarts, an internal event bus emitting `new_unit_available`
   exactly once per new episode/chapter, and admin endpoints to inspect and trigger jobs.
+- Notifications: webhook, Discord and ntfy channels with per-channel event and media-type
+  filters, templates, delivery status and a test-send endpoint. HTTP client request logging is
+  silenced so secret URLs never reach the logs.
 - Dependabot for Actions, backend dependencies, Docker and (later) npm.
 
 ### Changed

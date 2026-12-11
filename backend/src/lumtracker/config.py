@@ -10,9 +10,9 @@ import os
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -122,6 +122,59 @@ class AggregationSettings(BaseModel):
     cache_images: bool = True
 
 
+NotificationEvent = Literal["new_episode", "new_chapter", "new_volume", "new_movie"]
+
+
+def _default_events() -> list[NotificationEvent]:
+    return ["new_episode", "new_chapter"]
+
+
+class NotificationChannel(BaseModel):
+    """One place to send notifications to (``[[notifications.channels]]``).
+
+    ``type`` picks the wire format: ``webhook`` posts a JSON document, ``discord`` a Discord
+    webhook message, ``ntfy`` a plain-text ntfy publish. Templates may use ``$title``,
+    ``$kind``, ``$kinds``, ``$count``, ``$numbers``, ``$first``, ``$last`` and ``$media_type``.
+    """
+
+    name: str = Field(pattern=r"^[A-Za-z0-9_.-]{1,64}$")
+    type: Literal["webhook", "discord", "ntfy"] = "webhook"
+    url: SecretStr
+    token: SecretStr | None = None  # ntfy bearer token
+    enabled: bool = True
+    events: list[NotificationEvent] = Field(default_factory=_default_events)
+    #: Only notify for these media types; empty means all.
+    media_types: list[str] = Field(default_factory=list)
+    title_template: str = "$title"
+    message_template: str = "New $kinds: $numbers"
+
+    @field_validator("media_types")
+    @classmethod
+    def _known_media_types(cls, values: list[str]) -> list[str]:
+        # Imported lazily: the models package imports this module.
+        from lumtracker.models.enums import MediaType
+
+        known = {m.value for m in MediaType}
+        unknown = sorted(set(values) - known)
+        if unknown:
+            raise ValueError(f"unknown media type(s): {', '.join(unknown)}")
+        return values
+
+
+class NotificationSettings(BaseModel):
+    """Notification channels (``[notifications]`` in config.toml)."""
+
+    channels: list[NotificationChannel] = Field(default_factory=list)
+    timeout_seconds: float = Field(default=10.0, gt=0, le=120)
+
+    @model_validator(mode="after")
+    def _unique_names(self) -> Self:
+        names = [c.name for c in self.channels]
+        if len(names) != len(set(names)):
+            raise ValueError("notification channel names must be unique")
+        return self
+
+
 class SchedulerSettings(BaseModel):
     """In-process background jobs (``[scheduler]`` in config.toml)."""
 
@@ -151,6 +204,7 @@ class Settings(BaseSettings):
     aggregation: AggregationSettings = Field(default_factory=AggregationSettings)
     auth: AuthSettings = Field(default_factory=AuthSettings)
     scheduler: SchedulerSettings = Field(default_factory=SchedulerSettings)
+    notifications: NotificationSettings = Field(default_factory=NotificationSettings)
     log_level: str = "INFO"
     log_json: bool = False
     host: str = "0.0.0.0"
