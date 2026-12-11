@@ -614,6 +614,30 @@
         "title": "CalendarOut",
         "type": "object"
       },
+      "CapabilitiesOut": {
+        "description": "What a connector can do.",
+        "properties": {
+          "supports_in": {
+            "title": "Supports In",
+            "type": "boolean"
+          },
+          "supports_out": {
+            "title": "Supports Out",
+            "type": "boolean"
+          },
+          "supports_webhook": {
+            "title": "Supports Webhook",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "supports_in",
+          "supports_out",
+          "supports_webhook"
+        ],
+        "title": "CapabilitiesOut",
+        "type": "object"
+      },
       "ChannelOut": {
         "description": "A channel as shown to admins: the secret URL is reduced to its host.",
         "properties": {
@@ -782,6 +806,108 @@
         "title": "CommitReport",
         "type": "object"
       },
+      "ConfigField": {
+        "description": "One input of the settings form, derived from the config model.",
+        "properties": {
+          "choices": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choices"
+          },
+          "default": {
+            "title": "Default"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "secret": {
+            "title": "Secret",
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "string",
+              "integer",
+              "number",
+              "boolean",
+              "select"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "type",
+          "required",
+          "secret"
+        ],
+        "title": "ConfigField",
+        "type": "object"
+      },
       "ConflictOut": {
         "description": "Already in the library with different values.",
         "properties": {
@@ -841,6 +967,79 @@
           "changes"
         ],
         "title": "ConflictOut",
+        "type": "object"
+      },
+      "ConflictPolicy": {
+        "description": "Who wins when LumTracker and the remote disagree about the same item.",
+        "enum": [
+          "lumtracker_wins",
+          "remote_wins",
+          "newest_wins"
+        ],
+        "title": "ConflictPolicy",
+        "type": "string"
+      },
+      "ConnectionOut": {
+        "description": "Result of a connection test.",
+        "properties": {
+          "details": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Details",
+            "type": "object"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "message",
+          "details"
+        ],
+        "title": "ConnectionOut",
+        "type": "object"
+      },
+      "ConnectorOut": {
+        "description": "An installed connector type and the form to configure it.",
+        "properties": {
+          "capabilities": {
+            "$ref": "#/components/schemas/CapabilitiesOut"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigField"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "capabilities",
+          "fields"
+        ],
+        "title": "ConnectorOut",
         "type": "object"
       },
       "Counters": {
@@ -1635,6 +1834,340 @@
         ],
         "title": "ImportSource",
         "type": "string"
+      },
+      "InstanceCreate": {
+        "description": "Create an instance. ``config`` is validated against the connector's schema.",
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "conflict_policy": {
+            "$ref": "#/components/schemas/ConflictPolicy",
+            "default": "lumtracker_wins"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/SyncDirection",
+            "default": "in"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "integration_id": {
+            "title": "Integration Id",
+            "type": "string"
+          },
+          "interval_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval Minutes"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "integration_id",
+          "name"
+        ],
+        "title": "InstanceCreate",
+        "type": "object"
+      },
+      "InstanceOut": {
+        "description": "An instance. Secrets are never included; ``secrets_set`` says which are stored.",
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "conflict_policy": {
+            "$ref": "#/components/schemas/ConflictPolicy"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/SyncDirection"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "failure_count": {
+            "title": "Failure Count",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "integration_id": {
+            "title": "Integration Id",
+            "type": "string"
+          },
+          "integration_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Integration Name"
+          },
+          "interval_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval Minutes"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Finished At"
+          },
+          "last_started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Started At"
+          },
+          "last_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Status"
+          },
+          "last_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Summary"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "run_count": {
+            "title": "Run Count",
+            "type": "integer"
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          },
+          "secrets_set": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Secrets Set",
+            "type": "object"
+          },
+          "success_count": {
+            "title": "Success Count",
+            "type": "integer"
+          },
+          "webhook_enabled": {
+            "title": "Webhook Enabled",
+            "type": "boolean"
+          },
+          "webhook_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhook Path"
+          },
+          "webhook_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhook Secret"
+          }
+        },
+        "required": [
+          "id",
+          "integration_id",
+          "integration_name",
+          "name",
+          "enabled",
+          "direction",
+          "conflict_policy",
+          "interval_minutes",
+          "config",
+          "secrets_set",
+          "webhook_enabled",
+          "webhook_path",
+          "running",
+          "created_at",
+          "last_started_at",
+          "last_finished_at",
+          "last_status",
+          "last_error",
+          "last_summary",
+          "run_count",
+          "success_count",
+          "failure_count"
+        ],
+        "title": "InstanceOut",
+        "type": "object"
+      },
+      "InstanceUpdate": {
+        "description": "Partial update: omitted keys are unchanged; blank secrets in ``config`` are kept.",
+        "properties": {
+          "config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config"
+          },
+          "conflict_policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConflictPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncDirection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "interval_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval Minutes"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "InstanceUpdate",
+        "type": "object"
+      },
+      "ItemErrorOut": {
+        "description": "One failed item of a run.",
+        "properties": {
+          "item": {
+            "title": "Item",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "message"
+        ],
+        "title": "ItemErrorOut",
+        "type": "object"
       },
       "JobOut": {
         "description": "A job and its last-run information.",
@@ -2823,6 +3356,121 @@
         "title": "StatusOut",
         "type": "object"
       },
+      "SyncDirection": {
+        "description": "Which way an instance synchronises.",
+        "enum": [
+          "in",
+          "out",
+          "both"
+        ],
+        "title": "SyncDirection",
+        "type": "string"
+      },
+      "SyncLogOut": {
+        "description": "One run of an instance.",
+        "properties": {
+          "conflicts": {
+            "title": "Conflicts",
+            "type": "integer"
+          },
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "item_errors": {
+            "items": {
+              "$ref": "#/components/schemas/ItemErrorOut"
+            },
+            "title": "Item Errors",
+            "type": "array"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "trigger": {
+            "title": "Trigger",
+            "type": "string"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "trigger",
+          "direction",
+          "started_at",
+          "finished_at",
+          "status",
+          "created",
+          "updated",
+          "skipped",
+          "conflicts",
+          "failed",
+          "summary",
+          "error",
+          "item_errors"
+        ],
+        "title": "SyncLogOut",
+        "type": "object"
+      },
       "TagOut": {
         "properties": {
           "category": {
@@ -3948,6 +4596,534 @@
         "summary": "Preview Import",
         "tags": [
           "import-export"
+        ]
+      }
+    },
+    "/api/integrations": {
+      "get": {
+        "description": "Installed connector types with their configuration form.",
+        "operationId": "list_connectors_api_integrations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectorOut"
+                  },
+                  "title": "Response List Connectors Api Integrations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Connectors",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/instances": {
+      "get": {
+        "description": "Every configured instance with its last-run information.",
+        "operationId": "list_instances_api_integrations_instances_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InstanceOut"
+                  },
+                  "title": "Response List Instances Api Integrations Instances Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Instances",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "post": {
+        "description": "Create an instance for the calling administrator's library.",
+        "operationId": "create_instance_api_integrations_instances_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstanceCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Instance",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/instances/{instance_id}": {
+      "delete": {
+        "description": "Delete an instance and its sync log.",
+        "operationId": "delete_instance_api_integrations_instances__instance_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instance_id",
+            "required": true,
+            "schema": {
+              "title": "Instance Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Instance",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "get": {
+        "description": "One instance.",
+        "operationId": "get_instance_api_integrations_instances__instance_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instance_id",
+            "required": true,
+            "schema": {
+              "title": "Instance Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Instance",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "patch": {
+        "description": "Partially update an instance.",
+        "operationId": "update_instance_api_integrations_instances__instance_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instance_id",
+            "required": true,
+            "schema": {
+              "title": "Instance Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstanceUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Instance",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/instances/{instance_id}/logs": {
+      "get": {
+        "description": "Recent runs, newest first.",
+        "operationId": "instance_logs_api_integrations_instances__instance_id__logs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instance_id",
+            "required": true,
+            "schema": {
+              "title": "Instance Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SyncLogOut"
+                  },
+                  "title": "Response Instance Logs Api Integrations Instances  Instance Id  Logs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Instance Logs",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/instances/{instance_id}/run": {
+      "post": {
+        "description": "Start a sync now in the background (poll the instance or its logs).",
+        "operationId": "run_instance_api_integrations_instances__instance_id__run_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instance_id",
+            "required": true,
+            "schema": {
+              "title": "Instance Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Instance",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/instances/{instance_id}/test": {
+      "post": {
+        "description": "Check the instance's connection settings.",
+        "operationId": "test_instance_api_integrations_instances__instance_id__test_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instance_id",
+            "required": true,
+            "schema": {
+              "title": "Instance Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Test Instance",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/instances/{instance_id}/webhook-secret": {
+      "delete": {
+        "description": "Turn the webhook off (no secret can authenticate afterwards).",
+        "operationId": "disable_webhook_api_integrations_instances__instance_id__webhook_secret_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instance_id",
+            "required": true,
+            "schema": {
+              "title": "Instance Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disable Webhook",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "post": {
+        "description": "Create or replace the webhook secret; the response shows it once.",
+        "operationId": "rotate_webhook_secret_api_integrations_instances__instance_id__webhook_secret_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instance_id",
+            "required": true,
+            "schema": {
+              "title": "Instance Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rotate Webhook Secret",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/integrations/webhook/{instance_id}": {
+      "post": {
+        "description": "Receive an event from a remote system.\n\nAuthenticated by the instance's webhook secret (``X-Webhook-Secret`` header, or\n``?token=``). Every failure (unknown instance, disabled instance, webhook off, wrong or\nmissing secret) is the same ``401``. The sync runs in the background.",
+        "operationId": "receive_webhook_api_integrations_webhook__instance_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instance_id",
+            "required": true,
+            "schema": {
+              "title": "Instance Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-webhook-secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Webhook-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Receive Webhook Api Integrations Webhook  Instance Id  Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Receive Webhook",
+        "tags": [
+          "integrations"
         ]
       }
     },

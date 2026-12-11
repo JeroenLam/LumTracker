@@ -14,6 +14,12 @@ from lumtracker.models.enums import (
     TitleKind,
     UnitKind,
 )
+from lumtracker.models.integrations import (
+    ConflictPolicy,
+    IntegrationInstance,
+    SyncDirection,
+    SyncLog,
+)
 from lumtracker.models.library import LibraryEntry, UnitProgress, User
 from lumtracker.models.media import (
     Creator,
@@ -35,12 +41,14 @@ __all__ = [
     "ApiKey",
     "AppMeta",
     "AuthSession",
+    "ConflictPolicy",
     "Creator",
     "CreatorKind",
     "CreditRole",
     "ExternalId",
     "Genre",
     "ImageKind",
+    "IntegrationInstance",
     "JobState",
     "LibraryEntry",
     "LibraryStatus",
@@ -56,6 +64,8 @@ __all__ = [
     "ProgressSource",
     "RelationType",
     "ReleaseStatus",
+    "SyncDirection",
+    "SyncLog",
     "Tag",
     "TitleKind",
     "UnitKind",

@@ -51,6 +51,7 @@ Settings are read from environment variables, then from an optional `<data_dir>/
 | `LUMTRACKER_LOG_JSON` | `false` | Emit JSON log lines |
 | `LUMTRACKER_HOST` | `0.0.0.0` | Bind address |
 | `LUMTRACKER_PORT` | `8000` | Bind port |
+| `LUMTRACKER_SECRET_KEY` | *(generated key file)* | Master key for stored integration credentials, see [integrations.md](integrations.md#credentials) |
 
 ## Database
 
@@ -194,6 +195,13 @@ jobs; see [import-export.md](import-export.md).
 
 TMDB-backed `movie` and `series` types with no schema change; see
 [movies-series.md](movies-series.md) and [providers/tmdb.md](providers/tmdb.md).
+
+## Integrations
+
+Connectors to external systems (Sonarr, Radarr, Jellyfin, Plex) share one framework: encrypted
+credentials, a sync engine with conflict policies, a sync log and a webhook receiver. See
+[integrations.md](integrations.md) (using it) and
+[writing-an-integration.md](writing-an-integration.md) (extending it).
 
 ## Frontend
 

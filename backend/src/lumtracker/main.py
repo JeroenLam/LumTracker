@@ -25,6 +25,10 @@ from lumtracker.db import (
     run_migrations,
 )
 from lumtracker.errors import register_exception_handlers
+from lumtracker.integrations import build_integrations
+from lumtracker.integrations.crypto import load_secret_box
+from lumtracker.integrations.router import router as integrations_router
+from lumtracker.integrations.router import webhook_router as integrations_webhook_router
 from lumtracker.library.router import router as library_router
 from lumtracker.logging import configure_logging
 from lumtracker.media_api.router import router as media_router
@@ -63,16 +67,27 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.scheduler = SchedulerService(
         app.state.session_factory, app.state.aggregation, app.state.events, settings.scheduler
     )
+    app.state.secret_box = load_secret_box(settings)
+    app.state.integrations = build_integrations(
+        settings,
+        app.state.session_factory,
+        app.state.events,
+        app.state.aggregation,
+        app.state.scheduler,
+        app.state.secret_box,
+    )
     app.state.notifications = NotificationService(settings.notifications)
     app.state.notifications.attach(app.state.events)
     app.state.imports = ImportJobManager()
     logger.info("Database ready (%s)", engine.url.render_as_string())
+    await app.state.integrations.start()
     await app.state.scheduler.start()
     try:
         yield
     finally:
         await app.state.imports.shutdown()
         await app.state.scheduler.stop()
+        await app.state.integrations.stop()
         app.state.notifications.detach()
         await app.state.providers.aclose()
         if images is not None:
@@ -109,6 +124,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(scheduler_router)
     app.include_router(notifications_router)
     app.include_router(portability_router)
+    app.include_router(integrations_router)
+    app.include_router(integrations_webhook_router)
     if mount_static(app, settings.static_dir):
         logger.info("Serving frontend from %s", settings.static_dir)
     return app
