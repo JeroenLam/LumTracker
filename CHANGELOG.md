@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Search API (`GET /api/search`) fanning out to all providers with per-provider timeouts and
   status, media detail (`GET /api/media/{id}`), and adding to the library by provider
   reference (`POST /api/library`).
+- Search UI: debounced URL-synced search with media-type tabs, per-provider status strip,
+  result cards and add-to-library with a status picker.
 - In-process scheduler (APScheduler) with refresh jobs for tracked releasing items, persisted
   job state that survives restarts, an internal event bus emitting `new_unit_available`
   exactly once per new episode/chapter, and admin endpoints to inspect and trigger jobs.
