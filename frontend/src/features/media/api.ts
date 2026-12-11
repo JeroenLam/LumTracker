@@ -85,3 +85,37 @@ export function useMarkUnits(mediaId: number, entryId: number) {
     },
   });
 }
+
+export type RelinkResult = Schema["RelinkOut"];
+export type SearchResult = Schema["ResultOut"];
+
+/** Request body that points the entry at a search result (local id, else provider reference). */
+export function relinkBody(result: SearchResult, extra: { merge?: boolean; dry_run?: boolean } = {}): Schema["RelinkRequest"] {
+  const flags = { merge: extra.merge ?? false, dry_run: extra.dry_run ?? false };
+  if (result.media_id != null) return { media_id: result.media_id, ...flags };
+  const source = result.sources[0];
+  if (!source) throw new Error("This result has no provider to link from");
+  return { provider: source.provider, external_id: source.external_id, media_type: result.media_type, ...flags };
+}
+
+/** "Wrong match?": preview (`dry_run`) or perform the re-link; success refetches everything. */
+export function useRelink(mediaId: number, entryId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { result: SearchResult; merge?: boolean; dry_run?: boolean }) =>
+      unwrap(
+        await api.POST("/api/library/{entry_id}/relink", {
+          params: { path: { entry_id: entryId } },
+          body: relinkBody(vars.result, { merge: vars.merge, dry_run: vars.dry_run }),
+        }),
+      ),
+    onSuccess: (out) => {
+      if (out.dry_run) return;
+      void qc.invalidateQueries({ queryKey: ["media"] });
+      void qc.invalidateQueries({ queryKey: ["entry"] });
+      void qc.invalidateQueries({ queryKey: ["library"] });
+      void qc.invalidateQueries({ queryKey: ["search"] });
+      qc.removeQueries({ queryKey: ["media", mediaId] });
+    },
+  });
+}
