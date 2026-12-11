@@ -4,7 +4,8 @@ An *integration* (connector) links LumTracker to an external system. The framewo
 `lumtracker.integrations` does everything around it: storing and encrypting settings, running
 syncs on a schedule, locking, conflict policy, logging, webhooks, the admin API and the
 settings UI. A connector only talks to the remote system and translates. Users: see
-[integrations.md](integrations.md). Mirrors the [provider](providers.md) plugin pattern.
+[integrations.md](integrations.md). **New to this? Follow the
+[step-by-step Jellyfin tutorial](tutorial-adding-an-integration.md) first**; this page is the reference. Mirrors the [provider](providers.md) plugin pattern.
 
 ## The five steps
 

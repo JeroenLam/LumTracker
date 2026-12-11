@@ -4,11 +4,11 @@ help:  ## Show targets
 install:  ## Install backend dependencies
 	cd backend && uv sync
 lint:  ## Ruff lint + format check
-	cd backend && uv run ruff check . && uv run ruff format --check .
+	cd backend && uv run ruff check . ../docs/examples && uv run ruff format --check . ../docs/examples
 format:  ## Auto-format
-	cd backend && uv run ruff check --fix . && uv run ruff format .
+	cd backend && uv run ruff check --fix . ../docs/examples && uv run ruff format . ../docs/examples
 typecheck:  ## mypy (strict)
-	cd backend && uv run mypy
+	cd backend && uv run mypy && uv run mypy ../docs/examples/jellyfin_tutorial.py
 test:  ## Run tests with coverage
 	cd backend && uv run pytest --cov
 migration:  ## Autogenerate a migration: make migration m="add foo table"
