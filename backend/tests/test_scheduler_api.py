@@ -64,7 +64,12 @@ def test_endpoints_are_admin_only(auth_client: TestClient) -> None:
 
 def test_list_jobs_shows_never_run_state(auth_client: TestClient) -> None:
     jobs = auth_client.get("/api/scheduler/jobs").json()
-    assert [j["name"] for j in jobs] == ["refresh_airing", "detect_new_units", "refresh_stale"]
+    assert [j["name"] for j in jobs] == [
+        "refresh_airing",
+        "detect_new_units",
+        "refresh_stale",
+        "run_integrations",
+    ]
     first = jobs[0]
     assert first["last_status"] is None and first["run_count"] == 0
     assert first["running"] is False and first["next_run_at"] is None
