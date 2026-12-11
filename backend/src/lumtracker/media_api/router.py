@@ -1,0 +1,201 @@
+"""``GET /api/media/{id}``: full detail of one media item."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Annotated, Self
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from lumtracker.auth.deps import current_user
+from lumtracker.db import get_session
+from lumtracker.library.router import MediaSummary
+from lumtracker.models import (
+    CreatorKind,
+    CreditRole,
+    ImageKind,
+    LibraryEntry,
+    Media,
+    MediaFormat,
+    MediaRelation,
+    MediaType,
+    RelationType,
+    ReleaseStatus,
+    TitleKind,
+    UnitKind,
+    User,
+)
+
+router = APIRouter(prefix="/api/media", tags=["media"])
+
+
+class TitleOut(BaseModel):
+    kind: TitleKind
+    title: str
+    language: str | None
+
+
+class TagOut(BaseModel):
+    name: str
+    category: str | None
+    rank: int | None
+    is_adult: bool
+
+
+class CreditOut(BaseModel):
+    name: str
+    kind: CreatorKind
+    role: CreditRole
+    is_main: bool
+
+
+class ImageOut(BaseModel):
+    kind: ImageKind
+    url: str
+    width: int | None
+    height: int | None
+
+
+class ExternalIdOut(BaseModel):
+    provider: str
+    external_id: str
+    url: str | None
+
+
+class UnitOut(BaseModel):
+    id: int
+    kind: UnitKind
+    season_number: int
+    number: float
+    title: str | None
+    released_at: datetime | None
+    duration_minutes: int | None
+
+
+class RelationOut(BaseModel):
+    relation_type: RelationType
+    media: MediaSummary
+
+
+class MediaDetailOut(BaseModel):
+    """Everything LumTracker stores about one work."""
+
+    id: int
+    media_type: MediaType
+    format: MediaFormat | None
+    release_status: ReleaseStatus
+    title: str
+    description: str | None
+    start_date: date | None
+    end_date: date | None
+    season: str | None
+    season_year: int | None
+    unit_count: int | None
+    volume_count: int | None
+    unit_duration_minutes: int | None
+    country_of_origin: str | None
+    is_adult: bool
+    average_score: float | None
+    metadata_refreshed_at: datetime | None
+    units_refreshed_at: datetime | None
+    titles: list[TitleOut]
+    genres: list[str]
+    tags: list[TagOut]
+    credits: list[CreditOut]
+    images: list[ImageOut]
+    external_ids: list[ExternalIdOut]
+    units: list[UnitOut]
+    relations: list[RelationOut]
+    #: The signed-in user's library entry for this work, if any.
+    library_entry_id: int | None
+
+    @classmethod
+    def of(cls, m: Media, library_entry_id: int | None) -> Self:
+        return cls(
+            id=m.id,
+            media_type=m.media_type,
+            format=m.format,
+            release_status=m.release_status,
+            title=m.title,
+            description=m.description,
+            start_date=m.start_date,
+            end_date=m.end_date,
+            season=m.season,
+            season_year=m.season_year,
+            unit_count=m.unit_count,
+            volume_count=m.volume_count,
+            unit_duration_minutes=m.unit_duration_minutes,
+            country_of_origin=m.country_of_origin,
+            is_adult=m.is_adult,
+            average_score=m.average_score,
+            metadata_refreshed_at=m.metadata_refreshed_at,
+            units_refreshed_at=m.units_refreshed_at,
+            titles=[TitleOut(kind=t.kind, title=t.title, language=t.language) for t in m.titles],
+            genres=sorted(g.name for g in m.genres),
+            tags=[
+                TagOut(
+                    name=link.tag.name,
+                    category=link.tag.category,
+                    rank=link.rank,
+                    is_adult=link.tag.is_adult,
+                )
+                for link in sorted(m.tag_links, key=lambda x: (-(x.rank or 0), x.tag.name))
+            ],
+            credits=[
+                CreditOut(name=c.creator.name, kind=c.creator.kind, role=c.role, is_main=c.is_main)
+                for c in m.credits
+            ],
+            images=[
+                ImageOut(kind=i.kind, url=i.url, width=i.width, height=i.height) for i in m.images
+            ],
+            external_ids=[
+                ExternalIdOut(provider=e.provider, external_id=e.external_id, url=e.url)
+                for e in m.external_ids
+            ],
+            units=[
+                UnitOut(
+                    id=u.id,
+                    kind=u.kind,
+                    season_number=u.season_number,
+                    number=u.number,
+                    title=u.title,
+                    released_at=u.released_at,
+                    duration_minutes=u.duration_minutes,
+                )
+                for u in m.units
+            ],
+            relations=[
+                RelationOut(relation_type=r.relation_type, media=MediaSummary.of(r.target))
+                for r in m.relations
+            ],
+            library_entry_id=library_entry_id,
+        )
+
+
+@router.get("/{media_id}", response_model=MediaDetailOut)
+async def get_media(
+    media_id: int,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(current_user)],
+) -> MediaDetailOut:
+    """Titles, genres, images, external ids, units and relations of one media item."""
+    media = await session.scalar(
+        select(Media)
+        .where(Media.id == media_id)
+        .options(
+            selectinload(Media.units),
+            selectinload(Media.relations).selectinload(MediaRelation.target),
+        )
+    )
+    if media is None:
+        raise HTTPException(status_code=404, detail="Media not found")
+    entry_id = await session.scalar(
+        select(LibraryEntry.id).where(
+            LibraryEntry.user_id == user.id, LibraryEntry.media_id == media_id
+        )
+    )
+    return MediaDetailOut.of(media, entry_id)

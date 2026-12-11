@@ -5,10 +5,11 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Annotated, Any, Self
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from lumtracker.aggregation.service import AggregationService
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.library import service
@@ -24,6 +25,7 @@ from lumtracker.models import (
     UnitKind,
     User,
 )
+from lumtracker.providers import NotFound, ProviderConfigError, ProviderError, UnsupportedMediaType
 
 router = APIRouter(prefix="/api/library", tags=["library"])
 
@@ -146,9 +148,35 @@ _NOT_NULLABLE = {"status", "progress", "repeat_count"}
 
 
 class AddEntry(EntryFields):
-    """Add an existing media item to the library."""
+    """Add a media item to the library.
 
-    media_id: int
+    Give either ``media_id`` (an item LumTracker already has) or an external reference
+    (``provider`` + ``external_id`` + ``media_type``), which is materialised first. Exactly
+    one of the two forms must be used.
+    """
+
+    media_id: int | None = None
+    provider: str | None = Field(default=None, min_length=1, max_length=32)
+    external_id: str | None = Field(default=None, min_length=1, max_length=128)
+    media_type: MediaType | None = None
+
+    @model_validator(mode="after")
+    def _exactly_one_reference(self) -> Self:
+        external = (self.provider, self.external_id, self.media_type)
+        if self.media_id is not None:
+            if any(v is not None for v in external):
+                raise ValueError("give either media_id or an external reference, not both")
+        elif any(v is None for v in external):
+            raise ValueError("give media_id, or all of provider, external_id and media_type")
+        return self
+
+    def changes(self) -> dict[str, Any]:
+        """Entry fields only (the reference fields are not entry columns)."""
+        return {
+            k: v
+            for k, v in super().changes().items()
+            if k not in ("media_id", "provider", "external_id", "media_type")
+        }
 
 
 class MarkUnits(BaseModel):
@@ -231,11 +259,41 @@ async def library_stats(session: DbSession, user: CurrentUser) -> StatsOut:
     )
 
 
-@router.post("", response_model=EntryDetail, status_code=201)
-async def add_to_library(body: AddEntry, session: DbSession, user: CurrentUser) -> EntryDetail:
-    """Add a media item (already known to LumTracker) to the library."""
+async def _materialize(request: Request, session: AsyncSession, body: AddEntry) -> int:
+    """Create (or reuse) the ``Media`` for an external reference; returns its id."""
+    assert body.provider and body.external_id and body.media_type  # noqa: S101  (validated)
+    aggregation: AggregationService = request.app.state.aggregation
     try:
-        entry = await service.add_entry(session, user.id, body.media_id, body.changes())
+        result = await aggregation.materialize(
+            session, body.provider.lower(), body.external_id, body.media_type
+        )
+        await session.commit()  # keep the fetched metadata even if the entry is rejected
+    except NotFound as exc:
+        await session.rollback()
+        raise HTTPException(status_code=404, detail=f"Not found at {body.provider}") from exc
+    except (ProviderConfigError, UnsupportedMediaType) as exc:
+        await session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except TimeoutError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=504, detail=f"{body.provider} timed out") from exc
+    except ProviderError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=502, detail=f"{body.provider} failed: {exc}") from exc
+    return result.media.id
+
+
+@router.post("", response_model=EntryDetail, status_code=201)
+async def add_to_library(
+    body: AddEntry, request: Request, session: DbSession, user: CurrentUser
+) -> EntryDetail:
+    """Add a media item to the library, by local id or by provider reference."""
+    media_id = body.media_id
+    if media_id is None:
+        assert body.provider and body.external_id and body.media_type  # noqa: S101  (validated)
+        media_id = await _materialize(request, session, body)
+    try:
+        entry = await service.add_entry(session, user.id, media_id, body.changes())
     except LibraryError as exc:
         await session.rollback()
         raise _http(exc) from exc
