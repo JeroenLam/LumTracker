@@ -1,5 +1,6 @@
 """ORM models. Importing this package registers every table on ``Base.metadata``."""
 
+from lumtracker.models.auth import ApiKey, AuthSession
 from lumtracker.models.enums import (
     CreatorKind,
     CreditRole,
@@ -30,7 +31,9 @@ from lumtracker.models.media import (
 from lumtracker.models.meta import AppMeta
 
 __all__ = [
+    "ApiKey",
     "AppMeta",
+    "AuthSession",
     "Creator",
     "CreatorKind",
     "CreditRole",

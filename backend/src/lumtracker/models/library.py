@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     Index,
@@ -14,6 +15,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.sql import expression
 
 from lumtracker.db import Base
 from lumtracker.models.enums import LibraryStatus, ProgressSource
@@ -24,15 +26,21 @@ from lumtracker.models.types import UTCDateTime, cascade_fk, str_enum, utcnow
 class User(Base):
     """A LumTracker user.
 
-    Intentionally minimal: authentication fields (password hash, API keys) are added by the
-    auth issue (#12). It exists now so ``LibraryEntry`` can carry a ``user_id`` from day one.
+    ``password_hash`` is NULL for users authenticated by a reverse proxy (they have no local
+    password and cannot log in with one).
     """
 
     __tablename__ = "user"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    username: Mapped[str] = mapped_column(String(64), unique=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True)  # stored lowercase
+    password_hash: Mapped[str | None] = mapped_column(String(256), default=None)
+    is_admin: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=expression.false()
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=expression.true())
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
 
 
 class LibraryEntry(Base):
