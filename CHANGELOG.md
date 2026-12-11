@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Scrobbling: Jellyfin (`PlaybackProgress`/`PlaybackStop`) and Plex (`media.scrobble`/`media.stop`)
+  playback webhooks now mark exactly the played episode/movie watched, idempotently and under the
+  instance's direction and conflict policy. New per-instance settings `scrobble` (on by default) and
+  `scrobble_threshold` (default 90 %), plus an optional Plex account filter.
+
 ## [0.1.0] - 2026-12-11
 
 ### Fixed

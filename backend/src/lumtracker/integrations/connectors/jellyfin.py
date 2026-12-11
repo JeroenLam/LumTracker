@@ -33,11 +33,17 @@ from lumtracker.integrations.mediaserver import (
     NotFound,
     RemoteUnit,
     RemoteWork,
+    mark_units_played,
     normalise_title,
     optional_url,
     paginate,
     parse_datetime,
+    playback_ratio,
     run_sync,
+    scrobble_enabled_field,
+    scrobble_seen,
+    scrobble_single,
+    scrobble_threshold_field,
     split_ids,
     sync_single,
     validate_http_url,
@@ -51,6 +57,8 @@ _GUID = re.compile(
     r"[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}"
 )
 _KINDS = {"Movie": "movie", "Series": "series"}
+#: Webhook plugin notification types that report a play in progress or just ended.
+_PLAYBACK_EVENTS = frozenset({"PlaybackProgress", "PlaybackStop"})
 _CLIENT = 'Client="LumTracker", Device="LumTracker", DeviceId="lumtracker", Version="1"'
 
 
@@ -81,6 +89,8 @@ class JellyfinConfig(IntegrationConfig):
     )
     page_size: int = Field(default=200, ge=50, le=500, title="Page size")
     timeout_seconds: int = Field(default=20, ge=1, le=120, title="Timeout (seconds)")
+    scrobble: bool = scrobble_enabled_field()
+    scrobble_threshold: int = scrobble_threshold_field()
 
     @field_validator("base_url")
     @classmethod
@@ -148,6 +158,17 @@ def _episode_units(item: Mapping[str, Any]) -> list[RemoteUnit]:
     when = parse_datetime(data.get("LastPlayedDate"))
     rid = _check_id(item.get("Id"))
     return [RemoteUnit(rid, season, float(n), played, when) for n in range(first, last + 1)]
+
+
+def _play_finished(payload: Mapping[str, Any], threshold: int) -> bool | None:
+    """Did this playback event reach the watched threshold? ``None`` when it does not say."""
+    flag = payload.get("PlayedToCompletion")
+    if flag is True or (isinstance(flag, str) and flag.strip().lower() == "true"):
+        return True
+    ratio = playback_ratio(payload.get("PlaybackPositionTicks"), payload.get("RunTimeTicks"))
+    if ratio is None:
+        return None
+    return ratio * 100 >= threshold
 
 
 @register_integration
@@ -303,8 +324,15 @@ class JellyfinIntegration(Integration[JellyfinConfig]):
     ) -> SyncResult:
         """Apply the one item named by a Jellyfin Webhook plugin event.
 
-        Only ``ItemId`` is trusted from the payload: the item (and our user's watch state of
+        Only ``ItemId`` is trusted to *identify* the item: it (and our user's watch state of
         it) is read back from the server, so a forged or stale event cannot set state.
+
+        Playback events (``PlaybackProgress``/``PlaybackStop``) are scrobbles: they are ignored
+        when the instance has ``scrobble`` off or the play has not reached the threshold
+        (``PlayedToCompletion``, or ``PlaybackPositionTicks / RunTimeTicks`` of the payload
+        against ``scrobble_threshold``); otherwise exactly that unit is marked played now,
+        under the instance's direction and conflict policy and at most once per few minutes.
+        A playback event without any position information falls back to the server's state.
         """
         result = SyncResult()
         if ctx.direction is SyncDirection.OUT:
@@ -314,6 +342,16 @@ class JellyfinIntegration(Integration[JellyfinConfig]):
         with result.guard(str(raw or "?")[:64]):
             if not isinstance(raw, str) or not _GUID.fullmatch(raw):
                 raise IntegrationError("webhook payload has no valid ItemId")
+            playback = payload.get("NotificationType") in _PLAYBACK_EVENTS
+            finished: bool | None = False
+            if playback:
+                if not self.config.scrobble:
+                    result.skipped += 1
+                    return result
+                finished = _play_finished(payload, self.config.scrobble_threshold)
+                if finished is False or (finished and scrobble_seen(ctx, raw)):
+                    result.skipped += 1  # not there yet, or already counted a moment ago
+                    return result
             wanted = str(payload.get("UserId") or "").replace("-", "").lower()
             if wanted and wanted != self.config.user_id.replace("-", "").lower():
                 result.skipped += 1  # another Jellyfin user's event
@@ -340,7 +378,11 @@ class JellyfinIntegration(Integration[JellyfinConfig]):
             else:
                 result.skipped += 1  # music, photos, ...
                 return result
-            result.merge(await sync_single(self, ctx, work))
+            if finished:
+                mark_units_played(work, ctx.now())
+                result.merge(await scrobble_single(self, ctx, work, dedupe_key=raw))
+            else:
+                result.merge(await sync_single(self, ctx, work))
         return result
 
     async def _item(self, item_id: str) -> dict[str, Any]:
