@@ -7,18 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- Title language: a per-user setting (*Settings > Display*, `GET`/`PATCH /api/me/preferences`, migration `0013`) for which title of a work is shown: English (default; falls back to romaji, then the stored title), Romaji, Native or the provider's default. It is applied server side in the library, media page, search and discovery results, calendar and iCal feed, franchise views, stats recap, relink preview, import preview and automation notifications, and `sort=title` orders by the displayed title. Search hits now carry the English/romaji/native titles of every provider so the choice also applies before a work is added; the media page lists the other titles as *Also known as*. Responses gained `original_title` (the stored title). See `docs/titles.md`.
-
-### Changed
-
-- **Existing users now see English titles by default** (the new `title_language` default is `english`); works without an English title fall back to romaji and then to the stored title as before. Choose *Provider default* in Settings to keep the old behaviour.
-
 ## [0.1.0] - 2026-12-11
 
 ### Added
 
+- Title language: a per-user setting (*Settings > Display*, `GET`/`PATCH /api/me/preferences`, migration `0013`) for which title of a work is shown: English (default; falls back to romaji, then the stored title), Romaji, Native or the provider's default. It is applied server side in the library, media page, search and discovery results, calendar and iCal feed, franchise views, stats recap, relink preview, import preview and automation notifications, and `sort=title` orders by the displayed title. Search hits now carry the English/romaji/native titles of every provider so the choice also applies before a work is added; the media page lists the other titles as *Also known as*. Responses gained `original_title` (the stored title). See `docs/titles.md`.
 - Per-user metadata sources: a *Settings* page with a Sources section to switch each provider off for yourself (search and discovery skip it, other users are unaffected; the server configuration still wins), a *Test* button showing latency or the error, `GET /api/sources`, `PUT /api/sources/{provider}`, `POST /api/sources/{provider}/test` and a `providers` parameter on `GET /api/search` (migration `0012`). See `docs/sources.md`.
 - Progressive web app: web manifest and icons, a minimal service worker caching only the app shell (never API data), theme-color for light/dark, a dismissible install hint, an offline banner with the last-loaded library shown read-only (persisted per user, cleared on sign-out), and an offline queue that replays quick +1 changes in order with duplicate protection and visible rejection notices. The backend serves `/sw.js` and the manifest with the right headers. See `docs/pwa.md`.
 - Discovery: `GET /api/discover` (seasonal chart, trending, popular, "because you liked X") built from an optional provider capability (`discover` / `recommendations`, implemented for AniList, Jikan and TMDB), never listing works already in the library or franchise, with per-provider status and a short cache; Discover page and a "Similar works" block on the media page. See `docs/discovery.md`.
@@ -113,6 +106,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Existing users now see English titles by default** (the new `title_language` default is `english`); works without an English title fall back to romaji and then to the stored title as before. Choose *Provider default* in Settings to keep the old behaviour.
 - External ids are now unique per `(provider, media_type, id)`; MAL anime and manga ids overlap.
 - Releases now run the full CI workflow first and only publish if it passes.
 
