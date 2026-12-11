@@ -633,6 +633,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/franchises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Library Franchises
+         * @description The library grouped by franchise; ``limit``/``offset`` count groups, not entries.
+         *
+         *     Same filters and sort keys as ``GET /api/library``. A group appears where its first
+         *     matching entry would in the plain listing; entries inside a group follow franchise
+         *     order. Works with no relations are groups of one.
+         */
+        get: operations["list_library_franchises_api_library_franchises_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library/stats": {
         parameters: {
             query?: never;
@@ -739,6 +763,29 @@ export interface paths {
          * @description Titles, genres, images, external ids, units and relations of one media item.
          */
         get: operations["get_media_api_media__media_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{media_id}/franchise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Franchise
+         * @description All works connected to this one (sequels, side stories, adaptations, ...) in order.
+         *
+         *     A work without stored relations is a franchise of one. Each part carries the signed-in
+         *     user's library status and progress.
+         */
+        get: operations["get_franchise_api_media__media_id__franchise_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1596,6 +1643,62 @@ export interface components {
             /** Incoming */
             incoming: string | number | null;
         };
+        /**
+         * FranchiseGroupOut
+         * @description A user's library entries of one franchise, in watch/read order.
+         */
+        FranchiseGroupOut: {
+            /** Entries */
+            entries: components["schemas"]["EntryOut"][];
+            /** Key */
+            key: number;
+            /** Size */
+            size: number;
+            /** Title */
+            title: string;
+        };
+        /**
+         * FranchiseOut
+         * @description A franchise in watch/read order, with the user's progress per part.
+         */
+        FranchiseOut: {
+            /** Completed Parts */
+            completed_parts: number;
+            /** Parts */
+            parts: components["schemas"]["FranchisePartOut"][];
+            /** Size */
+            size: number;
+            /** Title */
+            title: string;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /**
+         * FranchisePage
+         * @description A page of franchise groups.
+         */
+        FranchisePage: {
+            /** Items */
+            items: components["schemas"]["FranchiseGroupOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * FranchisePartOut
+         * @description One work of a franchise.
+         */
+        FranchisePartOut: {
+            /** Is Current */
+            is_current: boolean;
+            library: components["schemas"]["PartProgressOut"] | null;
+            media: components["schemas"]["MediaSummary"];
+            /** Position */
+            position: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2001,6 +2104,21 @@ export interface components {
             offset: number;
             /** Total */
             total: number;
+        };
+        /**
+         * PartProgressOut
+         * @description The signed-in user's library state for one part.
+         */
+        PartProgressOut: {
+            /** Entry Id */
+            entry_id: number;
+            /** Progress */
+            progress: number;
+            /** Progress Volumes */
+            progress_volumes: number | null;
+            /** Score */
+            score: number | null;
+            status: components["schemas"]["LibraryStatus"];
         };
         /**
          * PasswordChangeIn
@@ -3743,6 +3861,45 @@ export interface operations {
             };
         };
     };
+    list_library_franchises_api_library_franchises_get: {
+        parameters: {
+            query?: {
+                media_type?: components["schemas"]["MediaType"] | null;
+                status?: components["schemas"]["LibraryStatus"] | null;
+                genre?: string | null;
+                /** @description Title search */
+                q?: string | null;
+                sort?: components["schemas"]["SortKey"];
+                descending?: boolean | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FranchisePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     library_stats_api_library_stats_get: {
         parameters: {
             query?: never;
@@ -3946,6 +4103,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_franchise_api_media__media_id__franchise_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FranchiseOut"];
                 };
             };
             /** @description Validation Error */

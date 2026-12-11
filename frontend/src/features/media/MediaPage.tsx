@@ -6,6 +6,7 @@ import { mediaType } from "@/config/mediaTypes";
 import { statusLabel } from "@/features/library/statuses";
 import { useEntryDetail, useMedia, type MediaDetail } from "./api";
 import { MediaIntegrations } from "@/features/integrations/MediaIntegrations";
+import { FranchisePanel } from "@/features/franchise/FranchisePanel";
 import { LibraryPanel } from "./LibraryPanel";
 import { UnitList } from "./UnitList";
 
@@ -105,6 +106,7 @@ function Detail({ media }: { media: MediaDetail }) {
 
       <LibraryPanel media={media} entry={entry} />
       <MediaIntegrations mediaId={media.id} />
+      <FranchisePanel mediaId={media.id} />
 
       {media.description && (
         <section aria-labelledby="desc-heading" className="space-y-1">

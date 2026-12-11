@@ -20,6 +20,10 @@ the library, search and relation links all point here.
   Units with a future `released_at` are italic, dimmed and labelled "Unreleased". Groups
   render 100 rows at a time with "Show more". Without an entry the toggles are disabled;
   with no units a "No units known yet" note is shown.
+* **Franchise** (`features/franchise/FranchisePanel.tsx`, `GET /api/media/{id}/franchise`,
+  see [franchise.md](franchise.md)): an ordered list of the franchise's works with your status
+  and progress per part, links to each, the current work highlighted, and a note when the
+  franchise was truncated. Hidden when the work has no related works.
 * **States**: spinner while loading, a "Not found" page on 404 (or a non-numeric id), an
   inline error for anything else.
 

@@ -1689,6 +1689,141 @@
         "title": "FieldChange",
         "type": "object"
       },
+      "FranchiseGroupOut": {
+        "description": "A user's library entries of one franchise, in watch/read order.",
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "integer"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "size",
+          "entries"
+        ],
+        "title": "FranchiseGroupOut",
+        "type": "object"
+      },
+      "FranchiseOut": {
+        "description": "A franchise in watch/read order, with the user's progress per part.",
+        "properties": {
+          "completed_parts": {
+            "title": "Completed Parts",
+            "type": "integer"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/FranchisePartOut"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "parts",
+          "size",
+          "truncated",
+          "completed_parts"
+        ],
+        "title": "FranchiseOut",
+        "type": "object"
+      },
+      "FranchisePage": {
+        "description": "A page of franchise groups.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FranchiseGroupOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "FranchisePage",
+        "type": "object"
+      },
+      "FranchisePartOut": {
+        "description": "One work of a franchise.",
+        "properties": {
+          "is_current": {
+            "title": "Is Current",
+            "type": "boolean"
+          },
+          "library": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartProgressOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "media": {
+            "$ref": "#/components/schemas/MediaSummary"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "position",
+          "media",
+          "is_current",
+          "library"
+        ],
+        "title": "FranchisePartOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3019,6 +3154,53 @@
           "offset"
         ],
         "title": "Page",
+        "type": "object"
+      },
+      "PartProgressOut": {
+        "description": "The signed-in user's library state for one part.",
+        "properties": {
+          "entry_id": {
+            "title": "Entry Id",
+            "type": "integer"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "progress_volumes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress Volumes"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LibraryStatus"
+          }
+        },
+        "required": [
+          "entry_id",
+          "status",
+          "score",
+          "progress",
+          "progress_volumes"
+        ],
+        "title": "PartProgressOut",
         "type": "object"
       },
       "PasswordChangeIn": {
@@ -6424,6 +6606,156 @@
         ]
       }
     },
+    "/api/library/franchises": {
+      "get": {
+        "description": "The library grouped by franchise; ``limit``/``offset`` count groups, not entries.\n\nSame filters and sort keys as ``GET /api/library``. A group appears where its first\nmatching entry would in the plain listing; entries inside a group follow franchise\norder. Works with no relations are groups of one.",
+        "operationId": "list_library_franchises_api_library_franchises_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "media_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MediaType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Media Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/LibraryStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "genre",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Genre"
+            }
+          },
+          {
+            "description": "Title search",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Title search",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortKey",
+              "default": "updated"
+            }
+          },
+          {
+            "in": "query",
+            "name": "descending",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Descending"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FranchisePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Library Franchises",
+        "tags": [
+          "franchise"
+        ]
+      }
+    },
     "/api/library/stats": {
       "get": {
         "description": "Counts per status and type, mean score and consumption totals.",
@@ -6720,6 +7052,49 @@
         "summary": "Get Media",
         "tags": [
           "media"
+        ]
+      }
+    },
+    "/api/media/{media_id}/franchise": {
+      "get": {
+        "description": "All works connected to this one (sequels, side stories, adaptations, ...) in order.\n\nA work without stored relations is a franchise of one. Each part carries the signed-in\nuser's library status and progress.",
+        "operationId": "get_franchise_api_media__media_id__franchise_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FranchiseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Franchise",
+        "tags": [
+          "franchise"
         ]
       }
     },
