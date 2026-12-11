@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router-dom";
 import { Navigate } from "react-router-dom";
 import { RequireAuth } from "@/auth/RequireAuth";
 import { Shell } from "@/layout/Shell";
+import { CalendarPage } from "@/pages/CalendarPage";
 import { LibraryPage } from "@/pages/LibraryPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -19,6 +20,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <Navigate to="/library" replace /> },
           { path: "library", element: <LibraryPage /> },
           { path: "search", element: <SearchPage /> },
+          { path: "calendar", element: <CalendarPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

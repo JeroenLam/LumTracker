@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Release calendar (`GET /api/calendar`) and new-units feed (`GET /api/feed/new`).
+- Calendar UI: timezone-aware week view and a "new since last visit" feed.
 - Release pipeline publishing multi-arch (amd64/arm64) Docker images to GHCR.
 - Backend skeleton: configuration, structured logging, error envelope, health endpoint.
 - SQLite database layer with automatic Alembic migrations.
