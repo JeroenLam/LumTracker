@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AniList, MangaDex and Jikan (MyAnimeList) providers.
 - Authentication: secure-by-default API, local accounts (Argon2id, sessions, login throttling,
   CSRF origin check), reverse-proxy header mode, API keys and admin user management.
+- Library API: per-user entries with status, score and progress, coherent status/progress
+  rules, bulk unit marking, filtering, search, sorting, pagination and statistics.
 - Metadata aggregation: cross-provider matching, field-level merge, status-based refresh
   policy and an SSRF-hardened local image cache.
 - Dependabot for Actions, backend dependencies, Docker and (later) npm.

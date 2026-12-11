@@ -24,6 +24,7 @@ from lumtracker.db import (
     run_migrations,
 )
 from lumtracker.errors import register_exception_handlers
+from lumtracker.library.router import router as library_router
 from lumtracker.logging import configure_logging
 from lumtracker.middleware import RequestIdMiddleware
 from lumtracker.providers import ProviderRegistry, load_builtin_providers
@@ -81,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router)
     app.include_router(auth_router)
     app.include_router(users_router)
+    app.include_router(library_router)
     if mount_static(app, settings.static_dir):
         logger.info("Serving frontend from %s", settings.static_dir)
     return app

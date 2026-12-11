@@ -1,0 +1,370 @@
+"""Library business logic (framework-free; callers commit).
+
+Rules for keeping status and progress coherent when a user edits an entry. Values the user
+sets *explicitly in the same request* always win over the automatic adjustments below.
+
+* Moving to ``completed`` fills progress up to the known unit count and sets ``completed_on``.
+* Moving to ``current`` (or first progress while ``planning``) sets ``started_on``.
+* Reaching the final unit while ``current`` completes the entry.
+* Progress can never exceed a known unit count.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from enum import StrEnum
+from typing import Any
+
+from sqlalchemy import Select, delete, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from lumtracker.models import (
+    Genre,
+    LibraryEntry,
+    LibraryStatus,
+    Media,
+    MediaTitle,
+    MediaType,
+    MediaUnit,
+    ProgressSource,
+    UnitKind,
+    UnitProgress,
+)
+
+#: Unit kinds counted by ``LibraryEntry.progress`` (volumes have their own counter).
+PROGRESS_KINDS = (UnitKind.EPISODE, UnitKind.CHAPTER, UnitKind.MOVIE)
+
+
+class LibraryError(Exception):
+    """A rule violation; ``code`` lets the HTTP layer pick a status."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+class SortKey(StrEnum):
+    """Orderings offered by the list endpoint."""
+
+    TITLE = "title"
+    UPDATED = "updated"
+    ADDED = "added"
+    SCORE = "score"
+    PROGRESS = "progress"
+
+
+@dataclass(slots=True)
+class LibraryFilter:
+    """Criteria for listing a user's library."""
+
+    media_type: MediaType | None = None
+    status: LibraryStatus | None = None
+    genre: str | None = None
+    query: str | None = None
+    sort: SortKey = SortKey.UPDATED
+    descending: bool = True
+    limit: int = 50
+    offset: int = 0
+
+
+def _today() -> date:
+    return datetime.now(UTC).date()
+
+
+def _escape_like(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _filtered(user_id: int, f: LibraryFilter) -> Select[Any]:
+    stmt = (
+        select(LibraryEntry)
+        .join(Media, Media.id == LibraryEntry.media_id)
+        .where(LibraryEntry.user_id == user_id)
+    )
+    if f.media_type is not None:
+        stmt = stmt.where(Media.media_type == f.media_type)
+    if f.status is not None:
+        stmt = stmt.where(LibraryEntry.status == f.status)
+    if f.genre:
+        stmt = stmt.where(Media.genres.any(func.lower(Genre.name) == f.genre.lower()))
+    if f.query and f.query.strip():
+        like = f"%{_escape_like(f.query.strip().lower())}%"
+        stmt = stmt.where(
+            or_(
+                func.lower(Media.title).like(like, escape="\\"),
+                Media.titles.any(func.lower(MediaTitle.title).like(like, escape="\\")),
+            )
+        )
+    return stmt
+
+
+_SORT_COLUMNS = {
+    SortKey.TITLE: func.lower(Media.title),
+    SortKey.UPDATED: LibraryEntry.updated_at,
+    SortKey.ADDED: LibraryEntry.created_at,
+    SortKey.SCORE: LibraryEntry.score,
+    SortKey.PROGRESS: LibraryEntry.progress,
+}
+
+
+async def list_entries(
+    session: AsyncSession, user_id: int, f: LibraryFilter
+) -> tuple[Sequence[LibraryEntry], int]:
+    """A page of entries plus the total number matching the filter."""
+    base = _filtered(user_id, f)
+    total = await session.scalar(select(func.count()).select_from(base.subquery()))
+    column = _SORT_COLUMNS[f.sort]
+    primary = column.desc() if f.descending else column.asc()
+    # Unscored items always sort last; the id makes pagination deterministic.
+    ordering = [primary.nulls_last(), LibraryEntry.id.asc()]
+    rows = await session.scalars(base.order_by(*ordering).limit(f.limit).offset(f.offset))
+    return rows.unique().all(), total or 0
+
+
+async def get_entry(session: AsyncSession, user_id: int, entry_id: int) -> LibraryEntry | None:
+    """An entry, only if it belongs to ``user_id``."""
+    return await session.scalar(
+        select(LibraryEntry).where(LibraryEntry.id == entry_id, LibraryEntry.user_id == user_id)
+    )
+
+
+async def add_entry(
+    session: AsyncSession, user_id: int, media_id: int, fields: dict[str, Any]
+) -> LibraryEntry:
+    """Add a media item to the library."""
+    media = await session.get(Media, media_id)
+    if media is None:
+        raise LibraryError("media_not_found", f"Media {media_id} does not exist")
+    existing = await session.scalar(
+        select(LibraryEntry.id).where(
+            LibraryEntry.user_id == user_id, LibraryEntry.media_id == media_id
+        )
+    )
+    if existing is not None:
+        raise LibraryError("already_in_library", "This item is already in your library")
+    entry = LibraryEntry(user_id=user_id, media_id=media_id, media=media)
+    entry.unit_progress = []
+    apply_changes(entry, media, fields, creating=True)
+    session.add(entry)
+    await session.flush()
+    return entry
+
+
+def apply_changes(
+    entry: LibraryEntry, media: Media, fields: dict[str, Any], *, creating: bool = False
+) -> None:
+    """Apply user-supplied ``fields`` (only those present) with the coherence rules."""
+    previous_status = None if creating else entry.status
+    if creating:
+        entry.status = LibraryStatus.PLANNING
+        entry.progress = 0
+        entry.repeat_count = 0
+    for name, value in fields.items():
+        if name == "progress" and value is None:
+            continue
+        setattr(entry, name, value)
+    _validate(entry, media)
+
+    explicit = fields.keys()
+    status_changed = entry.status != previous_status
+    today = _today()
+    if (
+        "progress" in explicit
+        and "status" not in explicit
+        and entry.progress > 0
+        and entry.status == LibraryStatus.PLANNING
+    ):
+        entry.status = LibraryStatus.CURRENT
+        status_changed = True
+    if (
+        "progress" in explicit
+        and "status" not in explicit
+        and media.unit_count
+        and entry.progress >= media.unit_count
+        and entry.status in (LibraryStatus.CURRENT, LibraryStatus.PLANNING, LibraryStatus.PAUSED)
+    ):
+        entry.status = LibraryStatus.COMPLETED
+        status_changed = True
+
+    if status_changed and entry.status == LibraryStatus.COMPLETED:
+        if media.unit_count and entry.progress < media.unit_count and "progress" not in explicit:
+            entry.progress = media.unit_count
+        if "completed_on" not in explicit:
+            entry.completed_on = today
+        if entry.started_on is None and "started_on" not in explicit:
+            entry.started_on = today
+    if (
+        status_changed
+        and entry.status in (LibraryStatus.CURRENT, LibraryStatus.REPEATING)
+        and entry.started_on is None
+        and "started_on" not in explicit
+    ):
+        entry.started_on = today
+    if entry.completed_on and entry.started_on and entry.completed_on < entry.started_on:
+        raise LibraryError("invalid_dates", "completed_on cannot be before started_on")
+
+
+def _validate(entry: LibraryEntry, media: Media) -> None:
+    if entry.progress < 0:
+        raise LibraryError("invalid_progress", "Progress cannot be negative")
+    if media.unit_count is not None and entry.progress > media.unit_count:
+        raise LibraryError(
+            "invalid_progress", f"Progress cannot exceed the {media.unit_count} known units"
+        )
+    if entry.progress_volumes is not None:
+        if entry.progress_volumes < 0:
+            raise LibraryError("invalid_progress", "Volume progress cannot be negative")
+        if media.volume_count is not None and entry.progress_volumes > media.volume_count:
+            raise LibraryError(
+                "invalid_progress",
+                f"Volume progress cannot exceed the {media.volume_count} known volumes",
+            )
+
+
+async def delete_entry(session: AsyncSession, entry: LibraryEntry) -> None:
+    """Remove an entry (its unit progress goes with it)."""
+    await session.delete(entry)
+    await session.flush()
+
+
+async def mark_units(
+    session: AsyncSession,
+    entry: LibraryEntry,
+    *,
+    unit_ids: Sequence[int] | None,
+    through_number: float | None,
+    kind: UnitKind | None,
+    completed: bool,
+    source: ProgressSource = ProgressSource.MANUAL,
+) -> int:
+    """Mark units consumed (or not) and resync the entry's counters; returns units changed.
+
+    Select units either by explicit ids or "everything up to and including
+    ``through_number``" (optionally restricted to one ``kind``).
+    """
+    if (unit_ids is None) == (through_number is None):
+        raise LibraryError("invalid_selection", "Provide exactly one of unit_ids or through_number")
+    stmt = select(MediaUnit).where(MediaUnit.media_id == entry.media_id)
+    if unit_ids is not None:
+        stmt = stmt.where(MediaUnit.id.in_(set(unit_ids)))
+    else:
+        assert through_number is not None
+        stmt = stmt.where(MediaUnit.number <= through_number)
+        stmt = (
+            stmt.where(MediaUnit.kind == kind)
+            if kind
+            else stmt.where(MediaUnit.kind.in_(PROGRESS_KINDS))
+        )
+    units = (await session.scalars(stmt)).all()
+    if unit_ids is not None and len({u.id for u in units}) != len(set(unit_ids)):
+        raise LibraryError("unit_not_found", "Some units do not belong to this media item")
+
+    have = {
+        row
+        for row in await session.scalars(
+            select(UnitProgress.unit_id).where(UnitProgress.entry_id == entry.id)
+        )
+    }
+    changed = 0
+    for unit in units:
+        if completed and unit.id not in have:
+            session.add(UnitProgress(entry_id=entry.id, unit_id=unit.id, source=source))
+            changed += 1
+        elif not completed and unit.id in have:
+            await session.execute(
+                delete(UnitProgress).where(
+                    UnitProgress.entry_id == entry.id, UnitProgress.unit_id == unit.id
+                )
+            )
+            changed += 1
+    await session.flush()
+    await resync_progress(session, entry)
+    return changed
+
+
+async def resync_progress(session: AsyncSession, entry: LibraryEntry) -> None:
+    """Recompute ``progress``/``progress_volumes`` from the per-unit records."""
+    result = await session.execute(
+        select(MediaUnit.kind, func.count())
+        .join(UnitProgress, UnitProgress.unit_id == MediaUnit.id)
+        .where(UnitProgress.entry_id == entry.id)
+        .group_by(MediaUnit.kind)
+    )
+    counts = {kind: n for kind, n in result}
+    media = entry.media
+    fields: dict[str, Any] = {"progress": sum(counts.get(k, 0) for k in PROGRESS_KINDS)}
+    if UnitKind.VOLUME in counts or entry.progress_volumes is not None:
+        fields["progress_volumes"] = counts.get(UnitKind.VOLUME, 0)
+    # Per-unit records may exceed the (possibly stale) advertised count: trust the units.
+    if media.unit_count is not None and fields["progress"] > media.unit_count:
+        fields["progress"] = media.unit_count
+    apply_changes(entry, media, fields)
+    await session.flush()
+
+
+async def unit_progress_ids(session: AsyncSession, entry: LibraryEntry) -> list[int]:
+    """Ids of the units marked as consumed."""
+    rows = await session.scalars(
+        select(UnitProgress.unit_id)
+        .where(UnitProgress.entry_id == entry.id)
+        .order_by(UnitProgress.unit_id)
+    )
+    return list(rows)
+
+
+@dataclass(slots=True)
+class LibraryStats:
+    """Aggregate numbers for a user's library."""
+
+    total: int
+    by_status: dict[str, int]
+    by_type: dict[str, int]
+    mean_score: float | None
+    units_consumed: dict[str, int]
+    minutes_watched: int
+
+
+async def stats(session: AsyncSession, user_id: int) -> LibraryStats:
+    """Counts per status/type, mean score and consumption totals."""
+    by_status = {s.value: 0 for s in LibraryStatus}
+    for status, n in await session.execute(
+        select(LibraryEntry.status, func.count())
+        .where(LibraryEntry.user_id == user_id)
+        .group_by(LibraryEntry.status)
+    ):
+        by_status[status.value] = n
+    by_type: dict[str, int] = {}
+    consumed: dict[str, int] = {}
+    for mtype, n, progress in await session.execute(
+        select(
+            Media.media_type,
+            func.count(),
+            func.coalesce(func.sum(LibraryEntry.progress), 0),
+        )
+        .join(Media, Media.id == LibraryEntry.media_id)
+        .where(LibraryEntry.user_id == user_id)
+        .group_by(Media.media_type)
+    ):
+        by_type[mtype.value] = n
+        consumed[mtype.value] = int(progress)
+    mean = await session.scalar(
+        select(func.avg(LibraryEntry.score)).where(
+            LibraryEntry.user_id == user_id, LibraryEntry.score.is_not(None)
+        )
+    )
+    minutes = await session.scalar(
+        select(func.coalesce(func.sum(LibraryEntry.progress * Media.unit_duration_minutes), 0))
+        .join(Media, Media.id == LibraryEntry.media_id)
+        .where(LibraryEntry.user_id == user_id, Media.media_type != MediaType.MANGA)
+    )
+    return LibraryStats(
+        total=sum(by_status.values()),
+        by_status=by_status,
+        by_type=by_type,
+        mean_score=round(float(mean), 1) if mean is not None else None,
+        units_consumed=consumed,
+        minutes_watched=int(minutes or 0),
+    )
