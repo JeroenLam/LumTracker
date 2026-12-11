@@ -1,0 +1,45 @@
+{
+  "result": "ok",
+  "response": "collection",
+  "data": [
+    {
+      "id": "x4",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": "2.5",
+        "title": "Interlude",
+        "translatedLanguage": "en",
+        "publishAt": "2020-03-01T10:00:00+00:00",
+        "pages": 20
+      }
+    },
+    {
+      "id": "x5",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": null,
+        "title": "Prologue",
+        "translatedLanguage": "en",
+        "publishAt": "2019-12-01T10:00:00+00:00",
+        "pages": 20
+      }
+    },
+    {
+      "id": "x6",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": "bad",
+        "title": null,
+        "translatedLanguage": "en",
+        "publishAt": "2020-03-02T10:00:00+00:00",
+        "pages": 20
+      }
+    }
+  ],
+  "limit": 500,
+  "offset": 3,
+  "total": 6
+}

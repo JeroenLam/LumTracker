@@ -1,0 +1,11 @@
+{
+  "result": "error",
+  "errors": [
+    {
+      "id": "e",
+      "status": 404,
+      "title": "not_found_http_exception",
+      "detail": "Manga not found"
+    }
+  ]
+}

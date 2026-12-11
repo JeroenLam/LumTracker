@@ -1,0 +1,114 @@
+{
+  "result": "ok",
+  "response": "entity",
+  "data": {
+    "id": "801513ba-a712-498c-8f57-cae55b38cc92",
+    "type": "manga",
+    "attributes": {
+      "title": {
+        "en": "Berserk"
+      },
+      "altTitles": [
+        {
+          "ja": "ベルセルク"
+        },
+        {
+          "ja-ro": "Beruseruku"
+        },
+        {
+          "fr": "Berserk (FR)"
+        }
+      ],
+      "description": {
+        "en": "Guts, a former mercenary now known as the \"Black Swordsman,\" is out for revenge.\n\n**Warning:** dark themes. See [the wiki](https://example.org/wiki).\n\n---\n- Official Links: [Raw](https://example.org)"
+      },
+      "originalLanguage": "ja",
+      "lastVolume": "42",
+      "lastChapter": "374",
+      "status": "ongoing",
+      "year": 1989,
+      "contentRating": "suggestive",
+      "links": {
+        "al": "30002",
+        "mal": "2",
+        "kt": "8",
+        "ap": "berserk",
+        "mu": "88",
+        "raw": "https://example.org/raw",
+        "engtl": "https://example.org/tl"
+      },
+      "tags": [
+        {
+          "id": "t1",
+          "type": "tag",
+          "attributes": {
+            "name": {
+              "en": "Action"
+            },
+            "group": "genre"
+          }
+        },
+        {
+          "id": "t2",
+          "type": "tag",
+          "attributes": {
+            "name": {
+              "en": "Fantasy"
+            },
+            "group": "genre"
+          }
+        },
+        {
+          "id": "t3",
+          "type": "tag",
+          "attributes": {
+            "name": {
+              "en": "Gore"
+            },
+            "group": "content"
+          }
+        },
+        {
+          "id": "t4",
+          "type": "tag",
+          "attributes": {
+            "name": {
+              "en": "Demons"
+            },
+            "group": "theme"
+          }
+        }
+      ]
+    },
+    "relationships": [
+      {
+        "id": "a1",
+        "type": "author",
+        "attributes": {
+          "name": "Miura Kentarou"
+        }
+      },
+      {
+        "id": "a1",
+        "type": "artist",
+        "attributes": {
+          "name": "Miura Kentarou"
+        }
+      },
+      {
+        "id": "a2",
+        "type": "artist",
+        "attributes": {
+          "name": "Studio Gaga"
+        }
+      },
+      {
+        "id": "c1",
+        "type": "cover_art",
+        "attributes": {
+          "fileName": "1f7e0e5d.jpg"
+        }
+      }
+    ]
+  }
+}

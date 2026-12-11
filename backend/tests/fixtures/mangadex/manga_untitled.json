@@ -1,0 +1,21 @@
+{
+  "result": "ok",
+  "response": "entity",
+  "data": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "type": "manga",
+    "attributes": {
+      "title": {},
+      "altTitles": [
+        {
+          "es": "Sin titulo"
+        }
+      ],
+      "originalLanguage": "ja",
+      "status": "cancelled",
+      "contentRating": "safe",
+      "tags": []
+    },
+    "relationships": []
+  }
+}
