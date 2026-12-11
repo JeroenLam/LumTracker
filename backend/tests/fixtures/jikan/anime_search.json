@@ -1,0 +1,105 @@
+{
+  "pagination": {
+    "last_visible_page": 1,
+    "has_next_page": false,
+    "current_page": 1,
+    "items": {
+      "count": 2,
+      "total": 2,
+      "per_page": 25
+    }
+  },
+  "data": [
+    {
+      "mal_id": 52991,
+      "url": "https://myanimelist.net/anime/52991/Sousou_no_Frieren",
+      "images": {
+        "jpg": {
+          "image_url": "https://cdn.myanimelist.net/images/1015/138006.jpg",
+          "small_image_url": "https://cdn.myanimelist.net/images/1015/138006t.jpg",
+          "large_image_url": "https://cdn.myanimelist.net/images/1015/138006l.jpg"
+        }
+      },
+      "titles": [
+        {
+          "type": "Default",
+          "title": "Sousou no Frieren"
+        },
+        {
+          "type": "Japanese",
+          "title": "葬送のフリーレン"
+        },
+        {
+          "type": "English",
+          "title": "Frieren: Beyond Journey's End"
+        },
+        {
+          "type": "Synonym",
+          "title": "Frieren at the Funeral"
+        },
+        {
+          "type": "German",
+          "title": "Frieren"
+        }
+      ],
+      "title": "Sousou no Frieren",
+      "title_english": "Frieren: Beyond Journey's End",
+      "type": "TV",
+      "episodes": 28,
+      "status": "Finished Airing",
+      "aired": {
+        "from": "2023-09-29T00:00:00+00:00",
+        "to": "2024-03-22T00:00:00+00:00",
+        "prop": {
+          "from": {
+            "day": 29,
+            "month": 9,
+            "year": 2023
+          },
+          "to": {
+            "day": 22,
+            "month": 3,
+            "year": 2024
+          }
+        },
+        "string": "Sep 29, 2023 to Mar 22, 2024"
+      },
+      "synopsis": "During their decade-long quest to defeat the Demon King, the members of the hero's party forged bonds that would last a lifetime.\n\n[Written by MAL Rewrite]",
+      "season": "fall",
+      "year": 2023
+    },
+    {
+      "mal_id": 59978,
+      "url": "https://myanimelist.net/anime/59978/Sousou_no_Frieren_2nd_Season",
+      "images": {
+        "jpg": {
+          "image_url": "https://cdn.myanimelist.net/images/1/2.jpg",
+          "small_image_url": "https://cdn.myanimelist.net/images/1/2t.jpg",
+          "large_image_url": "https://cdn.myanimelist.net/images/1/2l.jpg"
+        }
+      },
+      "title": "Sousou no Frieren 2nd Season",
+      "type": "TV",
+      "status": "Not yet aired",
+      "aired": {
+        "from": "2026-01-16T00:00:00+00:00",
+        "to": null,
+        "prop": {
+          "from": {
+            "day": 16,
+            "month": 1,
+            "year": 2026
+          },
+          "to": {
+            "day": null,
+            "month": null,
+            "year": null
+          }
+        }
+      },
+      "synopsis": null,
+      "season": "winter",
+      "year": null
+    }
+  ]
+}

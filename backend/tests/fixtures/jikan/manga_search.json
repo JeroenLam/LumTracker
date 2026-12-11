@@ -1,0 +1,61 @@
+{
+  "pagination": {
+    "last_visible_page": 1,
+    "has_next_page": false,
+    "current_page": 1,
+    "items": {
+      "count": 1,
+      "total": 1,
+      "per_page": 25
+    }
+  },
+  "data": [
+    {
+      "mal_id": 2,
+      "url": "https://myanimelist.net/manga/2/Berserk",
+      "images": {
+        "jpg": {
+          "image_url": "https://cdn.myanimelist.net/images/1/1.jpg",
+          "small_image_url": "https://cdn.myanimelist.net/images/1/1t.jpg",
+          "large_image_url": "https://cdn.myanimelist.net/images/1/1l.jpg"
+        }
+      },
+      "titles": [
+        {
+          "type": "Default",
+          "title": "Berserk"
+        },
+        {
+          "type": "Japanese",
+          "title": "ベルセルク"
+        },
+        {
+          "type": "English",
+          "title": "Berserk"
+        }
+      ],
+      "title": "Berserk",
+      "title_english": "Berserk",
+      "type": "Manga",
+      "status": "Publishing",
+      "published": {
+        "from": "1989-08-25T00:00:00+00:00",
+        "to": null,
+        "prop": {
+          "from": {
+            "day": 25,
+            "month": 8,
+            "year": 1989
+          },
+          "to": {
+            "day": null,
+            "month": null,
+            "year": null
+          }
+        },
+        "string": "Aug 25, 1989 to ?"
+      },
+      "synopsis": "Guts, a former mercenary now known as the \"Black Swordsman,\" is out for revenge.\n\n[Written by MAL Rewrite]"
+    }
+  ]
+}

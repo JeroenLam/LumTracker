@@ -1,0 +1,161 @@
+{
+  "data": {
+    "mal_id": 52991,
+    "url": "https://myanimelist.net/anime/52991/Sousou_no_Frieren",
+    "images": {
+      "jpg": {
+        "image_url": "https://cdn.myanimelist.net/images/1015/138006.jpg",
+        "small_image_url": "https://cdn.myanimelist.net/images/1015/138006t.jpg",
+        "large_image_url": "https://cdn.myanimelist.net/images/1015/138006l.jpg"
+      }
+    },
+    "titles": [
+      {
+        "type": "Default",
+        "title": "Sousou no Frieren"
+      },
+      {
+        "type": "Japanese",
+        "title": "葬送のフリーレン"
+      },
+      {
+        "type": "English",
+        "title": "Frieren: Beyond Journey's End"
+      },
+      {
+        "type": "Synonym",
+        "title": "Frieren at the Funeral"
+      },
+      {
+        "type": "German",
+        "title": "Frieren"
+      }
+    ],
+    "title": "Sousou no Frieren",
+    "title_english": "Frieren: Beyond Journey's End",
+    "title_japanese": "葬送のフリーレン",
+    "type": "TV",
+    "source": "Manga",
+    "episodes": 28,
+    "status": "Finished Airing",
+    "airing": false,
+    "aired": {
+      "from": "2023-09-29T00:00:00+00:00",
+      "to": "2024-03-22T00:00:00+00:00",
+      "prop": {
+        "from": {
+          "day": 29,
+          "month": 9,
+          "year": 2023
+        },
+        "to": {
+          "day": 22,
+          "month": 3,
+          "year": 2024
+        }
+      },
+      "string": "Sep 29, 2023 to Mar 22, 2024"
+    },
+    "duration": "24 min per ep",
+    "rating": "PG-13 - Teens 13 or older",
+    "score": 9.3,
+    "scored_by": 500000,
+    "rank": 1,
+    "popularity": 100,
+    "synopsis": "During their decade-long quest to defeat the Demon King, the members of the hero's party forged bonds that would last a lifetime.\n\n[Written by MAL Rewrite]",
+    "season": "fall",
+    "year": 2023,
+    "broadcast": {
+      "day": "Fridays",
+      "time": "23:00",
+      "timezone": "Asia/Tokyo",
+      "string": "Fridays at 23:00 (JST)"
+    },
+    "producers": [
+      {
+        "mal_id": 17,
+        "type": "anime",
+        "name": "Aniplex",
+        "url": "https://myanimelist.net/anime/producer/17/Aniplex"
+      }
+    ],
+    "licensors": [],
+    "studios": [
+      {
+        "mal_id": 11,
+        "type": "anime",
+        "name": "Madhouse",
+        "url": "https://myanimelist.net/anime/producer/11/Madhouse"
+      }
+    ],
+    "genres": [
+      {
+        "mal_id": 2,
+        "type": "anime",
+        "name": "Adventure"
+      },
+      {
+        "mal_id": 8,
+        "type": "anime",
+        "name": "Drama"
+      },
+      {
+        "mal_id": 10,
+        "type": "anime",
+        "name": "Fantasy"
+      }
+    ],
+    "explicit_genres": [],
+    "themes": [
+      {
+        "mal_id": 7,
+        "type": "anime",
+        "name": "Mythology"
+      }
+    ],
+    "demographics": [
+      {
+        "mal_id": 27,
+        "type": "anime",
+        "name": "Shounen"
+      }
+    ],
+    "relations": [
+      {
+        "relation": "Adaptation",
+        "entry": [
+          {
+            "mal_id": 118586,
+            "type": "manga",
+            "name": "Sousou no Frieren",
+            "url": "https://myanimelist.net/manga/118586/Sousou_no_Frieren"
+          }
+        ]
+      },
+      {
+        "relation": "Sequel",
+        "entry": [
+          {
+            "mal_id": 59978,
+            "type": "anime",
+            "name": "Sousou no Frieren 2nd Season",
+            "url": "https://myanimelist.net/anime/59978/Sousou_no_Frieren_2nd_Season"
+          }
+        ]
+      },
+      {
+        "relation": "Other",
+        "entry": [
+          {
+            "mal_id": 99,
+            "type": "anime",
+            "name": "Frieren Promo",
+            "url": "x"
+          }
+        ]
+      }
+    ],
+    "external": [],
+    "streaming": []
+  }
+}

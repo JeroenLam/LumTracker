@@ -1,0 +1,44 @@
+{
+  "pagination": {
+    "last_visible_page": 2,
+    "has_next_page": true
+  },
+  "data": [
+    {
+      "mal_id": 1,
+      "url": "https://myanimelist.net/anime/52991/Sousou_no_Frieren/episode/1",
+      "title": "Episode 1",
+      "title_japanese": null,
+      "title_romanji": null,
+      "aired": "2023-09-29T00:00:00+00:00",
+      "score": 4.8,
+      "filler": false,
+      "recap": false,
+      "forum_url": "x"
+    },
+    {
+      "mal_id": 2,
+      "url": "https://myanimelist.net/anime/52991/Sousou_no_Frieren/episode/2",
+      "title": "Episode 2",
+      "title_japanese": null,
+      "title_romanji": null,
+      "aired": "2023-09-29T00:00:00+00:00",
+      "score": 4.8,
+      "filler": false,
+      "recap": false,
+      "forum_url": "x"
+    },
+    {
+      "mal_id": 3,
+      "url": "https://myanimelist.net/anime/52991/Sousou_no_Frieren/episode/3",
+      "title": "Episode 3",
+      "title_japanese": null,
+      "title_romanji": null,
+      "aired": null,
+      "score": 4.8,
+      "filler": false,
+      "recap": false,
+      "forum_url": "x"
+    }
+  ]
+}
