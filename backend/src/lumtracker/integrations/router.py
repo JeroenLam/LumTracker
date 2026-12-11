@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
+from email import message_from_bytes, policy
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
@@ -408,6 +409,23 @@ async def _read_body(request: Request, limit: int) -> bytes:
     return b"".join(chunks)
 
 
+def _decode_multipart(content_type: str, raw: bytes) -> object:
+    """The JSON in the ``payload`` field of a ``multipart/form-data`` body (Plex's format).
+
+    Other parts (a thumbnail, say) are ignored. Runs on the already size-limited body.
+    """
+    header = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n"
+    try:
+        message = message_from_bytes(header.encode("utf-8", "replace") + raw, policy=policy.HTTP)
+        parts = list(message.iter_parts()) if message.is_multipart() else []
+        for part in parts:
+            if part.get_param("name", header="content-disposition") == "payload":
+                return json.loads(bytes(part.get_payload(decode=True)))
+    except (ValueError, TypeError, LookupError):
+        raise HTTPException(400, "Webhook payload must be JSON") from None
+    raise HTTPException(400, "Webhook form has no 'payload' field")
+
+
 @webhook_router.post("/webhook/{instance_id}", status_code=202)
 @public
 async def receive_webhook(
@@ -421,7 +439,8 @@ async def receive_webhook(
     """Receive an event from a remote system.
 
     Authenticated by the instance's webhook secret (``X-Webhook-Secret`` header, or
-    ``?token=``). Every failure (unknown instance, disabled instance, webhook off, wrong or
+    ``?token=``). The body is JSON, or ``multipart/form-data`` with a JSON ``payload`` field
+    (what Plex sends). Every failure (unknown instance, disabled instance, webhook off, wrong or
     missing secret) is the same ``401``. The sync runs in the background.
     """
     host = request.client.host if request.client else "unknown"
@@ -436,10 +455,14 @@ async def receive_webhook(
     if instance is None:
         raise _denied()
     raw = await _read_body(request, request.app.state.settings.integrations.webhook_max_bytes)
-    try:
-        payload = json.loads(raw) if raw.strip() else {}
-    except ValueError:
-        raise HTTPException(400, "Webhook body must be JSON") from None
+    payload: object
+    if request.headers.get("content-type", "").lower().startswith("multipart/form-data"):
+        payload = _decode_multipart(request.headers["content-type"], raw)
+    else:
+        try:
+            payload = json.loads(raw) if raw.strip() else {}
+        except ValueError:
+            raise HTTPException(400, "Webhook body must be JSON") from None
     if not isinstance(payload, dict):
         raise HTTPException(400, "Webhook body must be a JSON object")
     headers = {

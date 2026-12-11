@@ -498,7 +498,8 @@ export interface paths {
          * @description Receive an event from a remote system.
          *
          *     Authenticated by the instance's webhook secret (``X-Webhook-Secret`` header, or
-         *     ``?token=``). Every failure (unknown instance, disabled instance, webhook off, wrong or
+         *     ``?token=``). The body is JSON, or ``multipart/form-data`` with a JSON ``payload`` field
+         *     (what Plex sends). Every failure (unknown instance, disabled instance, webhook off, wrong or
          *     missing secret) is the same ``401``. The sync runs in the background.
          */
         post: operations["receive_webhook_api_integrations_webhook__instance_id__post"];
