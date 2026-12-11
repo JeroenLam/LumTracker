@@ -28,6 +28,8 @@ from lumtracker.library.router import router as library_router
 from lumtracker.logging import configure_logging
 from lumtracker.middleware import RequestIdMiddleware
 from lumtracker.providers import ProviderRegistry, load_builtin_providers
+from lumtracker.scheduler import EventBus, SchedulerService
+from lumtracker.scheduler.router import router as scheduler_router
 from lumtracker.static import mount_static
 
 logger = logging.getLogger(__name__)
@@ -50,10 +52,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.aggregation = AggregationService(
         app.state.providers, settings.aggregation, images=images
     )
+    app.state.events = EventBus()
+    app.state.scheduler = SchedulerService(
+        app.state.session_factory, app.state.aggregation, app.state.events, settings.scheduler
+    )
     logger.info("Database ready (%s)", engine.url.render_as_string())
+    await app.state.scheduler.start()
     try:
         yield
     finally:
+        await app.state.scheduler.stop()
         await app.state.providers.aclose()
         if images is not None:
             await images.aclose()
@@ -83,6 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(users_router)
     app.include_router(library_router)
+    app.include_router(scheduler_router)
     if mount_static(app, settings.static_dir):
         logger.info("Serving frontend from %s", settings.static_dir)
     return app

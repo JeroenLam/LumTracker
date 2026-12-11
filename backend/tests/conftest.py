@@ -20,6 +20,7 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
             monkeypatch.delenv(key)
     monkeypatch.setenv("LUMTRACKER_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("LUMTRACKER_STATIC_DIR", str(tmp_path / "nostatic"))
+    monkeypatch.setenv("LUMTRACKER_SCHEDULER__ENABLED", "false")  # tests drive jobs explicitly
 
 
 @pytest.fixture(autouse=True)
