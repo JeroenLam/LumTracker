@@ -29,6 +29,8 @@ from lumtracker.models import (
     UnitKind,
     User,
 )
+from lumtracker.preferences.deps import TitlePreference
+from lumtracker.titles import TitleLanguage, display_title
 
 router = APIRouter(prefix="/api/media", tags=["media"])
 
@@ -88,7 +90,10 @@ class MediaDetailOut(BaseModel):
     media_type: MediaType
     format: MediaFormat | None
     release_status: ReleaseStatus
+    #: The title to show: the caller's ``title_language`` applied (see ``docs/titles.md``).
     title: str
+    #: The title as stored (the provider's main title), whatever the preference.
+    original_title: str
     description: str | None
     start_date: date | None
     end_date: date | None
@@ -114,13 +119,14 @@ class MediaDetailOut(BaseModel):
     library_entry_id: int | None
 
     @classmethod
-    def of(cls, m: Media, library_entry_id: int | None) -> Self:
+    def of(cls, m: Media, library_entry_id: int | None, language: TitleLanguage) -> Self:
         return cls(
             id=m.id,
             media_type=m.media_type,
             format=m.format,
             release_status=m.release_status,
-            title=m.title,
+            title=display_title(m.titles, m.title, language),
+            original_title=m.title,
             description=m.description,
             start_date=m.start_date,
             end_date=m.end_date,
@@ -169,7 +175,9 @@ class MediaDetailOut(BaseModel):
                 for u in m.units
             ],
             relations=[
-                RelationOut(relation_type=r.relation_type, media=MediaSummary.of(r.target))
+                RelationOut(
+                    relation_type=r.relation_type, media=MediaSummary.of(r.target, language)
+                )
                 for r in m.relations
             ],
             library_entry_id=library_entry_id,
@@ -181,8 +189,13 @@ async def get_media(
     media_id: int,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(current_user)],
+    language: TitlePreference,
 ) -> MediaDetailOut:
-    """Titles, genres, images, external ids, units and relations of one media item."""
+    """Titles, genres, images, external ids, units and relations of one media item.
+
+    ``title`` follows the caller's title language; ``titles`` lists every stored title with its
+    kind so the UI can show the alternates.
+    """
     media = await session.scalar(
         select(Media)
         .where(Media.id == media_id)
@@ -198,4 +211,4 @@ async def get_media(
             LibraryEntry.user_id == user.id, LibraryEntry.media_id == media_id
         )
     )
-    return MediaDetailOut.of(media, entry_id)
+    return MediaDetailOut.of(media, entry_id, language)

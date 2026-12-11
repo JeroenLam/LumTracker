@@ -38,6 +38,7 @@ from lumtracker.providers.dto import (
     TagDTO,
     TitleDTO,
     UnitInfo,
+    alternate_titles,
 )
 from lumtracker.providers.errors import (
     NotFound,
@@ -278,6 +279,10 @@ def _map_format(raw: str | None, country: str | None) -> MediaFormat | None:
     return fmt
 
 
+def _text_or_none(value: Any) -> str | None:
+    return str(value) if value and str(value).strip() else None
+
+
 def _best_title(titles: Mapping[str, Any] | None) -> str | None:
     for key in ("romaji", "english", "native"):
         value = (titles or {}).get(key)
@@ -389,7 +394,8 @@ class AniListProvider(MetadataProvider):
         for item in items:
             if item is None:
                 continue
-            title = _best_title(item.get("title"))
+            names = item.get("title") or {}
+            title = _best_title(names)
             if title is None:
                 continue
             results.append(
@@ -398,6 +404,11 @@ class AniListProvider(MetadataProvider):
                     external_id=str(item["id"]),
                     media_type=media_type,
                     title=title,
+                    titles=alternate_titles(
+                        romaji=_text_or_none(names.get("romaji")),
+                        english=_text_or_none(names.get("english")),
+                        native=_text_or_none(names.get("native")),
+                    ),
                     format=_map_format(item.get("format"), item.get("countryOfOrigin")),
                     year=(item.get("startDate") or {}).get("year"),
                     cover_url=(item.get("coverImage") or {}).get("large"),

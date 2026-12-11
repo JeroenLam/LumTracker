@@ -22,6 +22,10 @@ provider is asked once per type it serves. `limit` is 1-50 (default 20).
   two hits are the same `Media` (through cross-references stored by earlier materialisation),
   they are merged too. Each result lists all `sources` (priority order) and fills a missing
   cover, year or description from lower-priority sources.
+* Each result's `title` follows the signed-in user's [title language](titles.md): providers
+  return their English/romaji/native titles with each hit (`SearchResult.titles`), they are merged
+  across the sources of a result, and the stored titles are used when the work is already known.
+  `original_title` is the primary source's own title.
 * Each result carries `media_id` (set when LumTracker already has the work), `in_library`
   and `library_entry_id` for the signed-in user.
 
@@ -38,7 +42,8 @@ provider is asked once per type it serves. `limit` is 1-50 (default 20).
 
 Full detail from the database (`lumtracker.media_api`): titles, genres, tags, credits, images,
 external ids, all units, relations (with a summary of the related item) and the user's
-`library_entry_id`. Units and relations are loaded explicitly (`selectinload`). Unknown id:
+`library_entry_id`. `title` is in the user's [title language](titles.md), `original_title` is the
+stored one and `titles` lists every stored title with its kind. Units and relations are loaded explicitly (`selectinload`). Unknown id:
 404.
 
 ## `POST /api/library` with an external reference

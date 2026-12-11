@@ -25,6 +25,7 @@ function media(over: Record<string, unknown> = {}) {
     format: "tv",
     release_status: "finished",
     title: "Frieren",
+    original_title: "Sousou no Frieren",
     description: "An elf travels.",
     start_date: "2023-09-29",
     end_date: null,
@@ -68,7 +69,7 @@ function entry(over: Record<string, unknown> = {}) {
     created_at: "2024-01-01T00:00:00Z",
     updated_at: "2024-01-02T00:00:00Z",
     completed_unit_ids: [11],
-    media: { id: 5, media_type: "anime", format: "tv", title: "Frieren", release_status: "finished", unit_count: 3, volume_count: null, cover_url: null, genres: [] },
+    media: { id: 5, media_type: "anime", format: "tv", title: "Frieren", original_title: "Frieren", release_status: "finished", unit_count: 3, volume_count: null, cover_url: null, genres: [] },
     ...over,
   };
 }
@@ -82,6 +83,9 @@ describe("media detail page", () => {
     renderApp("/media/5");
     expect(await screen.findByRole("heading", { level: 1, name: "Frieren" })).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Alternative titles" })).toHaveTextContent("Frieren: Beyond Journey's End");
+    expect(screen.getByRole("heading", { name: "Also known as" })).toBeInTheDocument();
+    // The stored (original) title is an alias once another title is the displayed one.
+    expect(screen.getByRole("list", { name: "Alternative titles" })).toHaveTextContent("Sousou no Frieren");
     expect(screen.getByText("An elf travels.")).toBeInTheDocument();
     expect(screen.getByText("Adventure")).toBeInTheDocument();
     expect(screen.getByText("Madhouse")).toBeInTheDocument();

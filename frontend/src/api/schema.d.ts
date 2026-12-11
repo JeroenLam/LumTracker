@@ -643,6 +643,8 @@ export interface paths {
         /**
          * List Library
          * @description List the library with filtering, title search, sorting and pagination.
+         *
+         *     Titles are shown in the caller's ``title_language``; ``sort=title`` orders by that title.
          */
         get: operations["list_library_api_library_get"];
         put?: never;
@@ -668,7 +670,8 @@ export interface paths {
          * List Library Franchises
          * @description The library grouped by franchise; ``limit``/``offset`` count groups, not entries.
          *
-         *     Same filters and sort keys as ``GET /api/library``. A group appears where its first
+         *     Same filters and sort keys as ``GET /api/library`` (``sort=title`` uses the displayed
+         *     title; the group title is the first part's displayed title). A group appears where its first
          *     matching entry would in the plain listing; entries inside a group follow franchise
          *     order. Works with no relations are groups of one.
          */
@@ -775,6 +778,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Preferences
+         * @description The caller's preferences (defaults for anything never set).
+         */
+        get: operations["get_preferences_api_me_preferences_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Preferences
+         * @description Change the caller's preferences; only the fields sent are touched.
+         */
+        patch: operations["patch_preferences_api_me_preferences_patch"];
+        trace?: never;
+    };
     "/api/media/{media_id}": {
         parameters: {
             query?: never;
@@ -785,6 +812,9 @@ export interface paths {
         /**
          * Get Media
          * @description Titles, genres, images, external ids, units and relations of one media item.
+         *
+         *     ``title`` follows the caller's title language; ``titles`` lists every stored title with its
+         *     kind so the UI can show the alternates.
          */
         get: operations["get_media_api_media__media_id__get"];
         put?: never;
@@ -2127,6 +2157,8 @@ export interface components {
             media_type: components["schemas"]["MediaType"];
             /** Metadata Refreshed At */
             metadata_refreshed_at: string | null;
+            /** Original Title */
+            original_title: string;
             /** Relations */
             relations: components["schemas"]["RelationOut"][];
             release_status: components["schemas"]["ReleaseStatus"];
@@ -2206,6 +2238,8 @@ export interface components {
             /** Id */
             id: number;
             media_type: components["schemas"]["MediaType"];
+            /** Original Title */
+            original_title: string;
             release_status: components["schemas"]["ReleaseStatus"];
             /** Title */
             title: string;
@@ -2258,6 +2292,20 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /**
+         * PreferencesOut
+         * @description The signed-in user's settings.
+         */
+        PreferencesOut: {
+            title_language: components["schemas"]["TitleLanguage"];
+        };
+        /**
+         * PreferencesPatch
+         * @description Fields to change; omitted fields keep their value. Unknown values are rejected (422).
+         */
+        PreferencesPatch: {
+            title_language?: components["schemas"]["TitleLanguage"] | null;
         };
         /**
          * ProblemOut
@@ -2404,6 +2452,8 @@ export interface components {
             /** Media Id */
             media_id: number | null;
             media_type: components["schemas"]["MediaType"];
+            /** Original Title */
+            original_title: string;
             /** Sources */
             sources: components["schemas"]["SourceOut"][];
             /** Title */
@@ -2715,6 +2765,12 @@ export interface components {
          * @enum {string}
          */
         TitleKind: "romaji" | "english" | "native" | "synonym";
+        /**
+         * TitleLanguage
+         * @description Values of the per-user ``title_language`` preference.
+         * @enum {string}
+         */
+        TitleLanguage: "english" | "romaji" | "native" | "default";
         /** TitleOut */
         TitleOut: {
             kind: components["schemas"]["TitleKind"];
@@ -4301,6 +4357,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarkResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_preferences_api_me_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesOut"];
+                };
+            };
+        };
+    };
+    patch_preferences_api_me_preferences_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesOut"];
                 };
             };
             /** @description Validation Error */

@@ -11,8 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.models import MediaFormat, MediaType, User
+from lumtracker.preferences.deps import TitlePreference
+from lumtracker.preferences.service import localized_titles
 from lumtracker.search.service import ProviderReport, ProviderStatus, SearchItem, SearchService
 from lumtracker.sources.service import disabled_providers
+from lumtracker.titles import TitleLanguage
 
 router = APIRouter(prefix="/api/search", tags=["search"])
 
@@ -30,7 +33,11 @@ class ResultOut(BaseModel):
     """A de-duplicated search result."""
 
     media_type: MediaType
+    #: The title to show: the caller's ``title_language`` applied, using the alternate titles
+    #: the providers returned (or the stored ones when the work is already known).
     title: str
+    #: The primary source's own title, whatever the preference.
+    original_title: str
     format: MediaFormat | None
     year: int | None
     cover_url: str | None
@@ -42,7 +49,8 @@ class ResultOut(BaseModel):
     library_entry_id: int | None
 
     @classmethod
-    def of(cls, item: SearchItem) -> Self:
+    def of(cls, item: SearchItem, language: TitleLanguage, known: str | None = None) -> Self:
+        """``known``: the stored work's title in ``language``; it wins over provider alternates."""
         primary = item.primary
 
         # Fill gaps (cover, description, year) from lower-priority sources.
@@ -51,7 +59,8 @@ class ResultOut(BaseModel):
 
         return cls(
             media_type=item.media_type,
-            title=primary.title,
+            title=known or item.display_title(language),
+            original_title=primary.title,
             format=first([s.format for s in item.sources]),
             year=first([s.year for s in item.sources]),
             cover_url=first([s.cover_url for s in item.sources]),
@@ -64,6 +73,23 @@ class ResultOut(BaseModel):
             in_library=item.in_library,
             library_entry_id=item.library_entry_id,
         )
+
+
+async def results_out(
+    session: AsyncSession, items: list[SearchItem], language: TitleLanguage
+) -> list[ResultOut]:
+    """Render items for the API; works LumTracker already stores use their stored titles.
+
+    That keeps a result identical to the same work in the library, whichever provider's
+    alternates happened to be returned.
+    """
+    known = await localized_titles(
+        session, [i.media_id for i in items if i.media_id is not None], language
+    )
+    return [
+        ResultOut.of(i, language, known.get(i.media_id) if i.media_id is not None else None)
+        for i in items
+    ]
 
 
 class ProviderOut(BaseModel):
@@ -101,6 +127,7 @@ async def search(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(current_user)],
+    language: TitlePreference,
     q: Annotated[str, Query(min_length=1, max_length=200, description="Free-text query")],
     type: Annotated[MediaType | None, Query(description="Restrict to one media type")] = None,  # noqa: A002
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
@@ -136,7 +163,7 @@ async def search(
     )
     return SearchOut(
         query=q.strip(),
-        results=[ResultOut.of(i) for i in report.items],
+        results=await results_out(session, report.items, language),
         providers=[ProviderOut.of(p) for p in report.providers],
         message=report.message,
     )

@@ -37,6 +37,7 @@ from lumtracker.models import (
     User,
 )
 from lumtracker.notifications.service import NotificationService
+from lumtracker.preferences.service import get_title_language, localized_titles
 from lumtracker.scheduler.events import EventBus, NewUnitAvailable
 
 logger = logging.getLogger(__name__)
@@ -208,11 +209,24 @@ class AutomationService:
         )
         try:
             if action == "notify":
-                return await self._notify(narrowed)
+                return await self._notify(await self._localized(rule.user_id, narrowed))
             return await self._search(rule, narrowed)
         except Exception as exc:
             logger.warning("automation rule %s: %s failed: %s", rule.id, action, type(exc).__name__)
             return "failed", f"{type(exc).__name__}"
+
+    async def _localized(self, user_id: int, event: NewUnitAvailable) -> NewUnitAvailable:
+        """``event`` with its title in the rule owner's ``title_language``.
+
+        Channels are server-wide, so the message uses the language of the user whose rule
+        fires first (a notify goes out once per event). ``search`` keeps the stored title:
+        it is used to match items on Sonarr/Radarr, not shown.
+        """
+        async with self._factory() as session:
+            language = await get_title_language(session, user_id)
+            shown = await localized_titles(session, [event.media_id], language)
+        title = shown.get(event.media_id)
+        return dataclasses.replace(event, title=title) if title else event
 
     async def _notify(self, event: NewUnitAvailable) -> tuple[str, str | None]:
         if not self._notifications.has_rule_channels():

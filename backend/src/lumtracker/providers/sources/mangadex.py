@@ -34,6 +34,7 @@ from lumtracker.providers.dto import (
     TagDTO,
     TitleDTO,
     UnitInfo,
+    alternate_titles,
 )
 from lumtracker.providers.errors import NotFound, ProviderError
 from lumtracker.providers.registry import register_provider
@@ -202,11 +203,34 @@ class MangaDexProvider(MetadataProvider):
             external_id=manga_id,
             media_type=MediaType.MANGA,
             title=self._main_title(attrs),
+            titles=self._alternate_titles(attrs),
             format=_FORMAT_BY_LANGUAGE.get(attrs.get("originalLanguage"), MediaFormat.MANGA),
             year=year if isinstance(year, int) else None,
             cover_url=f"{COVER_BASE}/{manga_id}/{cover}.256.jpg" if cover else None,
             description=_clean_description(_pick(attrs.get("description"))),
             url=f"{SITE_BASE}/{manga_id}",
+        )
+
+    @classmethod
+    def _alternate_titles(cls, attrs: Mapping[str, Any]) -> tuple[TitleDTO, ...]:
+        """english / romaji / native titles from ``title`` and ``altTitles`` (per language code).
+
+        Same classification as the details mapping (:meth:`_title_kind`): ``en`` is english,
+        ``*-ro`` is romaji, the work's original language is native. The first one found wins.
+        """
+        original = attrs.get("originalLanguage")
+        maps = [attrs.get("title") or {}, *(attrs.get("altTitles") or [])]
+        found: dict[TitleKind, str] = {}
+        for mapping in maps:
+            if not isinstance(mapping, dict):
+                continue
+            for lang, text in mapping.items():
+                if isinstance(text, str) and text.strip() and isinstance(lang, str):
+                    found.setdefault(cls._title_kind(lang, original), text.strip())
+        return alternate_titles(
+            romaji=found.get(TitleKind.ROMAJI),
+            english=found.get(TitleKind.ENGLISH),
+            native=found.get(TitleKind.NATIVE),
         )
 
     @staticmethod

@@ -27,6 +27,7 @@ from lumtracker.models import (
     UnitProgress,
 )
 from lumtracker.models.media import MediaUnit
+from lumtracker.titles import DEFAULT_TITLE_LANGUAGE, TitleLanguage, display_title
 
 TOP_N = 10
 SCORE_BUCKETS = 10
@@ -112,8 +113,17 @@ def score_bucket(score: int) -> int:
     return max(1, -(-score // 10))
 
 
-async def compute(session: AsyncSession, user_id: int, year: int | None) -> Stats:
-    """Compute the stats of ``user_id``, optionally limited to calendar ``year`` (UTC)."""
+async def compute(
+    session: AsyncSession,
+    user_id: int,
+    year: int | None,
+    language: TitleLanguage = DEFAULT_TITLE_LANGUAGE,
+) -> Stats:
+    """Compute the stats of ``user_id``, optionally limited to calendar ``year`` (UTC).
+
+    Titles in the result (the recap's highest rated work) follow ``language``; which work wins
+    ties is decided by the stored title, so the choice never changes the numbers.
+    """
     result = await session.scalars(select(LibraryEntry).where(LibraryEntry.user_id == user_id))
     entries = list(result.unique())
     rows = (
@@ -206,7 +216,13 @@ async def compute(session: AsyncSession, user_id: int, year: int | None) -> Stat
             ),
             top_genre=_top(genres)[0].key if genres else None,
             highest_rated=(
-                TopRated(best.media_id, best.media.title, best.score or 0) if best else None
+                TopRated(
+                    best.media_id,
+                    display_title(best.media.titles, best.media.title, language),
+                    best.score or 0,
+                )
+                if best
+                else None
             ),
             busiest_month=busiest.period if busiest and busiest.units else None,
         )

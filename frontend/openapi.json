@@ -2871,6 +2871,10 @@
             ],
             "title": "Metadata Refreshed At"
           },
+          "original_title": {
+            "title": "Original Title",
+            "type": "string"
+          },
           "relations": {
             "items": {
               "$ref": "#/components/schemas/RelationOut"
@@ -2992,6 +2996,7 @@
           "format",
           "release_status",
           "title",
+          "original_title",
           "description",
           "start_date",
           "end_date",
@@ -3177,6 +3182,10 @@
           "media_type": {
             "$ref": "#/components/schemas/MediaType"
           },
+          "original_title": {
+            "title": "Original Title",
+            "type": "string"
+          },
           "release_status": {
             "$ref": "#/components/schemas/ReleaseStatus"
           },
@@ -3212,6 +3221,7 @@
           "media_type",
           "format",
           "title",
+          "original_title",
           "release_status",
           "unit_count",
           "volume_count",
@@ -3330,6 +3340,36 @@
           "new_password"
         ],
         "title": "PasswordChangeIn",
+        "type": "object"
+      },
+      "PreferencesOut": {
+        "description": "The signed-in user's settings.",
+        "properties": {
+          "title_language": {
+            "$ref": "#/components/schemas/TitleLanguage"
+          }
+        },
+        "required": [
+          "title_language"
+        ],
+        "title": "PreferencesOut",
+        "type": "object"
+      },
+      "PreferencesPatch": {
+        "description": "Fields to change; omitted fields keep their value. Unknown values are rejected (422).",
+        "properties": {
+          "title_language": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TitleLanguage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "PreferencesPatch",
         "type": "object"
       },
       "ProblemOut": {
@@ -3726,6 +3766,10 @@
           "media_type": {
             "$ref": "#/components/schemas/MediaType"
           },
+          "original_title": {
+            "title": "Original Title",
+            "type": "string"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/SourceOut"
@@ -3752,6 +3796,7 @@
         "required": [
           "media_type",
           "title",
+          "original_title",
           "format",
           "year",
           "cover_url",
@@ -4566,6 +4611,17 @@
           "synonym"
         ],
         "title": "TitleKind",
+        "type": "string"
+      },
+      "TitleLanguage": {
+        "description": "Values of the per-user ``title_language`` preference.",
+        "enum": [
+          "english",
+          "romaji",
+          "native",
+          "default"
+        ],
+        "title": "TitleLanguage",
         "type": "string"
       },
       "TitleOut": {
@@ -6823,7 +6879,7 @@
     },
     "/api/library": {
       "get": {
-        "description": "List the library with filtering, title search, sorting and pagination.",
+        "description": "List the library with filtering, title search, sorting and pagination.\n\nTitles are shown in the caller's ``title_language``; ``sort=title`` orders by that title.",
         "operationId": "list_library_api_library_get",
         "parameters": [
           {
@@ -7013,7 +7069,7 @@
     },
     "/api/library/franchises": {
       "get": {
-        "description": "The library grouped by franchise; ``limit``/``offset`` count groups, not entries.\n\nSame filters and sort keys as ``GET /api/library``. A group appears where its first\nmatching entry would in the plain listing; entries inside a group follow franchise\norder. Works with no relations are groups of one.",
+        "description": "The library grouped by franchise; ``limit``/``offset`` count groups, not entries.\n\nSame filters and sort keys as ``GET /api/library`` (``sort=title`` uses the displayed\ntitle; the group title is the first part's displayed title). A group appears where its first\nmatching entry would in the plain listing; entries inside a group follow franchise\norder. Works with no relations are groups of one.",
         "operationId": "list_library_franchises_api_library_franchises_get",
         "parameters": [
           {
@@ -7417,9 +7473,71 @@
         ]
       }
     },
+    "/api/me/preferences": {
+      "get": {
+        "description": "The caller's preferences (defaults for anything never set).",
+        "operationId": "get_preferences_api_me_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Preferences",
+        "tags": [
+          "preferences"
+        ]
+      },
+      "patch": {
+        "description": "Change the caller's preferences; only the fields sent are touched.",
+        "operationId": "patch_preferences_api_me_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Preferences",
+        "tags": [
+          "preferences"
+        ]
+      }
+    },
     "/api/media/{media_id}": {
       "get": {
-        "description": "Titles, genres, images, external ids, units and relations of one media item.",
+        "description": "Titles, genres, images, external ids, units and relations of one media item.\n\n``title`` follows the caller's title language; ``titles`` lists every stored title with its\nkind so the UI can show the alternates.",
         "operationId": "get_media_api_media__media_id__get",
         "parameters": [
           {

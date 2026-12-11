@@ -121,6 +121,7 @@ cover, so they have no year or format.
 | studios / producers | credits `studio` / `producer` |
 | manga authors / serializations | credits `author` (name flipped "Last, First" to "First Last") / `publisher` |
 | title types Default / English / Japanese / Synonym | romaji / english / native / synonym |
+| search hit `titles[]` (else `title`, `title_english`, `title_japanese`) | `SearchResult.titles` (romaji / english / native), see [titles.md](../titles.md) |
 
 Relations: Sequel, Prequel, Side Story, Parent Story, Summary, Spin-Off, Character map to the
 matching type; Alternative Version/Setting is `alternative`; anything else is `other`.

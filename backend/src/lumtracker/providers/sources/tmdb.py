@@ -49,6 +49,7 @@ from lumtracker.providers.dto import (
     SearchResult,
     TitleDTO,
     UnitInfo,
+    alternate_titles,
 )
 from lumtracker.providers.errors import (
     NotFound,
@@ -301,11 +302,25 @@ class TMDBProvider(MetadataProvider):
             external_id=str(raw_id),
             media_type=media_type,
             title=title,
+            titles=self._alternate_titles(item, is_movie),
             format=MediaFormat.MOVIE if is_movie else MediaFormat.TV,
             year=released.year if released else None,
             cover_url=f"{base}{poster}{cover}" if cover else None,
             description=_text(item.get("overview")),
             url=f"{WEB_URL}/{_slug(media_type)}/{raw_id}",
+        )
+
+    @staticmethod
+    def _alternate_titles(item: Mapping[str, Any], is_movie: bool) -> tuple[TitleDTO, ...]:
+        """The translated title (in the configured ``language``) and the original one.
+
+        Like the details mapping: the translated ``title``/``name`` is the english title and a
+        differing ``original_title``/``original_name`` is the native one.
+        """
+        translated = _text(item.get("title" if is_movie else "name"))
+        original = _text(item.get("original_title" if is_movie else "original_name"))
+        return alternate_titles(
+            english=translated, native=original if original != translated else None
         )
 
     # -- discovery -------------------------------------------------------------------

@@ -68,6 +68,13 @@ Units from every provider with `has_units` are merged per `(kind, season, number
 field: AniList's airing dates and Jikan's episode titles end up on the same row. Units are
 **never deleted** when a provider drops them, so user progress cannot vanish.
 
+## Titles
+
+Every title the providers return is stored as a `MediaTitle` (romaji, english, native, synonym);
+`Media.title` is the main title picked by field priority. Which one a *user* sees is decided at
+read time, not here: see [titles.md](titles.md). Aggregation therefore keeps all alternates
+(including English ones) even when another title is the main one.
+
 ## Staleness
 
 | Release status | Metadata TTL | Units TTL |

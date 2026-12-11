@@ -10,6 +10,7 @@ function result(over: Partial<SearchResult> = {}): SearchResult {
   return {
     media_type: "anime",
     title: "Demon Slayer",
+    original_title: "Demon Slayer",
     format: "tv",
     year: 2019,
     cover_url: null,

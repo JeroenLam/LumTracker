@@ -168,6 +168,11 @@ No migration is needed. Anything that *does* change columns follows the migratio
 
 Every route requires authentication unless marked `@public`; see [auth.md](auth.md).
 
+## Title language
+
+Each user chooses which title of a work is shown (default English); the server applies it in
+every response that shows a title through one helper, see [titles.md](titles.md).
+
 ## Search and media detail
 
 `GET /api/search`, `GET /api/media/{id}` and adding to the library by provider reference are

@@ -66,6 +66,7 @@ from lumtracker.portability.schemas import (
     UnitMark,
     UnmatchedOut,
 )
+from lumtracker.preferences.service import get_title_language, localized_titles
 from lumtracker.providers import (
     NotFound,
     ProviderConfigError,
@@ -251,6 +252,9 @@ class PortabilityService:
         media_ids = {r.media_id for r in resolutions if r.media_id is not None}
         facts = await load_media_facts(session, media_ids)
         entries = await load_entries(session, user_id, media_ids)
+        shown = await localized_titles(
+            session, media_ids, await get_title_language(session, user_id)
+        )
 
         matched: list[MatchedOut] = []
         to_fetch: list[ToFetchOut] = []
@@ -278,7 +282,7 @@ class PortabilityService:
                 MatchedOut(
                     **_item_out(item),
                     media_id=fact.id,
-                    media_title=fact.title,
+                    media_title=shown.get(fact.id, fact.title),
                     library_entry_id=entry.id if entry else None,
                 )
             )
@@ -292,7 +296,7 @@ class PortabilityService:
                     ConflictOut(
                         **_item_out(item),
                         media_id=fact.id,
-                        media_title=fact.title,
+                        media_title=shown.get(fact.id, fact.title),
                         library_entry_id=entry.id,
                         changes=changes,
                     )

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.models import User
+from lumtracker.preferences.deps import TitlePreference
 from lumtracker.stats import service
 
 router = APIRouter(prefix="/api", tags=["stats"])
@@ -81,12 +82,13 @@ def _counts(items: list[service.Count]) -> list[StatCountOut]:
 async def get_stats(
     session: DbSession,
     user: CurrentUser,
+    language: TitlePreference,
     year: Annotated[
         int | None, Query(ge=1900, le=2200, description="Limit to this calendar year (UTC)")
     ] = None,
 ) -> UserStatsOut:
     """Statistics of the signed-in user's library, all time or for one ``year`` (with a recap)."""
-    s = await service.compute(session, user.id, year)
+    s = await service.compute(session, user.id, year, language)
     return UserStatsOut(
         year=s.year,
         available_years=s.available_years,

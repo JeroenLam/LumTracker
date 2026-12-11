@@ -72,3 +72,10 @@ response shapes, not recordings. Re-record them when you have network access. Th
 contract runs against them, plus pagination, missing fields, 401, 429 and secrecy tests. The
 discovery fixtures (`trending_movie.json`, `popular_tv.json`, `recommendations_*.json`) are
 hand-written from the documented shapes too.
+
+## Alternate titles on search hits
+
+Movies and series are returned in the configured `language`, so the translated `title` / `name` is
+reported as the English title and a differing `original_title` / `original_name` as the native one
+(the same rule the details mapping uses). A hit without a translated title only carries the
+native one. See [titles.md](../titles.md).

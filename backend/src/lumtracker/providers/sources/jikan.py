@@ -38,6 +38,7 @@ from lumtracker.providers.dto import (
     TagDTO,
     TitleDTO,
     UnitInfo,
+    alternate_titles,
 )
 from lumtracker.providers.errors import NotFound, ProviderError, UnsupportedOperation
 from lumtracker.providers.registry import register_provider
@@ -108,6 +109,23 @@ _TITLE_KIND: dict[str, TitleKind] = {
     "japanese": TitleKind.NATIVE,
     "synonym": TitleKind.SYNONYM,
 }
+
+
+def _alternate_titles(item: Mapping[str, Any]) -> tuple[TitleDTO, ...]:
+    """english / romaji / native titles of a hit: ``titles[]`` first, the flat fields as backup."""
+    found: dict[TitleKind, str] = {}
+    for entry in item.get("titles") or []:
+        mapping = _as_mapping(entry)
+        kind = _TITLE_KIND.get(str(mapping.get("type") or "").lower())
+        text = str(mapping.get("title") or "").strip()
+        if kind in (TitleKind.ENGLISH, TitleKind.ROMAJI, TitleKind.NATIVE) and text:
+            found.setdefault(kind, text)
+    return alternate_titles(
+        romaji=found.get(TitleKind.ROMAJI) or item.get("title"),
+        english=found.get(TitleKind.ENGLISH) or item.get("title_english"),
+        native=found.get(TitleKind.NATIVE) or item.get("title_japanese"),
+    )
+
 
 _DURATION = re.compile(r"(?:(\d+)\s*hr)?\s*(?:(\d+)\s*min)?", re.IGNORECASE)
 _MAL_REWRITE = re.compile(r"\s*\[Written by MAL Rewrite\]\s*$", re.IGNORECASE)
@@ -309,6 +327,7 @@ class JikanProvider(MetadataProvider):
             external_id=str(item["mal_id"]),
             media_type=media_type,
             title=item.get("title") or item["title_english"],
+            titles=_alternate_titles(item),
             format=_map_format(media_type, item.get("type")),
             year=_start_year(item, media_type),
             cover_url=_cover(item),

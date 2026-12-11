@@ -83,6 +83,7 @@ numbers are added without a date. Manga returns `[]`.
 * The airing schedule only exists for releasing/upcoming shows; finished shows usually return
   few or no dated episodes, only undated fillers up to `episodes`.
 * Episode titles are not available.
+* Search hits carry all three titles (`SearchResult.titles`: romaji, english, native) so the user's [title language](../titles.md) applies before a work is added.
 * Titles are not language-tagged beyond the fixed romaji/english/native scheme.
 * The discovery fixtures (`discover_*.json`, `recommendations_*.json`) are hand-written from the
   documented GraphQL schema, not recorded: the development sandbox has no network access.

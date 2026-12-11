@@ -25,7 +25,9 @@ from lumtracker.models import (
     UnitKind,
     User,
 )
+from lumtracker.preferences.deps import TitlePreference
 from lumtracker.providers import NotFound, ProviderConfigError, ProviderError, UnsupportedMediaType
+from lumtracker.titles import TitleLanguage, display_title
 
 router = APIRouter(prefix="/api/library", tags=["library"])
 
@@ -53,7 +55,10 @@ class MediaSummary(BaseModel):
     id: int
     media_type: MediaType
     format: MediaFormat | None
+    #: The title to show: the caller's ``title_language`` applied (see ``docs/titles.md``).
     title: str
+    #: The title as stored (the provider's main title), whatever the preference.
+    original_title: str
     release_status: ReleaseStatus
     unit_count: int | None
     volume_count: int | None
@@ -61,14 +66,15 @@ class MediaSummary(BaseModel):
     genres: list[str]
 
     @classmethod
-    def of(cls, media: Media) -> Self:
+    def of(cls, media: Media, language: TitleLanguage) -> Self:
         covers = {i.kind: i for i in media.images}
         cover = covers.get(ImageKind.COVER) or covers.get(ImageKind.POSTER)
         return cls(
             id=media.id,
             media_type=media.media_type,
             format=media.format,
-            title=media.title,
+            title=display_title(media.titles, media.title, language),
+            original_title=media.title,
             release_status=media.release_status,
             unit_count=media.unit_count,
             volume_count=media.volume_count,
@@ -94,10 +100,10 @@ class EntryOut(BaseModel):
     updated_at: datetime
 
     @classmethod
-    def of(cls, entry: LibraryEntry) -> Self:
+    def of(cls, entry: LibraryEntry, language: TitleLanguage) -> Self:
         return cls(
             id=entry.id,
-            media=MediaSummary.of(entry.media),
+            media=MediaSummary.of(entry.media, language),
             status=entry.status,
             score=entry.score,
             progress=entry.progress,
@@ -264,9 +270,11 @@ class StatsOut(BaseModel):
 # --- endpoints ---------------------------------------------------------------------------
 
 
-async def _detail(session: AsyncSession, entry: LibraryEntry) -> EntryDetail:
+async def _detail(
+    session: AsyncSession, entry: LibraryEntry, language: TitleLanguage
+) -> EntryDetail:
     ids = await service.unit_progress_ids(session, entry)
-    return EntryDetail(**EntryOut.of(entry).model_dump(), completed_unit_ids=ids)
+    return EntryDetail(**EntryOut.of(entry, language).model_dump(), completed_unit_ids=ids)
 
 
 async def _owned(session: AsyncSession, user: User, entry_id: int) -> LibraryEntry:
@@ -280,6 +288,7 @@ async def _owned(session: AsyncSession, user: User, entry_id: int) -> LibraryEnt
 async def list_library(
     session: DbSession,
     user: CurrentUser,
+    language: TitlePreference,
     media_type: MediaType | None = None,
     status: LibraryStatus | None = None,
     genre: Annotated[str | None, Query(max_length=64)] = None,
@@ -289,15 +298,20 @@ async def list_library(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> Page:
-    """List the library with filtering, title search, sorting and pagination."""
+    """List the library with filtering, title search, sorting and pagination.
+
+    Titles are shown in the caller's ``title_language``; ``sort=title`` orders by that title.
+    """
     # Titles read naturally ascending; dates, scores and progress newest/highest first.
     desc = descending if descending is not None else sort != SortKey.TITLE
     entries, total = await service.list_entries(
         session,
         user.id,
-        LibraryFilter(media_type, status, genre, q, sort, desc, limit, offset),
+        LibraryFilter(media_type, status, genre, q, sort, desc, limit, offset, language),
     )
-    return Page(items=[EntryOut.of(e) for e in entries], total=total, limit=limit, offset=offset)
+    return Page(
+        items=[EntryOut.of(e, language) for e in entries], total=total, limit=limit, offset=offset
+    )
 
 
 @router.get("/stats", response_model=StatsOut)
@@ -357,7 +371,11 @@ async def _materialize(request: Request, session: AsyncSession, body: AddEntry) 
 
 @router.post("", response_model=EntryDetail, status_code=201)
 async def add_to_library(
-    body: AddEntry, request: Request, session: DbSession, user: CurrentUser
+    body: AddEntry,
+    request: Request,
+    session: DbSession,
+    user: CurrentUser,
+    language: TitlePreference,
 ) -> EntryDetail:
     """Add a media item to the library, by local id or by provider reference."""
     media_id = body.media_id
@@ -370,18 +388,24 @@ async def add_to_library(
         await session.rollback()
         raise _http(exc) from exc
     await session.commit()
-    return await _detail(session, entry)
+    return await _detail(session, entry, language)
 
 
 @router.get("/{entry_id}", response_model=EntryDetail)
-async def get_entry(entry_id: int, session: DbSession, user: CurrentUser) -> EntryDetail:
+async def get_entry(
+    entry_id: int, session: DbSession, user: CurrentUser, language: TitlePreference
+) -> EntryDetail:
     """One entry, including which units are marked consumed."""
-    return await _detail(session, await _owned(session, user, entry_id))
+    return await _detail(session, await _owned(session, user, entry_id), language)
 
 
 @router.patch("/{entry_id}", response_model=EntryDetail)
 async def update_entry(
-    entry_id: int, body: EntryFields, session: DbSession, user: CurrentUser
+    entry_id: int,
+    body: EntryFields,
+    session: DbSession,
+    user: CurrentUser,
+    language: TitlePreference,
 ) -> EntryDetail:
     """Edit status, score, progress, dates or notes."""
     entry = await _owned(session, user, entry_id)
@@ -392,7 +416,7 @@ async def update_entry(
         await session.rollback()
         raise _http(exc) from exc
     await session.commit()
-    return await _detail(session, entry)
+    return await _detail(session, entry, language)
 
 
 @router.delete("/{entry_id}", status_code=204)
@@ -405,7 +429,7 @@ async def remove_entry(entry_id: int, session: DbSession, user: CurrentUser) -> 
 
 @router.post("/{entry_id}/units", response_model=MarkResult)
 async def mark_units(
-    entry_id: int, body: MarkUnits, session: DbSession, user: CurrentUser
+    entry_id: int, body: MarkUnits, session: DbSession, user: CurrentUser, language: TitlePreference
 ) -> MarkResult:
     """Bulk mark episodes/chapters/volumes as consumed (or un-consume them)."""
     entry = await _owned(session, user, entry_id)
@@ -422,12 +446,17 @@ async def mark_units(
         await session.rollback()
         raise _http(exc) from exc
     await session.commit()
-    return MarkResult(changed=changed, entry=await _detail(session, entry))
+    return MarkResult(changed=changed, entry=await _detail(session, entry, language))
 
 
 @router.post("/{entry_id}/relink", response_model=RelinkOut)
 async def relink_entry(
-    entry_id: int, body: RelinkRequest, request: Request, session: DbSession, user: CurrentUser
+    entry_id: int,
+    body: RelinkRequest,
+    request: Request,
+    session: DbSession,
+    user: CurrentUser,
+    language: TitlePreference,
 ) -> RelinkOut:
     """Fix a wrong match: point the entry at a different work, keeping the user's data.
 
@@ -458,8 +487,8 @@ async def relink_entry(
     except LibraryError as exc:
         await session.rollback()
         raise _http(exc) from exc
-    summary = MediaSummary.of(target)
-    detail = None if body.dry_run else await _detail(session, report.entry)
+    summary = MediaSummary.of(target, language)
+    detail = None if body.dry_run else await _detail(session, report.entry, language)
     out = RelinkOut(
         dry_run=body.dry_run,
         requires_merge=requires_merge,

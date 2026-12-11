@@ -5,6 +5,16 @@ the home for per-user settings. The administrator-only [Integrations](ui-integra
 stays at `/settings/integrations` (the nav entry is matched exactly, so *Settings* is not
 highlighted there). Backend: [sources.md](sources.md).
 
+## Display
+
+*Display* (`src/features/preferences/`) has one control, **Title language**: English (default),
+Romaji, Native or Provider default, with a one-line explanation of the fallback (English falls
+back to romaji, then to the source's title). The choice is saved the moment it changes
+(`PATCH /api/me/preferences`), the select updates optimistically and is restored with an error
+message if saving fails. A successful save invalidates every cached query, so the library,
+search, calendar and the rest refetch in the new language. The media page lists the other titles
+under *Also known as*. Backend: [titles.md](titles.md).
+
 ## Sources
 
 One row per provider (`src/features/sources/`): name, media types (plus "discovery"), a status

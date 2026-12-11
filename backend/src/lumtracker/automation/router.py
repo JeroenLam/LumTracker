@@ -12,7 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
-from lumtracker.models import AutomationRule, AutomationRun, LibraryEntry, Media, User
+from lumtracker.models import AutomationRule, AutomationRun, LibraryEntry, User
+from lumtracker.preferences.service import get_title_language, localized_titles
+from lumtracker.titles import display_title
 
 router = APIRouter(prefix="/api/automation", tags=["automation"])
 
@@ -58,7 +60,12 @@ class RuleOut(BaseModel):
 
 
 async def _out(session: AsyncSession, rule: AutomationRule) -> RuleOut:
-    title = await session.scalar(select(Media.title).where(Media.id == rule.media_id))
+    language = await get_title_language(session, rule.user_id)
+    title = (
+        (await localized_titles(session, [rule.media_id], language)).get(rule.media_id)
+        if rule.media_id is not None
+        else None
+    )
     rows = await session.execute(
         select(AutomationRun.status, func.count())
         .where(AutomationRun.rule_id == rule.id)
@@ -121,7 +128,8 @@ async def create_rule(body: RuleCreate, session: DbSession, user: CurrentUser) -
         )
         if entry is None:
             raise HTTPException(404, "That item is not in your library")
-        name = name or f"{entry.media.title}"
+        language = await get_title_language(session, user.id)
+        name = name or display_title(entry.media.titles, entry.media.title, language)
     rule = AutomationRule(
         user_id=user.id,
         media_id=body.media_id,

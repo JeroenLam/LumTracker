@@ -20,9 +20,12 @@ from lumtracker.discovery.service import (
     SourceNotFound,
 )
 from lumtracker.models import MediaType, User
+from lumtracker.preferences.deps import TitlePreference
+from lumtracker.preferences.service import localized_titles
 from lumtracker.providers import DiscoveryKind, Season, season_of
-from lumtracker.search.router import ProviderOut, ResultOut
+from lumtracker.search.router import ProviderOut, ResultOut, results_out
 from lumtracker.sources.service import disabled_providers
+from lumtracker.titles import TitleLanguage
 
 router = APIRouter(prefix="/api/discover", tags=["discover"])
 
@@ -40,12 +43,15 @@ class BecauseOut(BaseModel):
     """The work recommendations were computed from."""
 
     media_id: int
+    #: In the caller's ``title_language``.
     title: str
     media_type: MediaType
 
     @classmethod
-    def of(cls, source: BecauseSource) -> Self:
-        return cls(media_id=source.media_id, title=source.title, media_type=source.media_type)
+    def of(cls, source: BecauseSource, title: str | None = None) -> Self:
+        return cls(
+            media_id=source.media_id, title=title or source.title, media_type=source.media_type
+        )
 
 
 class DiscoverOut(BaseModel):
@@ -62,15 +68,25 @@ class DiscoverOut(BaseModel):
     message: str | None = None
 
     @classmethod
-    def of(
-        cls, kind: DiscoverKind, report: DiscoverReport, season: Season | None, year: int | None
+    async def build(
+        cls,
+        session: AsyncSession,
+        language: TitleLanguage,
+        kind: DiscoverKind,
+        report: DiscoverReport,
+        season: Season | None,
+        year: int | None,
     ) -> Self:
+        because = None
+        if report.because:
+            shown = await localized_titles(session, [report.because.media_id], language)
+            because = BecauseOut.of(report.because, shown.get(report.because.media_id))
         return cls(
             kind=kind,
             season=season,
             year=year,
-            because=BecauseOut.of(report.because) if report.because else None,
-            results=[ResultOut.of(i) for i in report.items],
+            because=because,
+            results=await results_out(session, report.items, language),
             providers=[ProviderOut.of(p) for p in report.providers],
             message=report.message,
         )
@@ -81,6 +97,7 @@ async def discover(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(current_user)],
+    language: TitlePreference,
     kind: Annotated[DiscoverKind, Query(description="Which list to build")],
     type: Annotated[MediaType | None, Query(description="Restrict to one media type")] = None,  # noqa: A002
     season: Annotated[Season | None, Query(description="Seasonal only; default: current")] = None,
@@ -110,7 +127,7 @@ async def discover(
             )
         except SourceNotFound:
             raise HTTPException(404, "No such library entry or media") from None
-        return DiscoverOut.of(kind, report, None, None)
+        return await DiscoverOut.build(session, language, kind, report, None, None)
 
     if entry_id is not None or media_id is not None:
         raise HTTPException(422, "entry_id and media_id are only used with kind=because")
@@ -124,4 +141,4 @@ async def discover(
     report = await service.discover(
         session, user.id, list_kind, type, season=season, year=year, limit=limit, disabled=off
     )
-    return DiscoverOut.of(kind, report, season, year)
+    return await DiscoverOut.build(session, language, kind, report, season, year)
