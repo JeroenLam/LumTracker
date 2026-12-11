@@ -185,6 +185,11 @@ Channels subscribe to the event bus; see [notifications.md](notifications.md).
 
 See [calendar.md](calendar.md).
 
+## Import / export
+
+MAL XML, AniList and native JSON backups with a dry-run preview and background import
+jobs; see [import-export.md](import-export.md).
+
 ## Frontend
 
 A single-page React app served by the backend; see [frontend.md](frontend.md).

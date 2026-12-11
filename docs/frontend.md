@@ -77,6 +77,10 @@ See [ui-search](ui-search.md).
 
 See [ui-media](ui-media.md).
 
+## Import / export
+
+See [ui-import-export](ui-import-export.md).
+
 ## Theme
 
 Light/dark follows the OS until the user toggles, then the choice is remembered. A small
