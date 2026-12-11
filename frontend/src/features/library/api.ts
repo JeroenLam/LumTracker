@@ -1,5 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schema } from "@/api/client";
+import { AUTH_KEY, type AuthStatus } from "@/auth/useAuth";
+import { enqueue } from "@/pwa/offlineQueue";
+import { setUnreachable } from "@/pwa/useOnline";
 import { PAGE_SIZE, type LibraryParams } from "./params";
 
 export type Entry = Schema["EntryOut"];
@@ -63,13 +66,27 @@ export function useLibraryStats() {
 export function useUpdateEntry() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, patch }: { id: number; patch: EntryPatch }) =>
-      unwrap(
-        await api.PATCH("/api/library/{entry_id}", {
-          params: { path: { entry_id: id } },
-          body: patch,
-        }),
-      ),
+    // Run even while offline: a quick +1 is queued instead of waiting for the network.
+    networkMode: "always",
+    mutationFn: async ({ id, patch }: { id: number; patch: EntryPatch }): Promise<Entry | null> => {
+      const quickIncrement = Object.keys(definedOnly(patch)).join() === "progress";
+      const queue = () => {
+        const userId = qc.getQueryData<AuthStatus>(AUTH_KEY)?.user?.id;
+        const title = findEntry(qc, id)?.media.title ?? "entry";
+        setUnreachable(true);
+        if (userId !== undefined) enqueue({ userId, entryId: id, title, to: patch.progress as number });
+        return null; // queued: replayed when the connection is back
+      };
+      if (quickIncrement && !navigator.onLine) return queue();
+      try {
+        return unwrap(
+          await api.PATCH("/api/library/{entry_id}", { params: { path: { entry_id: id } }, body: patch }),
+        );
+      } catch (err) {
+        if (quickIncrement && err instanceof TypeError) return queue(); // network failure
+        throw err;
+      }
+    },
     onMutate: async ({ id, patch }) => {
       await qc.cancelQueries({ queryKey: [...KEY, "list"] });
       const snapshot = qc.getQueriesData<Page>({ queryKey: [...KEY, "list"] });
@@ -88,8 +105,17 @@ export function useUpdateEntry() {
     onError: (_err, _vars, ctx) => {
       ctx?.snapshot.forEach(([key, data]) => qc.setQueryData(key, data));
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
+    // A queued change is refreshed by the sync after reconnect, not now (it would revert the value).
+    onSettled: (data) => (data === null ? undefined : qc.invalidateQueries({ queryKey: KEY })),
   });
+}
+
+function findEntry(qc: ReturnType<typeof useQueryClient>, id: number): Entry | undefined {
+  for (const [, page] of qc.getQueriesData<Page>({ queryKey: [...KEY, "list"] })) {
+    const hit = page?.items.find((e) => e.id === id);
+    if (hit) return hit;
+  }
+  return undefined;
 }
 
 function definedOnly(patch: EntryPatch): Partial<Entry> {

@@ -94,3 +94,8 @@ See [ui-integrations](ui-integrations.md).
 
 Light/dark follows the OS until the user toggles, then the choice is remembered. A small
 inline script in `index.html` applies it before first paint to avoid a flash.
+
+## Progressive web app
+
+Installable, with an offline shell, a read-only offline library and a queued quick +1. See
+[pwa](pwa.md).

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
 import type { Schema } from "@/api/client";
+import { clearQueue } from "@/pwa/offlineQueue";
+import { clearPersistedCache } from "@/pwa/persist";
 
 export type AuthStatus = Schema["StatusOut"];
 export type UserOut = Schema["UserOut"];
@@ -40,6 +42,9 @@ export function useLogout() {
   return useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/auth/logout")),
     onSettled: () => {
+      // Nothing of this user may outlive the session: persisted library cache, queued changes.
+      clearPersistedCache();
+      clearQueue();
       // Drop every cached per-user result (keep the auth query so it refetches in place).
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== AUTH_KEY[0] });
       return qc.invalidateQueries({ queryKey: AUTH_KEY });

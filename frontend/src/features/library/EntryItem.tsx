@@ -50,9 +50,11 @@ interface Props {
   entry: Entry;
   view: ViewMode;
   onUpdate: (id: number, patch: EntryPatch) => void;
+  /** Offline: only the quick +1 (which is queued) stays enabled. */
+  readOnly?: boolean;
 }
 
-export function EntryItem({ entry, view, onUpdate }: Props) {
+export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
   const title = entry.media.title;
   const type = mediaType(entry.media.media_type);
   const max = atMax(entry);
@@ -73,6 +75,8 @@ export function EntryItem({ entry, view, onUpdate }: Props) {
         aria-label={`Score for ${title}`}
         value={stars ?? ""}
         onChange={(e) => onUpdate(entry.id, { score: e.target.value === "" ? null : starsToScore(Number(e.target.value)) })}
+        disabled={readOnly}
+        title={readOnly ? "Unavailable offline" : undefined}
         className={control}
       >
         <option value="">No score</option>
@@ -86,6 +90,8 @@ export function EntryItem({ entry, view, onUpdate }: Props) {
         aria-label={`Status for ${title}`}
         value={entry.status}
         onChange={(e) => onUpdate(entry.id, { status: e.target.value as LibraryStatus })}
+        disabled={readOnly}
+        title={readOnly ? "Unavailable offline" : undefined}
         className={control}
       >
         {STATUSES.map((s) => (
