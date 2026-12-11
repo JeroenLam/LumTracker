@@ -215,3 +215,21 @@ def test_migrate_cli_no_changes_creates_empty_revision(
         assert path.is_file()
     finally:
         path.unlink()
+
+
+def test_external_id_migration_backfills_media_type(tmp_path: Path) -> None:
+    """Upgrading a database that already has external ids must not fail and must backfill."""
+    url = f"sqlite+aiosqlite:///{tmp_path / 'old.db'}"
+    run_migrations_sync(url, "0003")
+    with closing(sqlite3.connect(tmp_path / "old.db")) as conn:
+        conn.execute(
+            "INSERT INTO media (id, media_type, release_status, title, is_adult, created_at,"
+            " updated_at) VALUES (1, 'manga', 'finished', 'M', 0, '2026-01-01', '2026-01-01')"
+        )
+        conn.execute(
+            "INSERT INTO external_id (media_id, provider, external_id) VALUES (1, 'mal', '5')"
+        )
+        conn.commit()
+    run_migrations_sync(url)
+    with closing(sqlite3.connect(tmp_path / "old.db")) as conn:
+        assert conn.execute("SELECT media_type FROM external_id").fetchall() == [("manga",)]
