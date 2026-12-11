@@ -4,6 +4,16 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { vi } from "vitest";
 import { routes } from "@/routes";
 
+/** JSON bodies are decoded; anything else (e.g. multipart uploads) is kept as raw text. */
+function parseBody(text: string): unknown {
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
 export interface Mocked {
   status: number;
   body?: unknown;
@@ -20,7 +30,7 @@ export function mockApi(table: Record<string, Mocked | ((req: Request) => Mocked
     const path = new URL(req.url).pathname;
     const key = `${req.method} ${path}`;
     const text = await req.clone().text();
-    calls.push({ key, body: text ? JSON.parse(text) : undefined });
+    calls.push({ key, body: parseBody(text) });
     const entry = table[key];
     if (!entry) throw new Error(`Unmocked request: ${key}`);
     const { status, body } = typeof entry === "function" ? entry(req) : entry;

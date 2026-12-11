@@ -188,6 +188,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Library
+         * @description Download the whole library as a versioned JSON backup.
+         */
+        get: operations["export_library_api_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feed/new": {
         parameters: {
             query?: never;
@@ -222,6 +242,86 @@ export interface paths {
         get: operations["health_api_health_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/import/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Backup
+         * @description Restore an uploaded backup right away (no preview, no background job).
+         */
+        post: operations["restore_backup_api_import_backup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/import/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commit Import
+         * @description Start importing in the background; poll ``/api/import/jobs/{id}`` for progress.
+         */
+        post: operations["commit_import_api_import_commit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/import/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Import Job
+         * @description Progress and, once finished, the report of an import job.
+         */
+        get: operations["get_import_job_api_import_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Import
+         * @description Dry run: parse and match an import without writing anything.
+         */
+        post: operations["preview_import_api_import_preview_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -624,6 +724,102 @@ export interface components {
             prefix: string;
         };
         /**
+         * BackupDocument
+         * @description The native, versioned backup document.
+         */
+        BackupDocument: {
+            /** Entries */
+            entries: components["schemas"]["BackupEntry"][];
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            /**
+             * Format
+             * @default lumtracker-backup
+             * @constant
+             */
+            format: "lumtracker-backup";
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+        };
+        /**
+         * BackupEntry
+         * @description One library entry.
+         */
+        BackupEntry: {
+            /** Completed On */
+            completed_on?: string | null;
+            /** Completed Units */
+            completed_units?: components["schemas"]["BackupUnit"][];
+            media: components["schemas"]["BackupMedia"];
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Progress
+             * @default 0
+             */
+            progress: number;
+            /** Progress Volumes */
+            progress_volumes?: number | null;
+            /**
+             * Repeat Count
+             * @default 0
+             */
+            repeat_count: number;
+            /** Score */
+            score?: number | null;
+            /** Started On */
+            started_on?: string | null;
+            status: components["schemas"]["LibraryStatus"];
+        };
+        /**
+         * BackupExternalId
+         * @description An external id of the media (``provider`` is the id namespace).
+         */
+        BackupExternalId: {
+            /** External Id */
+            external_id: string;
+            media_type: components["schemas"]["MediaType"];
+            /** Provider */
+            provider: string;
+        };
+        /**
+         * BackupMedia
+         * @description Enough of the media to find (or re-fetch) it on another installation.
+         */
+        BackupMedia: {
+            /** External Ids */
+            external_ids?: components["schemas"]["BackupExternalId"][];
+            /** Format */
+            format?: string | null;
+            media_type: components["schemas"]["MediaType"];
+            /** Title */
+            title: string;
+        };
+        /**
+         * BackupUnit
+         * @description A consumed unit, by natural key.
+         */
+        BackupUnit: {
+            /** Completed At */
+            completed_at?: string | null;
+            kind: components["schemas"]["UnitKind"];
+            /** Number */
+            number: number;
+            /**
+             * Season Number
+             * @default 0
+             */
+            season_number: number;
+            /** @default manual */
+            source: components["schemas"]["ProgressSource"];
+        };
+        /**
          * CalendarItem
          * @description One unit releasing in the requested range.
          */
@@ -692,6 +888,86 @@ export interface components {
             title_template: string;
             /** Type */
             type: string;
+        };
+        /**
+         * CommitReport
+         * @description The final result of a commit.
+         */
+        CommitReport: {
+            /** Created */
+            created: number;
+            /** Failed */
+            failed: number;
+            /** Problems */
+            problems: components["schemas"]["ProblemOut"][];
+            /** Skipped */
+            skipped: number;
+            source: components["schemas"]["ImportSource"];
+            /** Total */
+            total: number;
+            /** Unmatched */
+            unmatched: number;
+            /** Updated */
+            updated: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * ConflictOut
+         * @description Already in the library with different values.
+         */
+        ConflictOut: {
+            /** Changes */
+            changes: components["schemas"]["FieldChange"][];
+            /** Index */
+            index: number;
+            /** Library Entry Id */
+            library_entry_id: number;
+            /** Media Id */
+            media_id: number;
+            /** Media Title */
+            media_title: string;
+            media_type: components["schemas"]["MediaType"] | null;
+            /** Refs */
+            refs: components["schemas"]["RefOut"][];
+            /** Title */
+            title: string;
+        };
+        /**
+         * Counters
+         * @description Live progress counters of an import.
+         */
+        Counters: {
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Imported
+             * @default 0
+             */
+            imported: number;
+            /**
+             * Processed
+             * @default 0
+             */
+            processed: number;
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped: number;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Unmatched
+             * @default 0
+             */
+            unmatched: number;
         };
         /**
          * CreatorKind
@@ -855,6 +1131,18 @@ export interface components {
             /** Total Units */
             total_units: number;
         };
+        /**
+         * FieldChange
+         * @description One field that differs between the library entry and the incoming data.
+         */
+        FieldChange: {
+            /** Current */
+            current: string | number | null;
+            /** Field */
+            field: string;
+            /** Incoming */
+            incoming: string | number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -876,6 +1164,55 @@ export interface components {
             /** Width */
             width: number | null;
         };
+        /**
+         * ImportJobOut
+         * @description An import job's state.
+         */
+        ImportJobOut: {
+            counters: components["schemas"]["Counters"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: string;
+            report: components["schemas"]["CommitReport"] | null;
+            /** Started At */
+            started_at: string | null;
+            state: components["schemas"]["JobState"];
+        };
+        /**
+         * ImportReport
+         * @description What an import would do (the dry run).
+         */
+        ImportReport: {
+            /** Conflicts */
+            conflicts: components["schemas"]["ConflictOut"][];
+            /** Matched */
+            matched: components["schemas"]["MatchedOut"][];
+            source: components["schemas"]["ImportSource"];
+            /** To Fetch */
+            to_fetch: components["schemas"]["ToFetchOut"][];
+            /** Total */
+            total: number;
+            /** Unchanged */
+            unchanged: number;
+            /** Unmatched */
+            unmatched: components["schemas"]["UnmatchedOut"][];
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * ImportSource
+         * @description Where an import comes from.
+         * @enum {string}
+         */
+        ImportSource: "mal" | "anilist" | "backup";
         /**
          * JobOut
          * @description A job and its last-run information.
@@ -909,6 +1246,12 @@ export interface components {
             success_count: number;
         };
         /**
+         * JobState
+         * @description Lifecycle of an import job.
+         * @enum {string}
+         */
+        JobState: "pending" | "running" | "done" | "failed";
+        /**
          * LibraryStatus
          * @description A user's status for an item in their library.
          * @enum {string}
@@ -938,6 +1281,25 @@ export interface components {
             through_number?: number | null;
             /** Unit Ids */
             unit_ids?: number[] | null;
+        };
+        /**
+         * MatchedOut
+         * @description Found in the local database.
+         */
+        MatchedOut: {
+            /** Index */
+            index: number;
+            /** Library Entry Id */
+            library_entry_id: number | null;
+            /** Media Id */
+            media_id: number;
+            /** Media Title */
+            media_title: string;
+            media_type: components["schemas"]["MediaType"] | null;
+            /** Refs */
+            refs: components["schemas"]["RefOut"][];
+            /** Title */
+            title: string;
         };
         /**
          * MediaDetailOut
@@ -1054,6 +1416,32 @@ export interface components {
             new_password: string;
         };
         /**
+         * ProblemOut
+         * @description An entry that was not imported, and why.
+         */
+        ProblemOut: {
+            /** Index */
+            index: number;
+            media_type: components["schemas"]["MediaType"] | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "created" | "updated" | "skipped" | "unmatched" | "failed";
+            /** Reason */
+            reason: string;
+            /** Refs */
+            refs: components["schemas"]["RefOut"][];
+            /** Title */
+            title: string;
+        };
+        /**
+         * ProgressSource
+         * @description Where a unit-progress record came from.
+         * @enum {string}
+         */
+        ProgressSource: "manual" | "import" | "jellyfin" | "plex";
+        /**
          * ProviderOut
          * @description How one provider fared.
          */
@@ -1074,6 +1462,16 @@ export interface components {
          * @enum {string}
          */
         ProviderStatus: "ok" | "failed" | "timed_out";
+        /**
+         * RefOut
+         * @description An external id.
+         */
+        RefOut: {
+            /** External Id */
+            external_id: string;
+            /** Provider */
+            provider: string;
+        };
         /** RelationOut */
         RelationOut: {
             media: components["schemas"]["MediaSummary"];
@@ -1230,6 +1628,23 @@ export interface components {
             title: string;
         };
         /**
+         * ToFetchOut
+         * @description Not known locally; will be fetched from a provider on commit.
+         */
+        ToFetchOut: {
+            /** External Id */
+            external_id: string;
+            /** Index */
+            index: number;
+            media_type: components["schemas"]["MediaType"] | null;
+            /** Provider */
+            provider: string;
+            /** Refs */
+            refs: components["schemas"]["RefOut"][];
+            /** Title */
+            title: string;
+        };
+        /**
          * UnitKind
          * @description What a ``MediaUnit`` is: the thing a user consumes and progresses through.
          * @enum {string}
@@ -1250,6 +1665,21 @@ export interface components {
             season_number: number;
             /** Title */
             title: string | null;
+        };
+        /**
+         * UnmatchedOut
+         * @description Cannot be imported, with the reason.
+         */
+        UnmatchedOut: {
+            /** Index */
+            index: number;
+            media_type: components["schemas"]["MediaType"] | null;
+            /** Reason */
+            reason: string;
+            /** Refs */
+            refs: components["schemas"]["RefOut"][];
+            /** Title */
+            title: string;
         };
         /**
          * UserCreateIn
@@ -1594,6 +2024,26 @@ export interface operations {
             };
         };
     };
+    export_library_api_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupDocument"];
+                };
+            };
+        };
+    };
     get_new_feed_api_feed_new_get: {
         parameters: {
             query: {
@@ -1645,6 +2095,139 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    restore_backup_api_import_backup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitReport"];
+                };
+            };
+        };
+    };
+    commit_import_api_import_commit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    on_conflict?: "skip" | "overwrite" | "merge-newer-progress";
+                    skip_unmatched?: boolean;
+                    /** @enum {string} */
+                    source: "anilist";
+                    username: string;
+                };
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                    /** @enum {string} */
+                    on_conflict?: "skip" | "overwrite" | "merge-newer-progress";
+                    skip_unmatched?: boolean;
+                    /** @enum {string} */
+                    source: "mal" | "anilist" | "backup";
+                    username?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJobOut"];
+                };
+            };
+        };
+    };
+    get_import_job_api_import_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_import_api_import_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    on_conflict?: "skip" | "overwrite" | "merge-newer-progress";
+                    skip_unmatched?: boolean;
+                    /** @enum {string} */
+                    source: "anilist";
+                    username: string;
+                };
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                    /** @enum {string} */
+                    on_conflict?: "skip" | "overwrite" | "merge-newer-progress";
+                    skip_unmatched?: boolean;
+                    /** @enum {string} */
+                    source: "mal" | "anilist" | "backup";
+                    username?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReport"];
                 };
             };
         };

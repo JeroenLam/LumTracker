@@ -100,7 +100,7 @@ class JsonImportRequest(BaseModel):
     skip_unmatched: bool = True
 
 
-class JobOut(BaseModel):
+class ImportJobOut(BaseModel):
     """An import job's state."""
 
     id: str
@@ -113,7 +113,7 @@ class JobOut(BaseModel):
     finished_at: datetime | None
 
     @classmethod
-    def of(cls, job: ImportJob) -> JobOut:
+    def of(cls, job: ImportJob) -> ImportJobOut:
         return cls(
             id=job.id,
             state=job.state,
@@ -264,8 +264,10 @@ async def preview_import(request: Request, session: DbSession, user: CurrentUser
     return await svc.preview(session, user.id, parsed)
 
 
-@router.post("/import/commit", response_model=JobOut, status_code=202, openapi_extra=_REQUEST_BODY)
-async def commit_import(request: Request, user: CurrentUser) -> JobOut:
+@router.post(
+    "/import/commit", response_model=ImportJobOut, status_code=202, openapi_extra=_REQUEST_BODY
+)
+async def commit_import(request: Request, user: CurrentUser) -> ImportJobOut:
     """Start importing in the background; poll ``/api/import/jobs/{id}`` for progress."""
     req = await _read_request(request)
     manager = _jobs(request)
@@ -290,7 +292,7 @@ async def commit_import(request: Request, user: CurrentUser) -> JobOut:
         job = manager.start(user_id, work)
     except ActiveImportError as exc:  # pragma: no cover  (checked above; single event loop)
         raise _bad(str(exc), 409) from exc
-    return JobOut.of(job)
+    return ImportJobOut.of(job)
 
 
 @router.post("/import/backup", response_model=CommitReport)
@@ -309,10 +311,10 @@ async def restore_backup(request: Request, user: CurrentUser) -> CommitReport:
         raise _bad(str(exc), 409) from exc
 
 
-@router.get("/import/jobs/{job_id}", response_model=JobOut)
-async def get_import_job(job_id: str, request: Request, user: CurrentUser) -> JobOut:
+@router.get("/import/jobs/{job_id}", response_model=ImportJobOut)
+async def get_import_job(job_id: str, request: Request, user: CurrentUser) -> ImportJobOut:
     """Progress and, once finished, the report of an import job."""
     job = _jobs(request).get(job_id, user.id)
     if job is None:
         raise _bad("Import job not found", 404)
-    return JobOut.of(job)
+    return ImportJobOut.of(job)
