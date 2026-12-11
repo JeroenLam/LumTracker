@@ -1,0 +1,27 @@
+import type { RouteObject } from "react-router-dom";
+import { Navigate } from "react-router-dom";
+import { RequireAuth } from "@/auth/RequireAuth";
+import { Shell } from "@/layout/Shell";
+import { LibraryPage } from "@/pages/LibraryPage";
+import { LoginPage } from "@/pages/LoginPage";
+import { NotFoundPage } from "@/pages/NotFoundPage";
+import { SearchPage } from "@/pages/SearchPage";
+
+/** Feature issues add their routes inside the authenticated shell below. */
+export const routes: RouteObject[] = [
+  { path: "/login", element: <LoginPage /> },
+  {
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <Shell />,
+        children: [
+          { index: true, element: <Navigate to="/library" replace /> },
+          { path: "library", element: <LibraryPage /> },
+          { path: "search", element: <SearchPage /> },
+          { path: "*", element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
+];

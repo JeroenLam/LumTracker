@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Notifications: webhook, Discord and ntfy channels with per-channel event and media-type
   filters, templates, delivery status and a test-send endpoint. HTTP client request logging is
   silenced so secret URLs never reach the logs.
+- Frontend scaffold: React/TypeScript/Vite/Tailwind app served by the backend, typed API client
+  generated from OpenAPI, sign-in and first-run setup, auth guard, light/dark theme and a
+  responsive shell, with unit tests.
 - Dependabot for Actions, backend dependencies, Docker and (later) npm.
 
 ### Changed
