@@ -188,6 +188,23 @@ class SchedulerSettings(BaseModel):
     detect_new_units_interval_minutes: float = Field(default=15.0, gt=0)
     #: Refresh stale metadata of finished/cancelled library items.
     refresh_stale_interval_hours: float = Field(default=24.0, gt=0)
+    #: How often to look for integration instances whose own interval has elapsed.
+    run_integrations_interval_minutes: float = Field(default=1.0, gt=0)
+
+
+class IntegrationSettings(BaseModel):
+    """Integrations framework (``[integrations]`` in config.toml)."""
+
+    #: Largest accepted webhook body, bytes.
+    webhook_max_bytes: int = Field(default=262_144, ge=1_024, le=16_777_216)
+    #: Webhook requests per client address and instance per minute (429 beyond that).
+    webhook_rate_limit_per_minute: int = Field(default=120, ge=1)
+    #: Webhook deliveries that may wait for a running sync of the same instance.
+    webhook_max_pending: int = Field(default=20, ge=1)
+    #: A single sync run is cancelled (and logged as failed) after this many seconds.
+    run_timeout_seconds: float = Field(default=1800.0, gt=0)
+    #: Sync log rows kept per instance.
+    log_retention: int = Field(default=100, ge=1)
 
 
 class Settings(BaseSettings):
@@ -205,6 +222,13 @@ class Settings(BaseSettings):
     auth: AuthSettings = Field(default_factory=AuthSettings)
     scheduler: SchedulerSettings = Field(default_factory=SchedulerSettings)
     notifications: NotificationSettings = Field(default_factory=NotificationSettings)
+    integrations: IntegrationSettings = Field(default_factory=IntegrationSettings)
+    #: Master key protecting integration credentials at rest (any long random string). If
+    #: unset, a key file is created in ``data_dir`` on first start; see docs/integrations.md.
+    secret_key: SecretStr | None = None
+    #: Keys that may still *decrypt* stored credentials (key rotation); they are re-encrypted
+    #: with ``secret_key`` at startup. Environment form: a JSON list.
+    previous_secret_keys: list[SecretStr] = Field(default_factory=list)
     log_level: str = "INFO"
     log_json: bool = False
     host: str = "0.0.0.0"
