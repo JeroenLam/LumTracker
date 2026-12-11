@@ -14,7 +14,7 @@ RUN if [ -f package.json ]; then \
     fi
 
 # ---- Stage 2: python dependencies ------------------------------------------
-FROM python:3.12-slim AS builder
+FROM python:3.13-slim AS builder
 COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -29,7 +29,7 @@ COPY backend/src ./src
 RUN uv sync --frozen --no-dev --no-editable
 
 # ---- Stage 3: runtime -------------------------------------------------------
-FROM python:3.12-slim AS runtime
+FROM python:3.13-slim AS runtime
 
 ARG VERSION=dev
 ARG REVISION=unknown
