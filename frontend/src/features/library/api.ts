@@ -1,0 +1,78 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, unwrap, type Schema } from "@/api/client";
+import { PAGE_SIZE, type LibraryParams } from "./params";
+
+export type Entry = Schema["EntryOut"];
+export type EntryPatch = Schema["EntryFields"];
+type Page = Schema["Page"];
+
+const KEY = ["library"] as const;
+
+export function useLibraryList(p: LibraryParams) {
+  const query = {
+    media_type: (p.type || undefined) as Schema["MediaType"] | undefined,
+    status: p.status || undefined,
+    genre: p.genre || undefined,
+    q: p.q || undefined,
+    sort: p.sort,
+    descending: p.dir ? p.dir === "desc" : undefined,
+    limit: PAGE_SIZE,
+    offset: (p.page - 1) * PAGE_SIZE,
+  };
+  return useQuery({
+    queryKey: [...KEY, "list", query],
+    queryFn: async () => unwrap(await api.GET("/api/library", { params: { query } })),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useLibraryStats() {
+  return useQuery({
+    queryKey: [...KEY, "stats"],
+    queryFn: async () => unwrap(await api.GET("/api/library/stats")),
+  });
+}
+
+/**
+ * PATCH an entry. The change is applied to every cached list at once and rolled back if the
+ * request fails; lists and counts are refetched afterwards either way.
+ */
+export function useUpdateEntry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: number; patch: EntryPatch }) =>
+      unwrap(
+        await api.PATCH("/api/library/{entry_id}", {
+          params: { path: { entry_id: id } },
+          body: patch,
+        }),
+      ),
+    onMutate: async ({ id, patch }) => {
+      await qc.cancelQueries({ queryKey: [...KEY, "list"] });
+      const snapshot = qc.getQueriesData<Page>({ queryKey: [...KEY, "list"] });
+      qc.setQueriesData<Page>({ queryKey: [...KEY, "list"] }, (page) =>
+        page
+          ? {
+              ...page,
+              items: page.items.map((e) =>
+                e.id === id ? ({ ...e, ...definedOnly(patch) } as Entry) : e,
+              ),
+            }
+          : page,
+      );
+      return { snapshot };
+    },
+    onError: (_err, _vars, ctx) => {
+      ctx?.snapshot.forEach(([key, data]) => qc.setQueryData(key, data));
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+function definedOnly(patch: EntryPatch): Partial<Entry> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (v !== undefined && !(v === null && (k === "status" || k === "progress" || k === "repeat_count"))) out[k] = v;
+  }
+  return out as Partial<Entry>;
+}
