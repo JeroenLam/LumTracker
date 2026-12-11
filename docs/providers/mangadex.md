@@ -43,6 +43,8 @@ Responses are cached for 10 minutes; 429s are retried honouring `Retry-After`.
 | relationships `author`, `artist` | `AUTHOR` (main) / `ARTIST` credits |
 | `links` `al`, `mal`, `kt`, `ap`, `mu`, `nu` | cross references `anilist`, `mal`, `kitsu`, `animeplanet`, `mangaupdates`, `novelupdates` (plain ids only; URLs are dropped) |
 
+Search hits also carry `titles` (english = `en`, romaji = `*-ro`, native = the original language; the first of each wins), see [titles.md](../titles.md).
+
 Title: `en` if present, else the first value, else the first alternative title. Titles carry
 kinds: `en` -> English, `*-ro` -> romaji, original language -> native, others -> synonym.
 

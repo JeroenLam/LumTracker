@@ -25,6 +25,9 @@ alternative title; `%` and `_` are literal), `sort` (`title|updated|added|score|
 default 50) and `offset`. Unscored entries always sort last, and ties break on id so paging
 is stable. The response is `{items, total, limit, offset}`.
 
+`media.title` is shown in the user's [title language](titles.md) (`media.original_title` is the
+stored title) and `sort=title` orders by that displayed title, in SQL, so paging stays exact.
+
 ## Values
 
 * **Score** is 0–100, the canonical scale; the UI maps it to stars or 10-point displays.
