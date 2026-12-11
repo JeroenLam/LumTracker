@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rules, bulk unit marking, filtering, search, sorting, pagination and statistics.
 - Metadata aggregation: cross-provider matching, field-level merge, status-based refresh
   policy and an SSRF-hardened local image cache.
+- Search API (`GET /api/search`) fanning out to all providers with per-provider timeouts and
+  status, media detail (`GET /api/media/{id}`), and adding to the library by provider
+  reference (`POST /api/library`).
 - Dependabot for Actions, backend dependencies, Docker and (later) npm.
 
 ### Changed

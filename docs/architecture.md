@@ -166,3 +166,8 @@ No migration is needed. Anything that *does* change columns follows the migratio
 ## Authentication
 
 Every route requires authentication unless marked `@public`; see [auth.md](auth.md).
+
+## Search and media detail
+
+`GET /api/search`, `GET /api/media/{id}` and adding to the library by provider reference are
+described in [search.md](search.md).
