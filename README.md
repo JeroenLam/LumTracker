@@ -1,13 +1,19 @@
 # LumTracker
 
-A self-hosted, self-contained **anime & manga tracker** that runs in a single Docker container.
+A self-hosted, self-contained **anime & manga tracker** (movies and series too) that runs in a
+single Docker container: one image, one volume, no external services.
 
-- Pluggable metadata sources (AniList, MangaDex, Jikan/MAL, ...)
-- Media-type-agnostic design, so movies and series can be added later
-- Planned integrations: Sonarr, Radarr, Jellyfin, Plex
+## Features
 
-See the [roadmap epic](https://github.com/JeroenLam/LumTracker/issues/1) for the plan and
-[docs/architecture.md](docs/architecture.md) for design notes.
+- **Library:** per-episode/chapter/volume progress, statuses, ratings, notes, quick +1.
+- **Sources:** AniList, MangaDex and Jikan/MyAnimeList for anime and manga, TMDB for movies
+  and series, merged into one entry per work.
+- **Calendar and feed:** what airs this week and what is new since your last visit.
+- **Notifications:** webhook, Discord and ntfy when a new episode or chapter appears.
+- **Import/export:** MyAnimeList XML, AniList, JSON backup.
+- **Integrations:** Sonarr, Radarr, Jellyfin and Plex, two-way progress sync and "play in" links.
+- **Accounts:** local users with sessions and API keys, or trust your reverse proxy.
+- **Extensible:** media types are generic; sources and integrations are plugins.
 
 ## Quick start (Docker)
 
@@ -16,15 +22,25 @@ mkdir -p data
 PUID=$(id -u) PGID=$(id -g) docker compose up -d --build
 ```
 
-Then open <http://localhost:8000>. Data lives in `./data`. See
-[docs/docker.md](docs/docker.md) for configuration, upgrades and backups.
+Open <http://localhost:8000> and create the admin account. Data lives in `./data`.
+
+## Documentation
+
+| | |
+|---|---|
+| [Installation](docs/install.md) | compose, reverse proxy, backup, upgrade |
+| [Configuration](docs/configuration.md) | every setting and environment variable |
+| [FAQ](docs/faq.md) | common problems |
+| [Providers](docs/providers.md), [Integrations](docs/integrations.md) | sources and connected services |
+| [Contributing](docs/contributing.md) | development, adding a provider or integration |
+| [Architecture](docs/architecture.md) | design notes |
 
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
 | `backend/` | Python (FastAPI) service, tests, tooling config |
-| `frontend/` | React + TypeScript UI (scaffolded later) |
+| `frontend/` | React + TypeScript UI |
 | `docker/` | Container build files |
 | `docs/` | Architecture and user/developer docs |
 

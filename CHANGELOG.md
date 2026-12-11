@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Documentation: installation guide, configuration reference, FAQ, contributing guide and a
+  refreshed README.
 - Sonarr and Radarr integrations: import the library (matched by TVDB/TMDB/IMDb id, unmatched
   items reported), add and monitor tracked series, anime and movies from LumTracker
   (idempotent, conflict policy aware), and show download availability, per-episode state and an
