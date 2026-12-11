@@ -12,6 +12,7 @@ import { LibraryPage } from "@/pages/LibraryPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { SearchPage } from "@/pages/SearchPage";
+import { SettingsPage } from "@/pages/SettingsPage";
 import { StatsPage } from "@/pages/StatsPage";
 
 /** Feature issues add their routes inside the authenticated shell below. */
@@ -32,6 +33,7 @@ export const routes: RouteObject[] = [
           { path: "stats", element: <StatsPage /> },
           { path: "automation", element: <AutomationPage /> },
           { path: "import-export", element: <ImportExportPage /> },
+          { path: "settings", element: <SettingsPage /> },
           { path: "settings/integrations", element: <IntegrationsPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],

@@ -37,6 +37,7 @@ function response(
   return {
     query: "frieren",
     results,
+    message: null,
     providers: providers.length
       ? providers
       : [
@@ -392,5 +393,79 @@ describe("helpers", () => {
     expect(resultKey(result({ media_id: 4 }))).toBe("media:4");
     expect(resultKey(result())).toBe("anilist:154587:anime");
     expect(resultKey(result({ sources: [] }))).toBe("anime:Frieren");
+  });
+
+  it("summarises turned-off sources with a link to settings, not as failures", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/search": {
+        status: 200,
+        body: response(
+          [result()],
+          [
+            {
+              provider: "anilist",
+              display_name: "AniList",
+              status: "ok",
+              count: 1,
+              error: null,
+            },
+            {
+              provider: "jikan",
+              display_name: "Jikan",
+              status: "disabled",
+              count: 0,
+              error: null,
+            },
+            {
+              provider: "tmdb",
+              display_name: "TMDB",
+              status: "disabled",
+              count: 0,
+              error: null,
+            },
+          ],
+        ),
+      },
+      "GET /api/sources": { status: 200, body: [] },
+    });
+    renderApp("/search?q=frieren");
+    expect(await screen.findByText(/2 sources turned off/)).toBeInTheDocument();
+    expect(screen.queryByText(/did not respond/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Jikan/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "manage" }));
+    expect(
+      await screen.findByRole("heading", { name: "Settings" }),
+    ).toBeInTheDocument();
+  });
+
+  it("explains an empty result when every source is turned off", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/search": {
+        status: 200,
+        body: {
+          ...response(
+            [],
+            [
+              {
+                provider: "jikan",
+                display_name: "Jikan",
+                status: "disabled",
+                count: 0,
+                error: null,
+              },
+            ],
+          ),
+          message:
+            "All sources for anime are turned off. Turn one on in Settings to search.",
+        },
+      },
+    });
+    renderApp("/search?q=frieren");
+    expect(
+      await screen.findByText(/All sources for anime are turned off/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/1 source turned off/)).toBeInTheDocument();
   });
 });

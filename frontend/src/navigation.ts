@@ -4,6 +4,8 @@ export interface NavItem {
   label: string;
   /** Only shown to administrators. */
   adminOnly?: boolean;
+  /** Match the exact path only (so `/settings` is not active on `/settings/integrations`). */
+  end?: boolean;
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -14,5 +16,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/stats", label: "Stats" },
   { to: "/automation", label: "Automation" },
   { to: "/import-export", label: "Import / export" },
+  { to: "/settings", label: "Settings", end: true },
   { to: "/settings/integrations", label: "Integrations", adminOnly: true },
 ];

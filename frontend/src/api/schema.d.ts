@@ -949,11 +949,82 @@ export interface paths {
         };
         /**
          * Search
-         * @description Search all enabled providers in parallel; one failing provider never fails the search.
+         * @description Search the user's enabled providers in parallel; one failing provider never fails it.
+         *
+         *     Providers the user turned off (Settings, Sources) are skipped and listed with status
+         *     ``disabled``. ``providers`` narrows a single request further (unknown names: 422); it
+         *     can never re-enable a source the user turned off.
          */
         get: operations["search_api_search_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sources
+         * @description Every registered provider with the caller's on/off choice (default on).
+         */
+        get: operations["list_sources_api_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Source
+         * @description Turn a source on or off for the caller only.
+         *
+         *     404 for an unknown provider; 409 for one the server has switched off (or that is
+         *     missing its API key): the global setting always wins, so there is nothing to toggle.
+         */
+        put: operations["set_source_api_sources__provider__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{provider}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Source
+         * @description Run one tiny live search (limit 1) within the provider timeout.
+         *
+         *     Works whatever the caller's own on/off choice is, so a source can be checked before it
+         *     is switched back on. Rate limited to one test per provider every few seconds per user
+         *     (429 with ``Retry-After``). Errors never contain credentials.
+         */
+        post: operations["test_source_api_sources__provider__test_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1524,6 +1595,8 @@ export interface components {
         DiscoverOut: {
             because: components["schemas"]["BecauseOut"] | null;
             kind: components["schemas"]["DiscoverKind"];
+            /** Message */
+            message?: string | null;
             /** Providers */
             providers: components["schemas"]["ProviderOut"][];
             /** Results */
@@ -2232,7 +2305,7 @@ export interface components {
          * @description How one provider's search ended.
          * @enum {string}
          */
-        ProviderStatus: "ok" | "failed" | "timed_out";
+        ProviderStatus: "ok" | "failed" | "timed_out" | "disabled";
         /**
          * RefOut
          * @description An external id.
@@ -2415,6 +2488,8 @@ export interface components {
          * @description Search response: results plus per-provider status.
          */
         SearchOut: {
+            /** Message */
+            message?: string | null;
             /** Providers */
             providers: components["schemas"]["ProviderOut"][];
             /** Query */
@@ -2459,6 +2534,27 @@ export interface components {
             title: string;
             /** Url */
             url: string | null;
+        };
+        /**
+         * SourcePreferenceIn
+         * @description Body of ``PUT /api/sources/{provider}``.
+         */
+        SourcePreferenceIn: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
+         * SourceTestOut
+         * @description Outcome of a connection test.
+         */
+        SourceTestOut: {
+            /** Error */
+            error: string | null;
+            /** Latency Ms */
+            latency_ms: number;
+            media_type: components["schemas"]["MediaType"];
+            /** Ok */
+            ok: boolean;
         };
         /**
          * StatActivityOut
@@ -2745,6 +2841,34 @@ export interface components {
             last_login_at: string | null;
             /** Username */
             username: string;
+        };
+        /**
+         * UserSourceOut
+         * @description One metadata provider as seen by the signed-in user.
+         */
+        UserSourceOut: {
+            /** Disabled Reason */
+            disabled_reason: string | null;
+            /** Discovery */
+            discovery: string[];
+            /** Display Name */
+            display_name: string;
+            /** Effective Enabled */
+            effective_enabled: boolean;
+            /** Globally Enabled */
+            globally_enabled: boolean;
+            /** Has Recommendations */
+            has_recommendations: boolean;
+            /** Has Schedule */
+            has_schedule: boolean;
+            /** Has Units */
+            has_units: boolean;
+            /** Media Types */
+            media_types: components["schemas"]["MediaType"][];
+            /** Name */
+            name: string;
+            /** User Enabled */
+            user_enabled: boolean;
         };
         /** UserStatsOut */
         UserStatsOut: {
@@ -4415,6 +4539,8 @@ export interface operations {
                 /** @description Restrict to one media type */
                 type?: components["schemas"]["MediaType"] | null;
                 limit?: number;
+                /** @description Comma-separated provider names to restrict this request to */
+                providers?: string | null;
             };
             header?: never;
             path?: never;
@@ -4429,6 +4555,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sources_api_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSourceOut"][];
+                };
+            };
+        };
+    };
+    set_source_api_sources__provider__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourcePreferenceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_source_api_sources__provider__test_post: {
+        parameters: {
+            query?: {
+                /** @description Media type to probe (default: first served) */
+                media_type?: components["schemas"]["MediaType"] | null;
+            };
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceTestOut"];
                 };
             };
             /** @description Validation Error */
