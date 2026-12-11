@@ -181,6 +181,10 @@ Refresh jobs and the internal event bus (`new_unit_available`) run inside the we
 
 Channels subscribe to the event bus; see [notifications.md](notifications.md).
 
+## Calendar and new-units feed
+
+See [calendar.md](calendar.md).
+
 ## Frontend
 
 A single-page React app served by the backend; see [frontend.md](frontend.md).

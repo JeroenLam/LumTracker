@@ -168,6 +168,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calendar
+         * @description Units of library media releasing between ``start`` and ``end`` (max 62 days).
+         */
+        get: operations["get_calendar_api_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed/new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get New Feed
+         * @description Units announced after ``since`` for library media, grouped per media and kind.
+         */
+        get: operations["get_new_feed_api_feed_new_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -584,6 +624,44 @@ export interface components {
             prefix: string;
         };
         /**
+         * CalendarItem
+         * @description One unit releasing in the requested range.
+         */
+        CalendarItem: {
+            /** Consumed */
+            consumed: boolean;
+            kind: components["schemas"]["UnitKind"];
+            media: components["schemas"]["MediaSummary"];
+            /** Number */
+            number: number;
+            /**
+             * Released At
+             * Format: date-time
+             */
+            released_at: string;
+            /** Season Number */
+            season_number: number;
+            /** Title */
+            title: string | null;
+            /** Unit Id */
+            unit_id: number;
+        };
+        /** CalendarOut */
+        CalendarOut: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Items */
+            items: components["schemas"]["CalendarItem"][];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+        };
+        /**
          * ChannelOut
          * @description A channel as shown to admins: the secret URL is reduced to its host.
          */
@@ -748,6 +826,34 @@ export interface components {
             provider: string;
             /** Url */
             url: string | null;
+        };
+        /**
+         * FeedGroupOut
+         * @description New units of one media item and kind, collapsed into a number range.
+         */
+        FeedGroupOut: {
+            /**
+             * Announced At
+             * Format: date-time
+             */
+            announced_at: string;
+            /** Count */
+            count: number;
+            /** First Number */
+            first_number: number;
+            kind: components["schemas"]["UnitKind"];
+            /** Last Number */
+            last_number: number;
+            media: components["schemas"]["MediaSummary"];
+        };
+        /** FeedOut */
+        FeedOut: {
+            /** Groups */
+            groups: components["schemas"]["FeedGroupOut"][];
+            /** Latest */
+            latest: string | null;
+            /** Total Units */
+            total_units: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1450,6 +1556,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+        };
+    };
+    get_calendar_api_calendar_get: {
+        parameters: {
+            query: {
+                /** @description First day (UTC), inclusive */
+                start: string;
+                /** @description Last day (UTC), inclusive */
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_new_feed_api_feed_new_get: {
+        parameters: {
+            query: {
+                /** @description Only units announced after this instant */
+                since: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
