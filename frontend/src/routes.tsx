@@ -4,6 +4,7 @@ import { RequireAuth } from "@/auth/RequireAuth";
 import { MediaPage } from "@/features/media/MediaPage";
 import { Shell } from "@/layout/Shell";
 import { CalendarPage } from "@/pages/CalendarPage";
+import { ImportExportPage } from "@/pages/ImportExportPage";
 import { LibraryPage } from "@/pages/LibraryPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -23,6 +24,7 @@ export const routes: RouteObject[] = [
           { path: "search", element: <SearchPage /> },
           { path: "media/:id", element: <MediaPage /> },
           { path: "calendar", element: <CalendarPage /> },
+          { path: "import-export", element: <ImportExportPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

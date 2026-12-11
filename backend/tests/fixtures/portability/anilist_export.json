@@ -1,0 +1,121 @@
+{
+  "data": {
+    "MediaListCollection": {
+      "user": {
+        "name": "fixture_user",
+        "mediaListOptions": { "scoreFormat": "POINT_10" }
+      },
+      "lists": [
+        {
+          "name": "Watching",
+          "status": "CURRENT",
+          "isCustomList": false,
+          "entries": [
+            {
+              "status": "CURRENT",
+              "score": 8,
+              "progress": 12,
+              "progressVolumes": null,
+              "repeat": 0,
+              "notes": "Great so far",
+              "startedAt": { "year": 2023, "month": 10, "day": 2 },
+              "completedAt": { "year": null, "month": null, "day": null },
+              "media": {
+                "id": 154587,
+                "idMal": 52991,
+                "type": "ANIME",
+                "format": "TV",
+                "title": { "romaji": "Sousou no Frieren", "english": "Frieren: Beyond Journey's End", "native": "葬送のフリーレン" }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Completed",
+          "status": "COMPLETED",
+          "isCustomList": false,
+          "entries": [
+            {
+              "status": "COMPLETED",
+              "score": 10,
+              "progress": 26,
+              "repeat": 1,
+              "notes": null,
+              "startedAt": { "year": 2019, "month": 3, "day": 2 },
+              "completedAt": { "year": 2019, "month": 4, "day": 11 },
+              "media": {
+                "id": 1,
+                "idMal": 1,
+                "type": "ANIME",
+                "format": "TV",
+                "title": { "romaji": "Cowboy Bebop", "english": "Cowboy Bebop", "native": "カウボーイビバップ" }
+              }
+            },
+            {
+              "status": "COMPLETED",
+              "score": 9,
+              "progress": 364,
+              "progressVolumes": 41,
+              "repeat": 0,
+              "notes": "",
+              "startedAt": { "year": 2018, "month": 5, "day": 5 },
+              "completedAt": { "year": 2018, "month": 9, "day": 30 },
+              "media": {
+                "id": 30002,
+                "idMal": 2,
+                "type": "MANGA",
+                "format": "MANGA",
+                "title": { "romaji": "Berserk", "english": "Berserk", "native": "ベルセルク" }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Favourites",
+          "status": null,
+          "isCustomList": true,
+          "entries": [
+            {
+              "status": "COMPLETED",
+              "score": 10,
+              "progress": 26,
+              "media": { "id": 1, "idMal": 1, "type": "ANIME", "title": { "romaji": "Cowboy Bebop" } }
+            }
+          ]
+        },
+        {
+          "name": "Dropped",
+          "status": "DROPPED",
+          "isCustomList": false,
+          "entries": [
+            {
+              "status": "DROPPED",
+              "score": 0,
+              "progress": 3,
+              "repeat": 0,
+              "startedAt": { "year": 2021, "month": 1, "day": null },
+              "media": { "id": 9999, "idMal": null, "type": "ANIME", "title": { "english": "No MAL Id" } }
+            },
+            {
+              "status": "PAUSED",
+              "score": 5,
+              "progress": 1,
+              "media": { "type": "MANGA", "title": { "romaji": "No Id At All" } }
+            },
+            {
+              "status": "MYSTERY",
+              "score": 3,
+              "progress": 1,
+              "media": { "id": 12345, "type": "MANGA", "title": { "romaji": "Mystery" } }
+            },
+            "not an object",
+            {
+              "status": "PLANNING",
+              "media": { "id": 5, "title": { "romaji": "Typeless" } }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

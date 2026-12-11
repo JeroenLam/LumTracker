@@ -45,6 +45,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   views, quick progress +1, score and status editing, synced to the URL.
 - Media detail UI (`/media/:id`): metadata, aliases, credits, sources, relations, library
   panel (add, edit, remove) and a windowed unit list with per-unit and mark-up-to-here tracking.
+- Import and export: MyAnimeList XML (anime and manga lists), AniList (JSON file or username) and
+  native JSON backups (`GET /api/export`, `POST /api/import/{preview,commit,backup}`), with a
+  dry-run preview, conflict policies, size/entry limits, XXE-safe XML parsing, and background
+  import jobs with progress (`GET /api/import/jobs/{id}`).
+- Import / export UI (`/import-export`): backup download and a four-step import wizard with a
+  reviewable preview and a live progress bar.
 
 ### Changed
 
