@@ -763,6 +763,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Stats
+         * @description Statistics of the signed-in user's library, all time or for one ``year`` (with a recap).
+         */
+        get: operations["get_stats_api_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users": {
         parameters: {
             query?: never;
@@ -1983,6 +2003,60 @@ export interface components {
             url: string | null;
         };
         /**
+         * StatActivityOut
+         * @description Units consumed in one period (month for a year view, year for all time).
+         */
+        StatActivityOut: {
+            /** Minutes */
+            minutes: number;
+            /** Period */
+            period: string;
+            /** Units */
+            units: number;
+        };
+        /**
+         * StatCountOut
+         * @description A labelled count (status, genre, score bucket, studio, ...).
+         */
+        StatCountOut: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+        };
+        /** StatRecapOut */
+        StatRecapOut: {
+            /** Busiest Month */
+            busiest_month: string | null;
+            /** Completed Titles */
+            completed_titles: number;
+            highest_rated: components["schemas"]["StatTopRatedOut"] | null;
+            /** Top Genre */
+            top_genre: string | null;
+        };
+        /** StatTopRatedOut */
+        StatTopRatedOut: {
+            /** Media Id */
+            media_id: number;
+            /** Score */
+            score: number;
+            /** Title */
+            title: string;
+        };
+        /** StatTotalsOut */
+        StatTotalsOut: {
+            /** Chapters Read */
+            chapters_read: number;
+            /** Entries */
+            entries: number;
+            /** Episodes Watched */
+            episodes_watched: number;
+            /** Mean Score */
+            mean_score: number | null;
+            /** Minutes Watched */
+            minutes_watched: number;
+        };
+        /**
          * StatsOut
          * @description Aggregate library numbers.
          */
@@ -2200,6 +2274,29 @@ export interface components {
             last_login_at: string | null;
             /** Username */
             username: string;
+        };
+        /** UserStatsOut */
+        UserStatsOut: {
+            /** Activity */
+            activity: components["schemas"]["StatActivityOut"][];
+            /** Authors */
+            authors: components["schemas"]["StatCountOut"][];
+            /** Available Years */
+            available_years: number[];
+            /** Genres */
+            genres: components["schemas"]["StatCountOut"][];
+            /** Media Types */
+            media_types: components["schemas"]["StatCountOut"][];
+            recap: components["schemas"]["StatRecapOut"] | null;
+            /** Scores */
+            scores: components["schemas"]["StatCountOut"][];
+            /** Statuses */
+            statuses: components["schemas"]["StatCountOut"][];
+            /** Studios */
+            studios: components["schemas"]["StatCountOut"][];
+            totals: components["schemas"]["StatTotalsOut"];
+            /** Year */
+            year: number | null;
         };
         /**
          * UserUpdateIn
@@ -3506,6 +3603,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stats_api_stats_get: {
+        parameters: {
+            query?: {
+                /** @description Limit to this calendar year (UTC) */
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserStatsOut"];
                 };
             };
             /** @description Validation Error */

@@ -10,6 +10,7 @@ import { LibraryPage } from "@/pages/LibraryPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { SearchPage } from "@/pages/SearchPage";
+import { StatsPage } from "@/pages/StatsPage";
 
 /** Feature issues add their routes inside the authenticated shell below. */
 export const routes: RouteObject[] = [
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
           { path: "search", element: <SearchPage /> },
           { path: "media/:id", element: <MediaPage /> },
           { path: "calendar", element: <CalendarPage /> },
+          { path: "stats", element: <StatsPage /> },
           { path: "import-export", element: <ImportExportPage /> },
           { path: "settings/integrations", element: <IntegrationsPage /> },
           { path: "*", element: <NotFoundPage /> },

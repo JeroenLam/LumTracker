@@ -10,6 +10,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/library", label: "Library" },
   { to: "/search", label: "Search" },
   { to: "/calendar", label: "Calendar" },
+  { to: "/stats", label: "Stats" },
   { to: "/import-export", label: "Import / export" },
   { to: "/settings/integrations", label: "Integrations", adminOnly: true },
 ];

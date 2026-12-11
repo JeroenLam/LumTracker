@@ -1,0 +1,52 @@
+# Stats
+
+`GET /api/stats` returns statistics for the signed-in user's library (code in
+`backend/src/lumtracker/stats/`). Other users' data is never included.
+
+## Query
+
+| Parameter | Meaning |
+|-----------|---------|
+| `year`    | Optional calendar year (UTC, 1900-2200). Omit for all time. |
+
+## Response
+
+* `totals`: library entries in scope, episodes/films watched, chapters read, minutes watched
+  and the mean score (0-100 scale, scored entries only).
+* `activity`: units consumed per period. With `year`: twelve months (`YYYY-MM`, zero-filled).
+  Without: one point per year (`YYYY`).
+* `statuses`, `media_types`: counts for every status / type (including zeros).
+* `genres`, `studios`, `authors`: top ten by number of library entries (ties by name). Studios
+  are `studio` credits, authors are `author` credits.
+* `scores`: ten buckets `"1"`..`"10"` (0-10 is bucket 1, 11-20 bucket 2, ..., 91-100 bucket 10).
+* `available_years`: years with any activity, newest first, for the year picker.
+* `recap`: only with `year`: titles completed that year, top genre, highest rated entry in
+  scope, busiest month.
+
+## How consumption is counted
+
+For each library entry:
+
+1. If it has per-unit progress rows (`unit_progress`, created by integrations, imports of unit
+   data or "mark watched"), each row whose `completed_at` falls in the period is one unit. Its
+   runtime is the unit's `duration_minutes`, falling back to the media's
+   `unit_duration_minutes`, else 0.
+2. Otherwise the entry's `progress` counter is a lump sum (`unit_duration_minutes` per unit),
+   dated by `completed_on`. All time: always counted. With `year`: only when `completed_on` is
+   in that year.
+
+Chapters come from `chapter` units (or `progress` of manga); episodes and films are counted
+together. Volumes are not counted.
+
+An entry is **in scope** for a year when it has unit progress in the year, or its `started_on`
+or `completed_on` is in the year. Status, type, genre, studio, author, score and the mean score
+use the in-scope entries (all entries when no year is given).
+
+## Limitations
+
+* Lump-sum progress has no per-day history: a long-running entry's whole counter lands on its
+  completion date, and entries without `completed_on` appear only in the all-time view.
+* Years are UTC.
+* Runtime is zero for media without any known duration.
+
+See [ui-stats.md](ui-stats.md) for the page.
