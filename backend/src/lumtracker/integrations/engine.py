@@ -32,6 +32,8 @@ from lumtracker.config import IntegrationSettings
 from lumtracker.integrations.base import (
     ConnectionStatus,
     Integration,
+    MediaInfo,
+    MediaRef,
     SyncContext,
     SyncResult,
 )
@@ -99,6 +101,22 @@ class _Loaded:
     direction: SyncDirection
     conflict_policy: Any
     interval_minutes: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class InstanceMediaInfo:
+    """One instance's answer about a media item (or why there is none)."""
+
+    instance_id: int
+    instance_name: str
+    integration_id: str
+    integration_name: str
+    info: MediaInfo | None
+    #: Short, redacted reason when the connector failed or timed out.
+    error: str | None = None
+
+
+MEDIA_INFO_TIMEOUT_SECONDS = 8.0
 
 
 class SyncEngine:
@@ -228,6 +246,61 @@ class SyncEngine:
             if connector is not None:
                 with contextlib.suppress(Exception):
                     await connector.aclose()
+
+    async def media_info(self, media: MediaRef) -> list[InstanceMediaInfo]:
+        """Ask every enabled instance whose connector supports it about ``media``.
+
+        Instances are queried concurrently with a short timeout. A failing instance yields an
+        entry with ``error`` set instead of failing the call; instances that do not know the
+        item (``None``) are omitted.
+        """
+        async with self._factory() as session:
+            rows = list(
+                await session.scalars(
+                    select(IntegrationInstance)
+                    .where(IntegrationInstance.enabled.is_(True))
+                    .order_by(IntegrationInstance.id)
+                )
+            )
+        loaded = [
+            (row.id, row.integration_id, row.name, dict(row.config))
+            for row in rows
+            if (cls := self.classes.get(row.integration_id)) is not None
+            and cls.capabilities.supports_media_info
+        ]
+        answers = await asyncio.gather(*(self._media_info_one(media, *item) for item in loaded))
+        return [a for a in answers if a is not None]
+
+    async def _media_info_one(
+        self, media: MediaRef, instance_id: int, integration_id: str, name: str, raw: dict[str, Any]
+    ) -> InstanceMediaInfo | None:
+        cls = self.classes[integration_id]
+        redact = Redactor()
+        connector: Integration[Any] | None = None
+        try:
+            config = decode_config(cls.config_model, raw, self._box)
+            redact = Redactor(config.secret_values())
+            connector = self._build(cls, config)
+            async with asyncio.timeout(MEDIA_INFO_TIMEOUT_SECONDS):
+                info = await connector.media_info(media)
+        except TimeoutError:
+            return InstanceMediaInfo(instance_id, name, integration_id, cls.name, None, "timed out")
+        except Exception as exc:
+            return InstanceMediaInfo(
+                instance_id,
+                name,
+                integration_id,
+                cls.name,
+                None,
+                redact(_trim(describe_exception(exc), MAX_ITEM_TEXT)),
+            )
+        finally:
+            if connector is not None:
+                with contextlib.suppress(Exception):
+                    await connector.aclose()
+        if info is None:
+            return None
+        return InstanceMediaInfo(instance_id, name, integration_id, cls.name, info)
 
     # -- execution --------------------------------------------------------------------
 

@@ -2727,6 +2727,106 @@
         "title": "MediaFormat",
         "type": "string"
       },
+      "MediaIntegrationOut": {
+        "description": "What one integration instance says about a media item.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "instance_id": {
+            "title": "Instance Id",
+            "type": "integer"
+          },
+          "instance_name": {
+            "title": "Instance Name",
+            "type": "string"
+          },
+          "integration_id": {
+            "title": "Integration Id",
+            "type": "string"
+          },
+          "integration_name": {
+            "title": "Integration Name",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/MediaLinkOut"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/UnitStateOut"
+            },
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "instance_id",
+          "instance_name",
+          "integration_id",
+          "integration_name",
+          "status",
+          "summary",
+          "links",
+          "units",
+          "error"
+        ],
+        "title": "MediaIntegrationOut",
+        "type": "object"
+      },
+      "MediaLinkOut": {
+        "description": "A deep link supplied by a connector.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "url"
+        ],
+        "title": "MediaLinkOut",
+        "type": "object"
+      },
       "MediaSummary": {
         "description": "The slice of a media item shown in library listings.",
         "properties": {
@@ -3688,6 +3788,42 @@
           "duration_minutes"
         ],
         "title": "UnitOut",
+        "type": "object"
+      },
+      "UnitStateOut": {
+        "description": "Availability of one unit on the remote.",
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "number": {
+            "title": "Number",
+            "type": "number"
+          },
+          "season_number": {
+            "title": "Season Number",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "season_number",
+          "number",
+          "state",
+          "detail"
+        ],
+        "title": "UnitStateOut",
         "type": "object"
       },
       "UnmatchedOut": {
@@ -5560,6 +5696,53 @@
         "summary": "Get Media",
         "tags": [
           "media"
+        ]
+      }
+    },
+    "/api/media/{media_id}/integrations": {
+      "get": {
+        "description": "Links and availability for a media item from every enabled integration that knows it.\n\nA failing integration is reported with ``error`` rather than failing the request.",
+        "operationId": "media_integrations_api_media__media_id__integrations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MediaIntegrationOut"
+                  },
+                  "title": "Response Media Integrations Api Media  Media Id  Integrations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Media Integrations",
+        "tags": [
+          "integrations"
         ]
       }
     },

@@ -8,6 +8,7 @@ conflicts go through ``ctx.resolve``, and each item is isolated with ``result.gu
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -20,8 +21,12 @@ from lumtracker.integrations.base import (
     Capabilities,
     ConnectionStatus,
     Integration,
+    MediaInfo,
+    MediaLink,
+    MediaRef,
     SyncContext,
     SyncResult,
+    UnitState,
 )
 from lumtracker.integrations.conflict import ItemState, Winner
 from lumtracker.integrations.errors import IntegrationError
@@ -64,6 +69,9 @@ class ExampleRemote:
     explode_on: set[str] = field(default_factory=set)
     #: Make errors mention the credentials, to prove they get redacted.
     leak_key_in_errors: bool = False
+    #: Make ``media_info`` raise (or hang) to prove errors/timeouts stay contained.
+    media_info_fails: bool = False
+    media_info_hangs: bool = False
     closed: int = 0
 
 
@@ -75,7 +83,7 @@ class ExampleIntegration(Integration[ExampleConfig]):
     description: ClassVar[str] = "In-memory reference connector (tests and documentation)."
     config_model: ClassVar[type[IntegrationConfig]] = ExampleConfig
     capabilities: ClassVar[Capabilities] = Capabilities(
-        supports_in=True, supports_out=True, supports_webhook=True
+        supports_in=True, supports_out=True, supports_webhook=True, supports_media_info=True
     )
     #: The "network": tests replace it.
     remote: ClassVar[ExampleRemote] = ExampleRemote()
@@ -198,6 +206,24 @@ class ExampleIntegration(Integration[ExampleConfig]):
             ctx.state["last_webhook"] = ext_id
             result.updated += 1
         return result
+
+    async def media_info(self, media: MediaRef) -> MediaInfo | None:
+        remote = type(self).remote
+        if remote.media_info_hangs:
+            await asyncio.sleep(3600)
+        if remote.media_info_fails:
+            key = self.config.api_key.get_secret_value()
+            raise IntegrationError(f"remote exploded using {key}")
+        ext_id = media.external_ids.get(PROVIDER)
+        if ext_id is None or ext_id not in remote.items:
+            return None
+        base = self.config.base_url.rstrip("/")
+        return MediaInfo(
+            status="available",
+            summary=f"{media.title} is on the example server",
+            links=[MediaLink("Open in Example", f"{base}/items/{ext_id}")],
+            units=[UnitState(season_number=0, number=1.0, state="available")],
+        )
 
     async def aclose(self) -> None:
         type(self).remote.closed += 1

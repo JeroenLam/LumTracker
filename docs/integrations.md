@@ -148,3 +148,12 @@ log_retention = 100
 [scheduler]
 run_integrations_interval_minutes = 1
 ```
+
+## On the media page
+
+Connectors that support it add a "Connected services" panel to a media item's page:
+deep links such as "Play in Jellyfin", and availability (for example how many episodes
+Sonarr has downloaded). A service that cannot be reached shows a short error instead of
+hiding the page. The panel is visible to every signed-in user, so do not point a connector
+at an instance whose links should stay private.
+
