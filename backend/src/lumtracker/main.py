@@ -16,6 +16,7 @@ from lumtracker.auth.deps import authenticate
 from lumtracker.auth.router import router as auth_router
 from lumtracker.auth.router import users_router
 from lumtracker.auth.throttle import LoginThrottle
+from lumtracker.calendar.router import router as calendar_router
 from lumtracker.config import Settings, get_settings
 from lumtracker.db import (
     create_engine,
@@ -98,6 +99,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(users_router)
     app.include_router(library_router)
+    app.include_router(calendar_router)
     app.include_router(search_router)
     app.include_router(media_router)
     app.include_router(scheduler_router)

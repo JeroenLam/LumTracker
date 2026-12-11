@@ -296,6 +296,89 @@
         "title": "ApiKeyOut",
         "type": "object"
       },
+      "CalendarItem": {
+        "description": "One unit releasing in the requested range.",
+        "properties": {
+          "consumed": {
+            "title": "Consumed",
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/UnitKind"
+          },
+          "media": {
+            "$ref": "#/components/schemas/MediaSummary"
+          },
+          "number": {
+            "title": "Number",
+            "type": "number"
+          },
+          "released_at": {
+            "format": "date-time",
+            "title": "Released At",
+            "type": "string"
+          },
+          "season_number": {
+            "title": "Season Number",
+            "type": "integer"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "unit_id": {
+            "title": "Unit Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unit_id",
+          "media",
+          "kind",
+          "season_number",
+          "number",
+          "title",
+          "released_at",
+          "consumed"
+        ],
+        "title": "CalendarItem",
+        "type": "object"
+      },
+      "CalendarOut": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "items"
+        ],
+        "title": "CalendarOut",
+        "type": "object"
+      },
       "ChannelOut": {
         "description": "A channel as shown to admins: the secret URL is reduced to its host.",
         "properties": {
@@ -825,6 +908,78 @@
           "url"
         ],
         "title": "ExternalIdOut",
+        "type": "object"
+      },
+      "FeedGroupOut": {
+        "description": "New units of one media item and kind, collapsed into a number range.",
+        "properties": {
+          "announced_at": {
+            "format": "date-time",
+            "title": "Announced At",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "first_number": {
+            "title": "First Number",
+            "type": "number"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/UnitKind"
+          },
+          "last_number": {
+            "title": "Last Number",
+            "type": "number"
+          },
+          "media": {
+            "$ref": "#/components/schemas/MediaSummary"
+          }
+        },
+        "required": [
+          "media",
+          "kind",
+          "count",
+          "first_number",
+          "last_number",
+          "announced_at"
+        ],
+        "title": "FeedGroupOut",
+        "type": "object"
+      },
+      "FeedOut": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/FeedGroupOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
+          "total_units": {
+            "title": "Total Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "groups",
+          "total_units",
+          "latest"
+        ],
+        "title": "FeedOut",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -2539,6 +2694,122 @@
         "summary": "Auth Status",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/calendar": {
+      "get": {
+        "description": "Units of library media releasing between ``start`` and ``end`` (max 62 days).",
+        "operationId": "get_calendar_api_calendar_get",
+        "parameters": [
+          {
+            "description": "First day (UTC), inclusive",
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "description": "First day (UTC), inclusive",
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day (UTC), inclusive",
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "description": "Last day (UTC), inclusive",
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Calendar",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/api/feed/new": {
+      "get": {
+        "description": "Units announced after ``since`` for library media, grouped per media and kind.",
+        "operationId": "get_new_feed_api_feed_new_get",
+        "parameters": [
+          {
+            "description": "Only units announced after this instant",
+            "in": "query",
+            "name": "since",
+            "required": true,
+            "schema": {
+              "description": "Only units announced after this instant",
+              "format": "date-time",
+              "title": "Since",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get New Feed",
+        "tags": [
+          "calendar"
         ]
       }
     },

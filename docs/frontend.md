@@ -65,6 +65,10 @@ breaking.
 4. Test with `mockApi` and `renderApp` (see `src/auth/auth.test.tsx`); unmocked requests
    fail the test instead of reaching the network.
 
+## Calendar
+
+See [ui-calendar](ui-calendar.md).
+
 ## Search
 
 See [ui-search](ui-search.md).
