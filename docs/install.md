@@ -1,0 +1,95 @@
+# Installation guide
+
+LumTracker is one container with one volume. Requirements: Docker with the compose plugin.
+Image details, user mapping and the read-only filesystem are covered in [docker.md](docker.md).
+
+## 1. Start it
+
+```sh
+git clone https://github.com/JeroenLam/LumTracker.git
+cd LumTracker
+mkdir -p data
+PUID=$(id -u) PGID=$(id -g) TZ=Europe/Amsterdam docker compose up -d --build
+```
+
+Once images are published you can use `image: ghcr.io/jeroenlam/lumtracker:latest` in
+`docker-compose.yml` instead of building (see [releasing.md](releasing.md)).
+
+Open <http://localhost:8000>. The first visit asks you to create the admin account. If the
+server is reachable from other machines, set `LUMTRACKER_AUTH__SETUP_TOKEN` first so nobody
+else can claim that account.
+
+## 2. Add a TMDB key (optional)
+
+Anime and manga work out of the box. Movies and series need a free
+[TMDB](https://www.themoviedb.org/settings/api) key:
+
+```yaml
+    environment:
+      LUMTRACKER_PROVIDERS__TMDB__API_KEY: your-key
+```
+
+## 3. Put it behind a reverse proxy (optional)
+
+Terminate TLS in the proxy and forward to port 8000. Keep the original `Host` header and set
+`LUMTRACKER_AUTH__COOKIE_SECURE=true`.
+
+Caddy:
+
+```
+lum.example.com {
+    reverse_proxy lumtracker:8000
+}
+```
+
+nginx:
+
+```nginx
+server {
+    server_name lum.example.com;
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 50m;   # import files
+    }
+}
+```
+
+To let the proxy handle logins (Authelia, Authentik, ...), use proxy mode:
+`LUMTRACKER_AUTH__MODE=proxy`, and list the proxy's address in
+`LUMTRACKER_AUTH__PROXY_TRUSTED_NETWORKS`. Requests from other addresses are rejected, so
+the header cannot be forged. Details in [auth.md](auth.md).
+
+## 4. Back up
+
+Everything lives in `./data`: the SQLite database, `config.toml`, cached images and
+`secret.key`. Stop the container (or accept a short pause) and copy the directory:
+
+```sh
+docker compose stop lumtracker
+tar czf lumtracker-backup-$(date +%F).tar.gz data
+docker compose start lumtracker
+```
+
+The key file must be in the backup, otherwise stored integration and notification
+credentials cannot be decrypted. A portable, human-checkable backup is also available from
+the UI (JSON export, see [import-export.md](import-export.md)); it holds your library but not
+credentials.
+
+To restore, stop the container, replace `./data` with the backup and start it again.
+
+## 5. Upgrade
+
+```sh
+git pull
+docker compose up -d --build     # or: docker compose pull && docker compose up -d
+```
+
+Database migrations run automatically at startup. Take a backup first.
+
+## Connecting other services
+
+Sonarr, Radarr, Jellyfin and Plex are set up under *Integrations* in the UI; see
+[integrations.md](integrations.md). If LumTracker and the service run in different compose
+projects, put them on a shared Docker network and use the container name as host.
