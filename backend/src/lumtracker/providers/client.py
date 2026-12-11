@@ -10,6 +10,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import socket
 import time
 from collections import OrderedDict, deque
 from collections.abc import Awaitable, Callable, Mapping, Sequence
@@ -30,8 +31,25 @@ logger = logging.getLogger(__name__)
 Clock = Callable[[], float]
 Sleep = Callable[[float], Awaitable[None]]
 
+#: Successful responses slower than this are logged at INFO (everything else at DEBUG).
+SLOW_RESPONSE_SECONDS = 3.0
+#: Minimum seconds between two DNS reports for the same host.
+DNS_LOG_INTERVAL = 1800.0
+_DNS_LOGGED: dict[str, float] = {}
+_BACKGROUND: set[asyncio.Task[None]] = set()
+
 #: Upper bound for honouring ``Retry-After`` so a hostile/buggy server cannot stall us.
 MAX_RETRY_AFTER = 60.0
+
+
+def _timeout_hint(exc: httpx.TimeoutException) -> str:
+    """What an httpx timeout class means in practice, for the log line."""
+    return {
+        "ConnectTimeout": "could not open a connection: DNS, firewall or IPv6 route",
+        "ReadTimeout": "connected, but the server sent no answer in time",
+        "WriteTimeout": "could not send the request in time",
+        "PoolTimeout": "all connections busy",
+    }.get(type(exc).__name__, "timeout")
 
 
 class RateLimiter:
@@ -153,6 +171,14 @@ class ProviderHttpClient:
         self._rate_limiter = rate_limiter
         self._cache = cache
         self._sleep = sleep
+        logger.info(
+            "%s: HTTP client for %s (timeout %.0fs, retries %d, deadline %s)",
+            provider,
+            base_url or "-",
+            timeout,
+            retries,
+            f"{deadline:.0f}s" if deadline is not None else "none",
+        )
         self._client = httpx.AsyncClient(
             base_url=base_url,
             timeout=timeout,
@@ -244,30 +270,55 @@ class ProviderHttpClient:
                 out_of_time = True
                 break
             budget = self._timeout if left is None else min(self._timeout, left)
+            where = f"{method} {self._scrub(url.split('?', 1)[0])}"  # path only: no query/keys
+            tries = f"attempt {attempt + 1}/{self._retries + 1}"
+            began = self._clock()
+            logger.debug(
+                "%s: %s -> sending (%s, timeout %.1fs)", self.provider, where, tries, budget
+            )
             try:
                 response = await self._client.request(
                     method, url, params=sent_params, json=body, timeout=budget
                 )
             except httpx.TimeoutException as exc:
+                # ``str(exc)`` is empty for httpx timeouts, so name the phase: a ConnectTimeout
+                # means the address could not be reached (DNS, IPv6, firewall), a ReadTimeout
+                # that the server accepted the connection but never answered.
                 last_error = ProviderUnavailable(
                     self._scrub(f"timeout calling {url}"), provider=self.provider
                 )
                 logger.warning(
-                    "%s: timeout (%s), attempt %d", self.provider, self._scrub(exc), attempt + 1
+                    "%s: %s on %s after %.1fs (%s, limit %.1fs, %s)",
+                    self.provider,
+                    type(exc).__name__,
+                    where,
+                    self._clock() - began,
+                    tries,
+                    budget,
+                    _timeout_hint(exc),
                 )
+                self._note_host_problem()
             except httpx.HTTPError as exc:
                 last_error = ProviderUnavailable(
                     self._scrub(f"network error calling {url}: {exc.__class__.__name__}"),
                     provider=self.provider,
                 )
+                cause = exc.__cause__ or exc.__context__
                 logger.warning(
-                    "%s: network error (%s), attempt %d",
+                    "%s: %s on %s after %.1fs (%s): %s%s",
                     self.provider,
-                    self._scrub(exc),
-                    attempt + 1,
+                    type(exc).__name__,
+                    where,
+                    self._clock() - began,
+                    tries,
+                    self._scrub(exc) or "no message",
+                    f" (caused by {type(cause).__name__}: {self._scrub(cause)})" if cause else "",
                 )
+                self._note_host_problem()
             else:
                 status = response.status_code
+                elapsed = self._clock() - began
+                self._log_response(where, tries, response, elapsed)
                 if status == 401 and self._auth_error is not None:
                     raise ProviderConfigError(self._auth_error, provider=self.provider)
                 if status == 404:
@@ -306,6 +357,64 @@ class ProviderHttpClient:
                 f"gave up after {self._deadline:g}s ({last_error})", provider=self.provider
             ) from last_error
         raise last_error
+
+    def _log_response(
+        self, where: str, tries: str, response: httpx.Response, elapsed: float
+    ) -> None:
+        """One line per response: slow or unhealthy ones at INFO/WARNING, the rest at DEBUG."""
+        status = response.status_code
+        if status < 400 and elapsed < SLOW_RESPONSE_SECONDS:
+            logger.debug("%s: %s -> %d in %.2fs (%s)", self.provider, where, status, elapsed, tries)
+            return
+        server = {
+            k: response.headers[k]
+            for k in ("server", "cf-ray", "cf-cache-status", "retry-after", "x-request-id")
+            if k in response.headers
+        }
+        snippet = self._scrub(response.text[:200]).replace("\n", " ") if status >= 400 else ""
+        logger.log(
+            logging.WARNING if status >= 400 else logging.INFO,
+            "%s: %s -> %d in %.2fs (%s) headers=%s%s",
+            self.provider,
+            where,
+            status,
+            elapsed,
+            tries,
+            server or "-",
+            f" body={snippet!r}" if snippet else "",
+        )
+
+    def _note_host_problem(self) -> None:
+        """After a network failure, log once per half hour what the host name resolves to.
+
+        Docker hosts with a broken IPv6 route resolve an AAAA record and then wait for a
+        connect timeout; this makes that visible without any extra tooling.
+        """
+        host = self._client.base_url.host
+        now = time.monotonic()
+        if not host or now - _DNS_LOGGED.get(host, -DNS_LOG_INTERVAL) < DNS_LOG_INTERVAL:
+            return
+        _DNS_LOGGED[host] = now
+        task = asyncio.get_running_loop().create_task(self._log_dns(host))
+        _BACKGROUND.add(task)
+        task.add_done_callback(_BACKGROUND.discard)
+
+    async def _log_dns(self, host: str) -> None:
+        began = time.monotonic()
+        try:
+            infos = await asyncio.get_running_loop().getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        except OSError as exc:
+            logger.warning("%s: DNS lookup of %s failed after %.1fs: %s", self.provider, host,
+                           time.monotonic() - began, exc)  # fmt: skip
+            return
+        v4 = sorted({i[4][0] for i in infos if i[0] == socket.AF_INET})
+        v6 = sorted({i[4][0] for i in infos if i[0] == socket.AF_INET6})
+        logger.warning(
+            "%s: %s resolves (in %.2fs) to IPv4 %s and IPv6 %s. If it only times out while the "
+            "IPv6 list is not empty, the container may have no IPv6 route; "
+            "run `python -m lumtracker.providers.diagnose` inside the container.",
+            self.provider, host, time.monotonic() - began, v4 or "none", v6 or "none",
+        )  # fmt: skip
 
     async def aclose(self) -> None:
         """Close the underlying connection pool."""

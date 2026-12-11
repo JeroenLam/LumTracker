@@ -44,6 +44,33 @@ provider_timeout = 60
 deadline_seconds = 55
 ```
 
+## Diagnosing a source that times out
+
+Set `LUMTRACKER_LOG_LEVEL=DEBUG` for per-request lines, and look for these in the log
+(`docker logs lumtracker`):
+
+| Log line | Meaning |
+|---|---|
+| `jikan: HTTP client for https://api.jikan.moe/v4 (timeout 20s, retries 2, deadline 28s)` | Printed at start; confirms which limits are really in effect. |
+| `ConnectTimeout on GET /anime after 20.0s ... (could not open a connection: DNS, firewall or IPv6 route)` | The container cannot reach Jikan at all. See the DNS line below it and the check that follows. |
+| `ReadTimeout on GET /anime ... (connected, but the server sent no answer in time)` | Jikan accepted the connection but did not answer: MyAnimeList or Jikan is overloaded or down. |
+| `jikan: api.jikan.moe resolves (in 0.01s) to IPv4 [...] and IPv6 [...]` | Logged once per half hour after a network failure. A non-empty IPv6 list with no IPv6 route in the container makes connections hang. |
+| `GET /anime -> 504 in 3.20s (...) headers={'server': 'cloudflare', 'cf-ray': ...} body=...` | An error answer, with the headers that show who sent it (quote the `cf-ray` when reporting to Jikan). |
+| `GET /anime -> 200 in 5.80s` (INFO) | Slow but successful answers (over 3 s) are reported so you can see how slow Jikan is. |
+
+Only the request path is logged, never the query string or any API key.
+
+Run the built-in connectivity test inside the container to see the time spent in DNS, TCP and
+HTTPS for every source, per IPv4 and IPv6 address:
+
+```sh
+docker exec lumtracker python -m lumtracker.providers.diagnose          # all sources
+docker exec lumtracker python -m lumtracker.providers.diagnose jikan    # just Jikan
+```
+
+If only the IPv6 TCP lines time out, disable IPv6 for the container (`sysctls:
+net.ipv6.conf.all.disable_ipv6: 1` in the compose file) or fix the host's IPv6 route.
+
 ## Rate limits and caching
 
 Jikan allows 3 requests/second and 60 requests/minute. The provider enforces both through a

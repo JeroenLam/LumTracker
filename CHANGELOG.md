@@ -29,6 +29,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2026-12-11
 
+### Added
+
+- Provider diagnostics: timeout log lines now name the failing phase (connect or read), the attempt,
+  the elapsed time and the limit; unhealthy and slow responses are logged with status, server
+  headers and a body excerpt; a DNS/IPv6 report is logged after a network failure; and
+  `python -m lumtracker.providers.diagnose` tests DNS, TCP and HTTPS for every source.
+
 ### Fixed
 
 - The search provider strip no longer repeats the reason ("timed out - timed out").
