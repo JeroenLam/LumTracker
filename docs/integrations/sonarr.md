@@ -98,6 +98,11 @@ Each such disagreement is counted in the sync log's `conflicts`.
 * The API key is a secret field: encrypted at rest, write-only in the API, sent only as the
   `X-Api-Key` header (never in a URL), and removed from errors and logs.
 
+## Search for new episodes
+
+Sonarr (and Radarr) can be asked to search for a new episode the moment LumTracker detects it,
+through an [automation](../automation.md) rule with the `search` action.
+
 ## Troubleshooting
 
 | Message | Cause |

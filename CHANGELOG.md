@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Release-aware automation: opt-in per-user rules that, on a new episode/chapter of a tracked item, send a notification
+  and/or ask Sonarr/Radarr to search for it, exactly once and without ever blocking the event bus (`/api/automation`,
+  Automation page, `rules_only` notification channels, `supports_search` connector capability). See `docs/automation.md`.
+
 ## [0.1.0] - 2026-12-11
 
 ### Fixed

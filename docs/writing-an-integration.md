@@ -137,6 +137,14 @@ unaffected. Only `http(s)` links are rendered. The endpoint is
 `GET /api/media/{id}/integrations` and is available to every signed-in user, so only return
 links that every user of this installation may see.
 
+### Searching on a new release
+
+Declare `supports_search=True` and implement `search_units(media, units)` so
+[automation rules](automation.md) can ask the remote to look for new episodes. Return how
+many searches you queued (`0` when you do not handle this media type), and raise an
+`IntegrationError` when the remote refuses or does not know the item. Called with a 20 s
+timeout; failures are recorded, never retried.
+
 ## Worked example
 
 A complete connector for a made-up "Shelf" service that lists items with a status and

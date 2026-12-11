@@ -168,6 +168,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/automation/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Rules
+         * @description Your rules, oldest first.
+         */
+        get: operations["list_rules_api_automation_rules_get"];
+        put?: never;
+        /**
+         * Create Rule
+         * @description Create a rule for one library item, or for every item you are watching.
+         */
+        post: operations["create_rule_api_automation_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automation/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Rule
+         * @description Delete a rule and its run history.
+         */
+        delete: operations["delete_rule_api_automation_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Rule
+         * @description Change a rule's name, actions or enabled state.
+         */
+        patch: operations["update_rule_api_automation_rules__rule_id__patch"];
+        trace?: never;
+    };
     "/api/calendar": {
         parameters: {
             query?: never;
@@ -1097,6 +1145,8 @@ export interface components {
             message_template: string;
             /** Name */
             name: string;
+            /** Rules Only */
+            rules_only: boolean;
             /** Sent */
             sent: number;
             /** Title Template */
@@ -1939,6 +1989,78 @@ export interface components {
             year: number | null;
         };
         /**
+         * RuleCreate
+         * @description Create a rule. It is created **disabled** unless ``enabled`` is sent.
+         */
+        RuleCreate: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Media Id */
+            media_id?: number | null;
+            /** Name */
+            name?: string | null;
+            /**
+             * Notify
+             * @default false
+             */
+            notify: boolean;
+            /**
+             * Search
+             * @default false
+             */
+            search: boolean;
+        };
+        /**
+         * RuleOut
+         * @description A rule and how often it has acted.
+         */
+        RuleOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Id */
+            id: number;
+            /** Last Error */
+            last_error: string | null;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Media Id */
+            media_id: number | null;
+            /** Media Title */
+            media_title: string | null;
+            /** Name */
+            name: string;
+            /** Notify */
+            notify: boolean;
+            /** Runs Failed */
+            runs_failed: number;
+            /** Runs Ok */
+            runs_ok: number;
+            /** Search */
+            search: boolean;
+        };
+        /**
+         * RuleUpdate
+         * @description Partial update; omitted keys are unchanged.
+         */
+        RuleUpdate: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** Notify */
+            notify?: boolean | null;
+            /** Search */
+            search?: boolean | null;
+        };
+        /**
          * SearchOut
          * @description Search response: results plus per-provider status.
          */
@@ -2468,6 +2590,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+        };
+    };
+    list_rules_api_automation_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"][];
+                };
+            };
+        };
+    };
+    create_rule_api_automation_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_rule_api_automation_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_rule_api_automation_rules__rule_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

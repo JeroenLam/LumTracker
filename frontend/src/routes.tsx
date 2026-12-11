@@ -3,6 +3,7 @@ import { Navigate } from "react-router-dom";
 import { RequireAuth } from "@/auth/RequireAuth";
 import { MediaPage } from "@/features/media/MediaPage";
 import { Shell } from "@/layout/Shell";
+import { AutomationPage } from "@/pages/AutomationPage";
 import { CalendarPage } from "@/pages/CalendarPage";
 import { ImportExportPage } from "@/pages/ImportExportPage";
 import { IntegrationsPage } from "@/pages/IntegrationsPage";
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
           { path: "search", element: <SearchPage /> },
           { path: "media/:id", element: <MediaPage /> },
           { path: "calendar", element: <CalendarPage /> },
+          { path: "automation", element: <AutomationPage /> },
           { path: "import-export", element: <ImportExportPage /> },
           { path: "settings/integrations", element: <IntegrationsPage /> },
           { path: "*", element: <NotFoundPage /> },
