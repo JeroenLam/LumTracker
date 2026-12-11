@@ -9,6 +9,16 @@ A self-hosted, self-contained **anime & manga tracker** that runs in a single Do
 See the [roadmap epic](https://github.com/JeroenLam/LumTracker/issues/1) for the plan and
 [docs/architecture.md](docs/architecture.md) for design notes.
 
+## Quick start (Docker)
+
+```sh
+mkdir -p data
+PUID=$(id -u) PGID=$(id -g) docker compose up -d --build
+```
+
+Then open <http://localhost:8000>. Data lives in `./data`. See
+[docs/docker.md](docs/docker.md) for configuration, upgrades and backups.
+
 ## Repository layout
 
 | Path | Purpose |
