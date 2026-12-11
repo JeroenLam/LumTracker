@@ -114,6 +114,9 @@ class AggregationSettings(BaseModel):
     match_threshold: float = Field(default=0.9, ge=0.5, le=1.0)
     #: Per provider call, seconds.
     provider_timeout: float = Field(default=30.0, gt=0)
+    #: Seconds a provider's discovery list (seasonal/trending/popular/recommendations) is
+    #: reused before asking again; ``0`` disables the cache.
+    discovery_cache_seconds: float = Field(default=900.0, ge=0)
     #: Hours before metadata/units are considered stale, per release status
     #: (``releasing``, ``finished``, ...). Missing statuses use built-in defaults.
     metadata_ttl_hours: dict[str, float] = Field(default_factory=dict)

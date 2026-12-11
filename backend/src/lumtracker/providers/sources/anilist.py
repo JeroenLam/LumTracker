@@ -28,6 +28,7 @@ from lumtracker.models.enums import (
 )
 from lumtracker.providers.base import MetadataProvider, ProviderCapabilities
 from lumtracker.providers.client import ProviderHttpClient, RateLimiter, TTLCache
+from lumtracker.providers.discovery import DiscoveryKind, Season, season_of
 from lumtracker.providers.dto import (
     CreditDTO,
     ImageDTO,
@@ -38,7 +39,12 @@ from lumtracker.providers.dto import (
     TitleDTO,
     UnitInfo,
 )
-from lumtracker.providers.errors import NotFound, ProviderConfigError, ProviderError
+from lumtracker.providers.errors import (
+    NotFound,
+    ProviderConfigError,
+    ProviderError,
+    UnsupportedOperation,
+)
 from lumtracker.providers.registry import register_provider
 
 ENDPOINT = "https://graphql.anilist.co"
@@ -61,6 +67,53 @@ query ($q: String, $type: MediaType, $limit: Int) {
   }
 }
 """
+
+_CARD_FIELDS = """
+      id
+      type
+      format
+      countryOfOrigin
+      title { romaji english native }
+      startDate { year }
+      coverImage { large }
+      siteUrl
+"""
+
+_DISCOVER_QUERY = (
+    """
+query ($type: MediaType, $season: MediaSeason, $year: Int, $sort: [MediaSort], $limit: Int) {
+  Page(perPage: $limit) {
+    media(type: $type, season: $season, seasonYear: $year, sort: $sort, isAdult: false) {"""
+    + _CARD_FIELDS
+    + """    }
+  }
+}
+"""
+)
+
+_RECOMMENDATIONS_QUERY = (
+    """
+query ($id: Int, $type: MediaType, $limit: Int) {
+  Media(id: $id, type: $type) {
+    recommendations(sort: RATING_DESC, perPage: $limit) {
+      nodes {
+        rating
+        mediaRecommendation {"""
+    + _CARD_FIELDS
+    + """        }
+      }
+    }
+  }
+}
+"""
+)
+
+#: ``discover`` kind -> AniList ``MediaSort``.
+_DISCOVERY_SORT = {
+    DiscoveryKind.SEASONAL: "POPULARITY_DESC",
+    DiscoveryKind.TRENDING: "TRENDING_DESC",
+    DiscoveryKind.POPULAR: "POPULARITY_DESC",
+}
 
 _DETAILS_QUERY = """
 query ($id: Int, $type: MediaType) {
@@ -244,6 +297,8 @@ class AniListProvider(MetadataProvider):
         has_units=True,
         has_schedule=True,
         options=("rate_limit_per_minute",),
+        discovery=frozenset(DiscoveryKind),
+        has_recommendations=True,
     )
 
     def __init__(
@@ -323,27 +378,98 @@ class AniListProvider(MetadataProvider):
             _SEARCH_QUERY, {"q": query, "type": _MEDIA_TYPE[media_type], "limit": limit}
         )
         page = data.get("Page") or {}
-        results: list[SearchResult] = []
         try:
-            for item in (page.get("media") or [])[:limit]:
-                title = _best_title(item.get("title"))
-                if title is None:
-                    continue
-                results.append(
-                    SearchResult(
-                        provider=self.name,
-                        external_id=str(item["id"]),
-                        media_type=media_type,
-                        title=title,
-                        format=_map_format(item.get("format"), item.get("countryOfOrigin")),
-                        year=(item.get("startDate") or {}).get("year"),
-                        cover_url=(item.get("coverImage") or {}).get("large"),
-                        url=item.get("siteUrl"),
-                    )
-                )
+            return self._cards(page.get("media") or [], media_type, limit)
         except (KeyError, TypeError, AttributeError, ValueError) as exc:
             raise ProviderError("malformed AniList search response", provider=self.name) from exc
+
+    def _cards(self, items: Any, media_type: MediaType, limit: int) -> list[SearchResult]:
+        """Map AniList media cards to results, skipping untitled ones, at most ``limit``."""
+        results: list[SearchResult] = []
+        for item in items:
+            if item is None:
+                continue
+            title = _best_title(item.get("title"))
+            if title is None:
+                continue
+            results.append(
+                SearchResult(
+                    provider=self.name,
+                    external_id=str(item["id"]),
+                    media_type=media_type,
+                    title=title,
+                    format=_map_format(item.get("format"), item.get("countryOfOrigin")),
+                    year=(item.get("startDate") or {}).get("year"),
+                    cover_url=(item.get("coverImage") or {}).get("large"),
+                    url=item.get("siteUrl"),
+                )
+            )
+            if len(results) >= limit:
+                break
         return results
+
+    # -- discovery --------------------------------------------------------------------
+
+    def can_discover(self, kind: DiscoveryKind, media_type: MediaType) -> bool:
+        # AniList seasons only exist for anime.
+        if kind is DiscoveryKind.SEASONAL and media_type is not MediaType.ANIME:
+            return False
+        return super().can_discover(kind, media_type)
+
+    async def discover(
+        self,
+        kind: DiscoveryKind,
+        media_type: MediaType,
+        *,
+        season: Season | None = None,
+        year: int | None = None,
+        limit: int = 20,
+    ) -> list[SearchResult]:
+        if not self.can_discover(kind, media_type):
+            self.require_support(media_type)
+            raise UnsupportedOperation(
+                f"AniList has no {kind.value} list for {media_type.value}", provider=self.name
+            )
+        if limit < 1:
+            return []
+        variables: dict[str, Any] = {
+            "type": _MEDIA_TYPE[media_type],
+            "sort": [_DISCOVERY_SORT[kind]],
+            "limit": limit,
+        }
+        if kind is DiscoveryKind.SEASONAL:
+            today = datetime.now(UTC).date()
+            variables["season"] = (season or season_of(today)).name
+            variables["year"] = year or today.year
+        data = await self._query(_DISCOVER_QUERY, variables)
+        page = data.get("Page") or {}
+        try:
+            return self._cards(page.get("media") or [], media_type, limit)
+        except (KeyError, TypeError, AttributeError, ValueError) as exc:
+            raise ProviderError("malformed AniList discovery response", provider=self.name) from exc
+
+    async def recommendations(
+        self, external_id: str, media_type: MediaType, *, limit: int = 20
+    ) -> list[SearchResult]:
+        self.require_support(media_type)
+        if limit < 1:
+            return []
+        media = await self._media(_RECOMMENDATIONS_QUERY, external_id, media_type, limit=limit)
+        try:
+            nodes = (media.get("recommendations") or {}).get("nodes") or []
+            # Net-negative votes are "not similar"; works AniList dropped are null.
+            cards = [
+                n["mediaRecommendation"]
+                for n in nodes
+                if isinstance(n, dict)
+                and n.get("mediaRecommendation")
+                and (n.get("rating") or 0) >= 0
+            ]
+            return self._cards(cards, media_type, limit)
+        except (KeyError, TypeError, AttributeError, ValueError) as exc:
+            raise ProviderError(
+                "malformed AniList recommendations response", provider=self.name
+            ) from exc
 
     # -- details ----------------------------------------------------------------------
 

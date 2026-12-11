@@ -1,0 +1,13 @@
+{
+  "data": [
+    {"entry": {"mal_id": 38000, "url": "https://myanimelist.net/anime/38000/Kimetsu_no_Yaiba", "title": "Kimetsu no Yaiba",
+               "images": {"jpg": {"image_url": "https://cdn.myanimelist.net/images/anime/1286/99889.jpg", "large_image_url": "https://cdn.myanimelist.net/images/anime/1286/99889l.jpg"}}},
+     "url": "https://myanimelist.net/recommendations/anime/38000-52991", "votes": 12},
+    {"entry": {"mal_id": 40001, "url": "https://myanimelist.net/anime/40001/Example_Movie", "title": "Example Movie",
+               "images": {"jpg": {}}},
+     "url": "https://myanimelist.net/recommendations/anime/40001-52991", "votes": 40},
+    {"entry": null, "votes": 99},
+    {"entry": {"mal_id": 38000, "url": "https://myanimelist.net/anime/38000/Kimetsu_no_Yaiba", "title": "Kimetsu no Yaiba", "images": {"jpg": {}}},
+     "votes": 1}
+  ]
+}

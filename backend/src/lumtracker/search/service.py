@@ -124,19 +124,19 @@ class SearchService:
             for rank, hit in enumerate(hits):
                 by_type[t].append((rank, priority[p.name], hit))
         for p in providers:
-            report.providers.append(_summarise(p, per_provider[p.name]))
+            report.providers.append(summarise(p, per_provider[p.name]))
 
         for t in sorted(by_type, key=lambda m: m.value):
             ranked = [h for _, _, h in sorted(by_type[t], key=lambda x: (x[0], x[1]))]
             for group in group_search_results(ranked, threshold=self._settings.match_threshold):
                 group.sort(key=lambda r: priority[r.provider])
                 report.items.append(SearchItem(t, group))
-        await self._annotate(session, user_id, report.items)
-        report.items = _merge_known(report.items, priority)[:limit]
+        await self.annotate(session, user_id, report.items)
+        report.items = merge_known(report.items, priority)[:limit]
         return report
 
     @staticmethod
-    async def _annotate(session: AsyncSession, user_id: int, items: list[SearchItem]) -> None:
+    async def annotate(session: AsyncSession, user_id: int, items: list[SearchItem]) -> None:
         """Fill in ``media_id`` / ``library_entry_id`` from the database."""
         refs = {
             (canonical_namespace(s.provider), s.media_type, s.external_id)
@@ -175,7 +175,7 @@ class SearchService:
                     item.library_entry_id = in_library.get(item.media_id)
 
 
-def _summarise(
+def summarise(
     provider: MetadataProvider, calls: list[tuple[ProviderStatus, int, str | None]]
 ) -> ProviderReport:
     """Fold one provider's per-media-type calls into a single status."""
@@ -193,7 +193,7 @@ def _summarise(
     return ProviderReport(provider.name, provider.display_name, status, count, error)
 
 
-def _merge_known(items: list[SearchItem], priority: dict[str, int]) -> list[SearchItem]:
+def merge_known(items: list[SearchItem], priority: dict[str, int]) -> list[SearchItem]:
     """Merge items the database already knows to be the same ``Media`` (cross-references)."""
     merged: list[SearchItem] = []
     seen: dict[int, SearchItem] = {}

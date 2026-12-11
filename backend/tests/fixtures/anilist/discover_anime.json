@@ -1,0 +1,17 @@
+{"data": {"Page": {"media": [
+  {"id": 170068, "type": "ANIME", "format": "TV", "countryOfOrigin": "JP",
+   "title": {"romaji": "Sousou no Frieren 2nd Season", "english": "Frieren: Beyond Journey's End Season 2", "native": "葬送のフリーレン 第2期"},
+   "startDate": {"year": 2026}, "coverImage": {"large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx170068.jpg"},
+   "siteUrl": "https://anilist.co/anime/170068"},
+  {"id": 101922, "type": "ANIME", "format": "TV", "countryOfOrigin": "JP",
+   "title": {"romaji": "Kimetsu no Yaiba", "english": "Demon Slayer", "native": "鬼滅の刃"},
+   "startDate": {"year": 2019}, "coverImage": {"large": null},
+   "siteUrl": "https://anilist.co/anime/101922"},
+  null,
+  {"id": 999002, "type": "ANIME", "format": "TV", "countryOfOrigin": "JP",
+   "title": {"romaji": null, "english": null, "native": null},
+   "startDate": {"year": null}, "coverImage": null, "siteUrl": null},
+  {"id": 120000, "type": "ANIME", "format": "MOVIE", "countryOfOrigin": "JP",
+   "title": {"romaji": "Example Movie", "english": null, "native": null},
+   "startDate": {"year": 2025}, "coverImage": null, "siteUrl": "https://anilist.co/anime/120000"}
+]}}}

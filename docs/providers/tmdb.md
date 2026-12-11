@@ -51,8 +51,24 @@ Notes:
 * Seasons are fetched with `append_to_response=season/N` in chunks of 20 per request; details and
   units share one cached details request. Rate limit 30 requests/second, cache 30 minutes.
 
+## Discovery
+
+Capabilities: `trending` and `popular` lists plus recommendations; **no seasonal chart** (TMDB has
+none, so the discovery service simply does not ask TMDB for it).
+
+| Method | Endpoint |
+|---|---|
+| `discover(trending)` | `/trending/{movie,tv}/week` |
+| `discover(popular)` | `/{movie,tv}/popular` |
+| `recommendations` | `/{movie,tv}/{id}/recommendations` |
+
+Only the first page (20 hits) is read. Hits are mapped like search results (poster from the
+configuration endpoint, year from the release date); untitled and repeated ids are skipped.
+
 ## Tests
 
 The sandbox cannot reach TMDB, so `tests/fixtures/tmdb/*` are hand-written to match the documented
 response shapes, not recordings. Re-record them when you have network access. The shared provider
-contract runs against them, plus pagination, missing fields, 401, 429 and secrecy tests.
+contract runs against them, plus pagination, missing fields, 401, 429 and secrecy tests. The
+discovery fixtures (`trending_movie.json`, `popular_tv.json`, `recommendations_*.json`) are
+hand-written from the documented shapes too.

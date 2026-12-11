@@ -195,6 +195,11 @@ See [calendar.md](calendar.md).
 
 Per-user statistics and yearly recap; see [stats.md](stats.md).
 
+## Discovery
+
+Seasonal charts, trending/popular lists and "because you liked X" recommendations from the
+providers, minus what the user already tracks; see [discovery.md](discovery.md).
+
 ## Franchises
 
 Related works grouped into franchises on read; see [franchise.md](franchise.md).

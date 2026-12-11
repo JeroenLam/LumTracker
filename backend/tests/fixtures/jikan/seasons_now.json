@@ -1,0 +1,18 @@
+{
+  "pagination": {"last_visible_page": 3, "has_next_page": true},
+  "data": [
+    {"mal_id": 52991, "url": "https://myanimelist.net/anime/52991/Sousou_no_Frieren", "title": "Sousou no Frieren",
+     "title_english": "Frieren: Beyond Journey's End", "type": "TV", "year": 2023,
+     "images": {"jpg": {"image_url": "https://cdn.myanimelist.net/images/anime/1015/138006.jpg", "large_image_url": "https://cdn.myanimelist.net/images/anime/1015/138006l.jpg"}},
+     "synopsis": "The adventure is over.\n\n[Written by MAL Rewrite]"},
+    {"mal_id": 38000, "url": "https://myanimelist.net/anime/38000/Kimetsu_no_Yaiba", "title": "Kimetsu no Yaiba",
+     "title_english": "Demon Slayer: Kimetsu no Yaiba", "type": "TV", "year": 2019,
+     "images": {"jpg": {"image_url": "https://cdn.myanimelist.net/images/anime/1286/99889.jpg"}}, "synopsis": null},
+    {"mal_id": 52991, "url": "https://myanimelist.net/anime/52991/Sousou_no_Frieren", "title": "Sousou no Frieren",
+     "type": "TV", "year": 2023, "images": {"jpg": {}}, "synopsis": null},
+    {"mal_id": 40001, "url": "https://myanimelist.net/anime/40001/Example_Movie", "title": "Example Movie",
+     "title_english": null, "type": "Movie", "year": null,
+     "aired": {"from": "2025-06-01T00:00:00+00:00", "prop": {"from": {"day": 1, "month": 6, "year": 2025}}},
+     "images": {"jpg": {}}, "synopsis": null}
+  ]
+}

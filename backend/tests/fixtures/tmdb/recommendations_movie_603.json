@@ -1,0 +1,13 @@
+{
+  "page": 1,
+  "total_pages": 1,
+  "total_results": 2,
+  "results": [
+    {"adult": false, "id": 1892, "media_type": "movie", "original_language": "en", "original_title": "Return of the Jedi",
+     "title": "Return of the Jedi", "overview": "Luke Skywalker returns.", "poster_path": "/jx5p0aHlbPXqe3AH9G15NvmWaqQ.jpg",
+     "release_date": "1983-05-25", "popularity": 30.2},
+    {"adult": false, "id": 1893, "media_type": "movie", "original_language": "en", "original_title": "Star Wars: Episode I",
+     "title": "Star Wars: Episode I", "overview": "The Trade Federation.", "poster_path": null,
+     "release_date": "1999-05-19", "popularity": 20.0}
+  ]
+}

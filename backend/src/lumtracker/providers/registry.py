@@ -23,8 +23,27 @@ logger = logging.getLogger(__name__)
 _PROVIDER_CLASSES: dict[str, type[MetadataProvider]] = {}
 
 
+def check_discovery_support(cls: type[MetadataProvider]) -> None:
+    """Raise ``ValueError`` unless declared discovery capabilities match the implementation.
+
+    Mirrors the integrations' ``supports_*`` rule: a flag without an override would fail at
+    runtime, an override without a flag would be silently ignored by the discovery service.
+    """
+    caps = cls.capabilities
+    for declared, method in (
+        (bool(caps.discovery), "discover"),
+        (caps.has_recommendations, "recommendations"),
+    ):
+        implemented = getattr(cls, method) is not getattr(MetadataProvider, method)
+        if declared and not implemented:
+            raise ValueError(f"{cls.__name__} declares {method} support but does not implement it")
+        if implemented and not declared:
+            raise ValueError(f"{cls.__name__} implements {method} but does not declare it")
+
+
 def register_provider[P: type[MetadataProvider]](cls: P) -> P:
     """Class decorator adding a provider to the global class registry."""
+    check_discovery_support(cls)
     name = cls.name
     if name != name.lower() or not name.replace("_", "").isalnum():
         raise ValueError(f"provider name {name!r} must be lowercase alphanumeric/underscore")
@@ -126,6 +145,8 @@ class ProviderRegistry:
                     "has_units": caps.has_units,
                     "has_schedule": caps.has_schedule,
                     "requires_api_key": caps.requires_api_key,
+                    "discovery": sorted(k.value for k in caps.discovery),
+                    "has_recommendations": caps.has_recommendations,
                     "options": list(caps.options),
                     "error": self._errors.get(name),
                 }

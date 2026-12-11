@@ -28,6 +28,7 @@ from lumtracker.models.enums import (
 )
 from lumtracker.providers.base import MetadataProvider, ProviderCapabilities
 from lumtracker.providers.client import ProviderHttpClient, RateLimiter, TTLCache
+from lumtracker.providers.discovery import DiscoveryKind, Season
 from lumtracker.providers.dto import (
     CreditDTO,
     ImageDTO,
@@ -38,7 +39,7 @@ from lumtracker.providers.dto import (
     TitleDTO,
     UnitInfo,
 )
-from lumtracker.providers.errors import NotFound, ProviderError
+from lumtracker.providers.errors import NotFound, ProviderError, UnsupportedOperation
 from lumtracker.providers.registry import register_provider
 
 BASE_URL = "https://api.jikan.moe/v4"
@@ -47,6 +48,16 @@ MAX_SEARCH_LIMIT = 25
 #: Guard against a server that always says ``has_next_page`` (100 episodes per page).
 MAX_EPISODE_PAGES = 50
 CACHE_TTL = 24 * 3600.0
+#: Charts and rankings move daily; do not hold them as long as static details.
+DISCOVERY_CACHE_TTL = 3600.0
+
+#: ``top`` endpoint filter per list kind, per media type (``None``: the list does not exist).
+_TOP_FILTER: dict[tuple[DiscoveryKind, MediaType], str] = {
+    (DiscoveryKind.TRENDING, MediaType.ANIME): "airing",
+    (DiscoveryKind.TRENDING, MediaType.MANGA): "publishing",
+    (DiscoveryKind.POPULAR, MediaType.ANIME): "bypopularity",
+    (DiscoveryKind.POPULAR, MediaType.MANGA): "bypopularity",
+}
 
 _STATUS: dict[str, ReleaseStatus] = {
     "finished airing": ReleaseStatus.FINISHED,
@@ -201,6 +212,17 @@ def _start_year(item: Mapping[str, Any], media_type: MediaType) -> int | None:
     return started.year if started else None
 
 
+def _unique(results: list[SearchResult]) -> list[SearchResult]:
+    """``results`` without repeated ids (seasonal listings repeat long-running shows)."""
+    seen: set[str] = set()
+    out = []
+    for r in results:
+        if r.external_id not in seen:
+            seen.add(r.external_id)
+            out.append(r)
+    return out
+
+
 def _number(value: Any, default: float, low: float, high: float) -> float:
     """``value`` as a number clamped to ``[low, high]``; ``default`` if unset or not numeric."""
     if isinstance(value, bool) or not isinstance(value, int | float | str):
@@ -222,6 +244,8 @@ class JikanProvider(MetadataProvider):
         has_units=True,
         has_schedule=True,
         options=("sfw", "timeout_seconds", "retries", "deadline_seconds"),
+        discovery=frozenset(DiscoveryKind),
+        has_recommendations=True,
     )
 
     def __init__(
@@ -291,6 +315,75 @@ class JikanProvider(MetadataProvider):
             description=clean_synopsis(item.get("synopsis")),
             url=item.get("url"),
         )
+
+    # -- discovery -------------------------------------------------------------------
+
+    def can_discover(self, kind: DiscoveryKind, media_type: MediaType) -> bool:
+        # Only anime has seasons; manga has trending/popular (publishing / by popularity).
+        if kind is DiscoveryKind.SEASONAL:
+            return media_type is MediaType.ANIME
+        return super().can_discover(kind, media_type)
+
+    async def discover(
+        self,
+        kind: DiscoveryKind,
+        media_type: MediaType,
+        *,
+        season: Season | None = None,
+        year: int | None = None,
+        limit: int = 20,
+    ) -> list[SearchResult]:
+        if not self.can_discover(kind, media_type):
+            self.require_support(media_type)
+            raise UnsupportedOperation(
+                f"Jikan has no {kind.value} list for {media_type.value}", provider=self.name
+            )
+        params: dict[str, Any] = {"limit": max(1, min(limit, MAX_SEARCH_LIMIT))}
+        if self._sfw:
+            params["sfw"] = "true"
+        if kind is DiscoveryKind.SEASONAL:
+            # ``/seasons/now`` is the running season; an explicit one needs both parts.
+            url = (
+                f"/seasons/{year}/{season.value}"
+                if season is not None and year is not None
+                else "/seasons/now"
+            )
+        else:
+            url = f"/top/{_slug(media_type)}"
+            params["filter"] = _TOP_FILTER[(kind, media_type)]
+        payload = await self._http.request_json(
+            "GET", url, params=params, cache_ttl=DISCOVERY_CACHE_TTL
+        )
+        items = self._payload(payload, list)
+        try:
+            return _unique([self._search_result(i, media_type) for i in items])[:limit]
+        except _MAPPING_ERRORS as exc:
+            raise ProviderError(
+                f"unexpected Jikan discovery response: {exc}", provider=self.name
+            ) from exc
+
+    async def recommendations(
+        self, external_id: str, media_type: MediaType, *, limit: int = 20
+    ) -> list[SearchResult]:
+        self.require_support(media_type)
+        mal_id = self._check_id(external_id)
+        payload = await self._http.request_json(
+            "GET",
+            f"/{_slug(media_type)}/{mal_id}/recommendations",
+            cache_ttl=DISCOVERY_CACHE_TTL,
+        )
+        items = self._payload(payload, list)
+        try:
+            # Most-voted first; the entry carries only id, title, url and images.
+            ranked = sorted(
+                (i for i in items if _as_mapping(i).get("entry")),
+                key=lambda i: -(i.get("votes") if isinstance(i.get("votes"), int) else 0),
+            )
+            return _unique([self._search_result(i["entry"], media_type) for i in ranked])[:limit]
+        except _MAPPING_ERRORS as exc:
+            raise ProviderError(
+                f"unexpected Jikan recommendations response: {exc}", provider=self.name
+            ) from exc
 
     # -- details ---------------------------------------------------------------------
 

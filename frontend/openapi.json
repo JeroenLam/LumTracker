@@ -531,6 +531,29 @@
         "title": "BackupUnit",
         "type": "object"
       },
+      "BecauseOut": {
+        "description": "The work recommendations were computed from.",
+        "properties": {
+          "media_id": {
+            "title": "Media Id",
+            "type": "integer"
+          },
+          "media_type": {
+            "$ref": "#/components/schemas/MediaType"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_id",
+          "title",
+          "media_type"
+        ],
+        "title": "BecauseOut",
+        "type": "object"
+      },
       "CalendarItem": {
         "description": "One unit releasing in the requested range.",
         "properties": {
@@ -1155,6 +1178,80 @@
         ],
         "title": "CreditRole",
         "type": "string"
+      },
+      "DiscoverKind": {
+        "description": "What to list: a provider list, or recommendations similar to one work.",
+        "enum": [
+          "seasonal",
+          "trending",
+          "popular",
+          "because"
+        ],
+        "title": "DiscoverKind",
+        "type": "string"
+      },
+      "DiscoverOut": {
+        "description": "Discovery response: results (never in the library) plus per-provider status.",
+        "properties": {
+          "because": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BecauseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DiscoverKind"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderOut"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ResultOut"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Season"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "kind",
+          "season",
+          "year",
+          "because",
+          "results",
+          "providers"
+        ],
+        "title": "DiscoverOut",
+        "type": "object"
       },
       "EntryDetail": {
         "description": "An entry plus the ids of the individual units marked consumed.",
@@ -3882,6 +3979,17 @@
         "title": "SearchOut",
         "type": "object"
       },
+      "Season": {
+        "description": "Meteorological season used by anime charts.",
+        "enum": [
+          "winter",
+          "spring",
+          "summer",
+          "fall"
+        ],
+        "title": "Season",
+        "type": "string"
+      },
       "SetupIn": {
         "description": "First-run setup body.",
         "properties": {
@@ -5525,6 +5633,154 @@
         "summary": "Rotate Feed Token",
         "tags": [
           "calendar"
+        ]
+      }
+    },
+    "/api/discover": {
+      "get": {
+        "description": "Works to look at next, minus everything already in the library or its franchises.\n\n``seasonal`` / ``trending`` / ``popular`` ask every provider that offers the list;\n``because`` needs ``entry_id`` or ``media_id`` and asks providers for recommendations\nsimilar to that work. A failing provider only degrades its own entry in ``providers``.",
+        "operationId": "discover_api_discover_get",
+        "parameters": [
+          {
+            "description": "Which list to build",
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/DiscoverKind",
+              "description": "Which list to build"
+            }
+          },
+          {
+            "description": "Restrict to one media type",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MediaType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Restrict to one media type",
+              "title": "Type"
+            }
+          },
+          {
+            "description": "Seasonal only; default: current",
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Season"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Seasonal only; default: current",
+              "title": "Season"
+            }
+          },
+          {
+            "description": "Seasonal only",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2200,
+                  "minimum": 1900,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Seasonal only",
+              "title": "Year"
+            }
+          },
+          {
+            "description": "Because: your library entry",
+            "in": "query",
+            "name": "entry_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Because: your library entry",
+              "title": "Entry Id"
+            }
+          },
+          {
+            "description": "Because: a media id",
+            "in": "query",
+            "name": "media_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Because: a media id",
+              "title": "Media Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discover",
+        "tags": [
+          "discover"
         ]
       }
     },

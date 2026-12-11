@@ -1,0 +1,13 @@
+{"data": {"Media": {"recommendations": {"nodes": [
+  {"rating": 412, "mediaRecommendation": {"id": 101922, "type": "ANIME", "format": "TV", "countryOfOrigin": "JP",
+    "title": {"romaji": "Kimetsu no Yaiba", "english": "Demon Slayer", "native": "鬼滅の刃"},
+    "startDate": {"year": 2019}, "coverImage": {"large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx101922.jpg"},
+    "siteUrl": "https://anilist.co/anime/101922"}},
+  {"rating": 120, "mediaRecommendation": {"id": 120000, "type": "ANIME", "format": "MOVIE", "countryOfOrigin": "JP",
+    "title": {"romaji": "Example Movie", "english": null, "native": null},
+    "startDate": {"year": 2025}, "coverImage": null, "siteUrl": null}},
+  {"rating": 30, "mediaRecommendation": null},
+  {"rating": -4, "mediaRecommendation": {"id": 555, "type": "ANIME", "format": "TV", "countryOfOrigin": "JP",
+    "title": {"romaji": "Disliked Pick", "english": null, "native": null},
+    "startDate": {"year": 2001}, "coverImage": null, "siteUrl": null}}
+]}}}}

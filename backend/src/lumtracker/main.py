@@ -26,6 +26,7 @@ from lumtracker.db import (
     database_url,
     run_migrations,
 )
+from lumtracker.discovery.router import router as discovery_router
 from lumtracker.errors import register_exception_handlers
 from lumtracker.franchise.router import router as franchise_router
 from lumtracker.integrations import build_integrations
@@ -134,6 +135,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(calendar_router)
     app.include_router(stats_router)
     app.include_router(search_router)
+    app.include_router(discovery_router)
     app.include_router(media_router)
     app.include_router(scheduler_router)
     app.include_router(notifications_router)

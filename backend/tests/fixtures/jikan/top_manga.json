@@ -1,0 +1,10 @@
+{
+  "pagination": {"last_visible_page": 1, "has_next_page": false},
+  "data": [
+    {"mal_id": 2, "url": "https://myanimelist.net/manga/2/Berserk", "title": "Berserk", "title_english": "Berserk", "type": "Manga",
+     "published": {"from": "1989-08-25T00:00:00+00:00", "prop": {"from": {"day": 25, "month": 8, "year": 1989}}},
+     "images": {"jpg": {"image_url": "https://cdn.myanimelist.net/images/manga/1/157897.jpg"}}, "synopsis": "Guts, a former mercenary."},
+    {"mal_id": 13, "url": "https://myanimelist.net/manga/13/One_Piece", "title": "One Piece", "type": "Manga",
+     "images": {"jpg": {}}, "synopsis": null}
+  ]
+}

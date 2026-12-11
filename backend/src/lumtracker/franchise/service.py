@@ -263,3 +263,17 @@ async def user_entries_by_media(
         )
         out.update({e.media_id: e for e in rows.unique().all()})
     return out
+
+
+async def franchise_members(session: AsyncSession, media_ids: Iterable[int]) -> set[int]:
+    """Every work in the same franchise as any of ``media_ids`` (the ids themselves included).
+
+    Uncapped, unlike :func:`franchise_of`: used to *exclude* related works (for example from
+    discovery lists), where a missing member would let a sequel of a tracked work through.
+    """
+    graph = await Graph.load(session)
+    covered: set[int] = set()
+    for media_id in media_ids:
+        if media_id not in covered:
+            covered.update(graph.component(media_id)[0])
+    return covered

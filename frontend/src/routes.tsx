@@ -5,6 +5,7 @@ import { MediaPage } from "@/features/media/MediaPage";
 import { Shell } from "@/layout/Shell";
 import { AutomationPage } from "@/pages/AutomationPage";
 import { CalendarPage } from "@/pages/CalendarPage";
+import { DiscoverPage } from "@/pages/DiscoverPage";
 import { ImportExportPage } from "@/pages/ImportExportPage";
 import { IntegrationsPage } from "@/pages/IntegrationsPage";
 import { LibraryPage } from "@/pages/LibraryPage";
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <Navigate to="/library" replace /> },
           { path: "library", element: <LibraryPage /> },
           { path: "search", element: <SearchPage /> },
+          { path: "discover", element: <DiscoverPage /> },
           { path: "media/:id", element: <MediaPage /> },
           { path: "calendar", element: <CalendarPage /> },
           { path: "stats", element: <StatsPage /> },
