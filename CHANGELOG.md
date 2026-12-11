@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   playback webhooks now mark exactly the played episode/movie watched, idempotently and under the
   instance's direction and conflict policy. New per-instance settings `scrobble` (on by default) and
   `scrobble_threshold` (default 90 %), plus an optional Plex account filter.
+- Subscribable iCalendar feed of upcoming releases (`GET /api/calendar.ics?token=...`) with a per-user, hashed, revocable feed token managed from the Calendar page (migration `0010`).
 
 ## [0.1.0] - 2026-12-11
 

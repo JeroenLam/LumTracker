@@ -188,6 +188,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calendar Feed
+         * @description iCalendar feed of upcoming releases for the token owner's library.
+         *
+         *     Public by design (calendar apps cannot authenticate): the feed token is the credential.
+         *     A missing, wrong, revoked or rotated token (or a deactivated user) gives the same
+         *     ``404``. Supports ``ETag`` / ``If-None-Match`` (``304``); the token is never logged.
+         */
+        get: operations["get_calendar_feed_api_calendar_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Feed Status
+         * @description Whether the signed-in user has an active calendar feed token.
+         */
+        get: operations["get_feed_status_api_calendar_feed_get"];
+        put?: never;
+        /**
+         * Rotate Feed Token
+         * @description Create the feed token, or replace it (the previous URL stops working at once).
+         */
+        post: operations["rotate_feed_token_api_calendar_feed_post"];
+        /**
+         * Revoke Feed Token
+         * @description Disable the feed: the URL answers 404 from now on.
+         */
+        delete: operations["revoke_feed_token_api_calendar_feed_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export": {
         parameters: {
             query?: never;
@@ -1385,6 +1437,20 @@ export interface components {
             url: string | null;
         };
         /**
+         * FeedCreated
+         * @description Response that creates or rotates the token: the only time the URL is revealed.
+         */
+        FeedCreated: {
+            /** Created At */
+            created_at: string | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Path */
+            path: string;
+            /** Token */
+            token: string;
+        };
+        /**
          * FeedGroupOut
          * @description New units of one media item and kind, collapsed into a number range.
          */
@@ -1411,6 +1477,16 @@ export interface components {
             latest: string | null;
             /** Total Units */
             total_units: number;
+        };
+        /**
+         * FeedStatus
+         * @description Whether the user's calendar feed is enabled (the URL is never retrievable later).
+         */
+        FeedStatus: {
+            /** Created At */
+            created_at: string | null;
+            /** Enabled */
+            enabled: boolean;
         };
         /**
          * FieldChange
@@ -2503,6 +2579,96 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_calendar_feed_api_calendar_ics_get: {
+        parameters: {
+            query?: {
+                /** @description Per-user feed token */
+                token?: string | null;
+            };
+            header?: {
+                "if-none-match"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_feed_status_api_calendar_feed_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedStatus"];
+                };
+            };
+        };
+    };
+    rotate_feed_token_api_calendar_feed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedCreated"];
+                };
+            };
+        };
+    };
+    revoke_feed_token_api_calendar_feed_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -46,3 +46,18 @@ class ApiKey(Base):
     last_used_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
     expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
     revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
+
+
+class CalendarFeedToken(Base):
+    """The one token that grants read-only access to a user's iCalendar feed.
+
+    At most one row per user (rotating replaces it, revoking deletes it). Only the SHA-256
+    digest is stored; the plaintext is shown once, when it is created.
+    """
+
+    __tablename__ = "calendar_feed_token"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(cascade_fk("user.id"), unique=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)

@@ -410,6 +410,7 @@ def test_public_routes_are_exactly_the_expected_ones(fresh: TestClient) -> None:
         "POST /api/auth/setup",
         "POST /api/auth/login",
         "POST /api/integrations/webhook/{instance_id}",
+        "GET /api/calendar.ics",  # authenticated by its own per-user feed token
     }
 
 

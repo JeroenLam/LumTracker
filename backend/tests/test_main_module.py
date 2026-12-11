@@ -12,4 +12,6 @@ def test_main_runs_uvicorn_with_settings(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("LUMTRACKER_HOST", "127.0.0.1")
     with patch("lumtracker.__main__.uvicorn.run") as run:
         main()
-    run.assert_called_once_with("lumtracker.main:app", host="127.0.0.1", port=8123, log_config=None)
+    run.assert_called_once_with(
+        "lumtracker.main:app", host="127.0.0.1", port=8123, log_config=None, access_log=False
+    )

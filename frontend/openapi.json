@@ -1504,6 +1504,43 @@
         "title": "ExternalIdOut",
         "type": "object"
       },
+      "FeedCreated": {
+        "description": "Response that creates or rotates the token: the only time the URL is revealed.",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "created_at",
+          "token",
+          "path"
+        ],
+        "title": "FeedCreated",
+        "type": "object"
+      },
       "FeedGroupOut": {
         "description": "New units of one media item and kind, collapsed into a number range.",
         "properties": {
@@ -1574,6 +1611,33 @@
           "latest"
         ],
         "title": "FeedOut",
+        "type": "object"
+      },
+      "FeedStatus": {
+        "description": "Whether the user's calendar feed is enabled (the URL is never retrievable later).",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "created_at"
+        ],
+        "title": "FeedStatus",
         "type": "object"
       },
       "FieldChange": {
@@ -4370,6 +4434,122 @@
           }
         },
         "summary": "Get Calendar",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/api/calendar.ics": {
+      "get": {
+        "description": "iCalendar feed of upcoming releases for the token owner's library.\n\nPublic by design (calendar apps cannot authenticate): the feed token is the credential.\nA missing, wrong, revoked or rotated token (or a deactivated user) gives the same\n``404``. Supports ``ETag`` / ``If-None-Match`` (``304``); the token is never logged.",
+        "operationId": "get_calendar_feed_api_calendar_ics_get",
+        "parameters": [
+          {
+            "description": "Per-user feed token",
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Per-user feed token",
+              "title": "Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-none-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-None-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Calendar Feed",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/api/calendar/feed": {
+      "delete": {
+        "description": "Disable the feed: the URL answers 404 from now on.",
+        "operationId": "revoke_feed_token_api_calendar_feed_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Revoke Feed Token",
+        "tags": [
+          "calendar"
+        ]
+      },
+      "get": {
+        "description": "Whether the signed-in user has an active calendar feed token.",
+        "operationId": "get_feed_status_api_calendar_feed_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Feed Status",
+        "tags": [
+          "calendar"
+        ]
+      },
+      "post": {
+        "description": "Create the feed token, or replace it (the previous URL stops working at once).",
+        "operationId": "rotate_feed_token_api_calendar_feed_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rotate Feed Token",
         "tags": [
           "calendar"
         ]
