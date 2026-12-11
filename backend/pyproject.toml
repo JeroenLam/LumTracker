@@ -3,10 +3,20 @@ name = "lumtracker"
 version = "0.1.0"
 description = "Self-hosted anime & manga tracker"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "fastapi>=0.167.0",
+    "pydantic-settings>=2.16.4",
+    "uvicorn[standard]>=0.56.0",
+]
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.11"]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "httpx>=0.29.0",
+]
 
 [build-system]
 requires = ["hatchling"]
