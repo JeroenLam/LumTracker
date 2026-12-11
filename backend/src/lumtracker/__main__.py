@@ -15,6 +15,7 @@ def main() -> None:
         host=settings.host,
         port=settings.port,
         log_config=None,
+        access_log=False,  # LumTracker logs method and path itself; URLs can embed tokens
     )
 
 

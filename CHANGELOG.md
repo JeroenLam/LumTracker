@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Subscribable iCalendar feed of upcoming releases (`GET /api/calendar.ics?token=...`) with a per-user, hashed, revocable feed token managed from the Calendar page (migration `0010`).
+
 ## [0.1.0] - 2026-12-11
 
 ### Fixed

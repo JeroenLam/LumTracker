@@ -5,15 +5,15 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from lumtracker.auth.deps import current_user
-from lumtracker.calendar import service
+from lumtracker.auth.deps import current_user, public
+from lumtracker.calendar import feed, service
 from lumtracker.db import get_session
 from lumtracker.library.router import MediaSummary
-from lumtracker.models import UnitKind, User
+from lumtracker.models import CalendarFeedToken, UnitKind, User
 
 router = APIRouter(prefix="/api", tags=["calendar"])
 
@@ -109,4 +109,88 @@ async def get_new_feed(
         ],
         total_units=feed.total_units,
         latest=feed.latest,
+    )
+
+
+# --- subscribable iCalendar feed -------------------------------------------------------------
+
+FEED_PATH = "/api/calendar.ics"
+#: Calendar apps poll on their own schedule; let them (and proxies) reuse a response briefly.
+FEED_CACHE_CONTROL = "private, max-age=900"
+
+
+class FeedStatus(BaseModel):
+    """Whether the user's calendar feed is enabled (the URL is never retrievable later)."""
+
+    enabled: bool
+    created_at: datetime | None
+
+
+class FeedCreated(FeedStatus):
+    """Response that creates or rotates the token: the only time the URL is revealed."""
+
+    token: str
+    #: Path plus query of the feed; prepend the site origin to get the subscribable URL.
+    path: str
+
+
+def _status(row: CalendarFeedToken | None) -> FeedStatus:
+    return FeedStatus(enabled=row is not None, created_at=row.created_at if row else None)
+
+
+@router.get("/calendar/feed", response_model=FeedStatus)
+async def get_feed_status(session: DbSession, user: CurrentUser) -> FeedStatus:
+    """Whether the signed-in user has an active calendar feed token."""
+    return _status(await feed.get_token_row(session, user.id))
+
+
+@router.post("/calendar/feed", response_model=FeedCreated)
+async def rotate_feed_token(session: DbSession, user: CurrentUser) -> FeedCreated:
+    """Create the feed token, or replace it (the previous URL stops working at once)."""
+    token, row = await feed.rotate_token(session, user.id)
+    await session.commit()
+    status = _status(row)
+    return FeedCreated(
+        enabled=True, created_at=status.created_at, token=token, path=f"{FEED_PATH}?token={token}"
+    )
+
+
+@router.delete("/calendar/feed", status_code=204)
+async def revoke_feed_token(session: DbSession, user: CurrentUser) -> Response:
+    """Disable the feed: the URL answers 404 from now on."""
+    await feed.revoke_token(session, user.id)
+    await session.commit()
+    return Response(status_code=204)
+
+
+@router.get("/calendar.ics", response_class=Response)
+@public
+async def get_calendar_feed(
+    session: DbSession,
+    token: Annotated[str | None, Query(description="Per-user feed token")] = None,
+    if_none_match: Annotated[str | None, Header()] = None,
+) -> Response:
+    """iCalendar feed of upcoming releases for the token owner's library.
+
+    Public by design (calendar apps cannot authenticate): the feed token is the credential.
+    A missing, wrong, revoked or rotated token (or a deactivated user) gives the same
+    ``404``. Supports ``ETag`` / ``If-None-Match`` (``304``); the token is never logged.
+    """
+    user = await feed.user_for_token(session, token)
+    if user is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    body = await feed.build_feed(session, user.id)
+    etag = feed.etag_for(body)
+    headers = {
+        "ETag": etag,
+        "Cache-Control": FEED_CACHE_CONTROL,
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+    }
+    if if_none_match and etag in {v.strip().removeprefix("W/") for v in if_none_match.split(",")}:
+        return Response(status_code=304, headers=headers)
+    return Response(
+        content=body,
+        media_type="text/calendar; charset=utf-8",
+        headers={**headers, "Content-Disposition": 'inline; filename="lumtracker.ics"'},
     )

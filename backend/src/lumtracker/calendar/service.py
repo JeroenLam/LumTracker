@@ -63,6 +63,13 @@ async def releases(
 ) -> list[CalendarRow]:
     """Units with a ``released_at`` in the range for media in the user's library."""
     lo, hi = range_bounds(start, end)
+    return await releases_between(session, user_id, lo, hi)
+
+
+async def releases_between(
+    session: AsyncSession, user_id: int, lo: datetime, hi: datetime
+) -> list[CalendarRow]:
+    """Units released in ``[lo, hi)`` for media in the user's library (no span limit)."""
     stmt = (
         select(MediaUnit, Media, UnitProgress.unit_id.is_not(None))
         .join(Media, Media.id == MediaUnit.media_id)
