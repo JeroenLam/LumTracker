@@ -633,6 +633,32 @@ export interface paths {
         patch: operations["update_entry_api_library__entry_id__patch"];
         trace?: never;
     };
+    "/api/library/{entry_id}/relink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Relink Entry
+         * @description Fix a wrong match: point the entry at a different work, keeping the user's data.
+         *
+         *     The target is materialised (if given by provider reference), the entry's progress is
+         *     remapped by unit identity, and units that cannot be mapped are listed in the response.
+         *     If the user already tracks the target the call answers ``409`` unless ``merge`` is set.
+         *     With ``dry_run`` nothing is changed and the response describes the outcome. All of it
+         *     happens in a single transaction.
+         */
+        post: operations["relink_entry_api_library__entry_id__relink_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library/{entry_id}/units": {
         parameters: {
             query?: never;
@@ -1991,6 +2017,60 @@ export interface components {
          */
         ReleaseStatus: "not_yet_released" | "releasing" | "finished" | "hiatus" | "cancelled";
         /**
+         * RelinkOut
+         * @description Outcome (or, for ``dry_run``, the preview) of a re-link.
+         */
+        RelinkOut: {
+            /** Dry Run */
+            dry_run: boolean;
+            entry: components["schemas"]["EntryDetail"] | null;
+            /** Merged */
+            merged: boolean;
+            /** Progress After */
+            progress_after: number;
+            /** Progress Before */
+            progress_before: number;
+            /** Progress Clamped */
+            progress_clamped: boolean;
+            /** Requires Merge */
+            requires_merge: boolean;
+            /** Source Media Id */
+            source_media_id: number;
+            target: components["schemas"]["MediaSummary"];
+            /** Target Entry Id */
+            target_entry_id: number | null;
+            /** Units Mapped */
+            units_mapped: number;
+            /** Unmapped Units */
+            unmapped_units: components["schemas"]["UnmappedUnitOut"][];
+        };
+        /**
+         * RelinkRequest
+         * @description Re-link an entry to another work: a known ``media_id`` or a provider reference.
+         *
+         *     Exactly one form must be used. ``dry_run`` only reports what would happen; ``merge``
+         *     is required when the user already tracks the target.
+         */
+        RelinkRequest: {
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /** External Id */
+            external_id?: string | null;
+            /** Media Id */
+            media_id?: number | null;
+            media_type?: components["schemas"]["MediaType"] | null;
+            /**
+             * Merge
+             * @default false
+             */
+            merge: boolean;
+            /** Provider */
+            provider?: string | null;
+        };
+        /**
          * ResultOut
          * @description A de-duplicated search result.
          */
@@ -2223,6 +2303,19 @@ export interface components {
             season_number: number;
             /** State */
             state: string;
+        };
+        /**
+         * UnmappedUnitOut
+         * @description A consumed unit that has no counterpart on the new work.
+         */
+        UnmappedUnitOut: {
+            kind: components["schemas"]["UnitKind"];
+            /** Number */
+            number: number;
+            /** Season Number */
+            season_number: number;
+            /** Title */
+            title: string | null;
         };
         /**
          * UnmatchedOut
@@ -3416,6 +3509,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EntryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    relink_entry_api_library__entry_id__relink_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelinkOut"];
                 };
             };
             /** @description Validation Error */

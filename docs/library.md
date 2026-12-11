@@ -11,6 +11,7 @@ another user's entry answers `404`, never `403`, so ids do not leak.
 | `PATCH` | `/api/library/{id}` | Edit status, score, progress, dates, notes |
 | `DELETE` | `/api/library/{id}` | Remove from the library (media is kept) |
 | `POST` | `/api/library/{id}/units` | Bulk mark units consumed / un-consumed |
+| `POST` | `/api/library/{id}/relink` | Fix a wrong match: point the entry at another work |
 | `GET` | `/api/library/stats` | Counts, mean score, consumption totals |
 
 Adding media that LumTracker has never seen is the search API's job (#14); this API works
@@ -56,3 +57,36 @@ from the per-unit records. Per-unit records are what the Jellyfin/Plex integrati
 `total`, `by_status` (every status present, zero-filled), `by_type`, `mean_score` (unscored
 entries excluded), `units_consumed` per type and `minutes_watched` (progress × unit
 duration, excluding manga).
+
+## Fixing a wrong match (re-linking)
+
+`POST /api/library/{id}/relink` makes the entry point at a different work while keeping
+everything the user recorded (status, score, notes, dates, repeat count, progress).
+
+Body: the target as either `media_id` (already in LumTracker) or `provider` + `external_id`
++ `media_type` (materialised through the aggregation service, like adding by reference),
+plus optional `merge` and `dry_run` (both default `false`).
+
+* The target must be a different work of the **same media type** (`400` otherwise).
+* The whole operation, including materialising the target, runs in one transaction: any
+  failure leaves the entry and the catalogue exactly as they were.
+* The old `Media` row is not touched: other users may track it and `ExternalId` rows stay
+  unique per work. Other users' entries are never affected; the entry is addressed like
+  every other library call (someone else's entry answers `404`).
+* **Per-unit progress** is remapped by unit identity `(kind, season_number, number)`. Consumed
+  units with no counterpart on the target are returned in `unmapped_units` (never dropped
+  silently). The `progress` / `progress_volumes` counters are kept but clamped to the
+  target's known unit/volume count (`progress_clamped`), so counter-only progress survives.
+* **Merging**: if the user already tracks the target, the call answers `409` unless
+  `merge` is `true`. A merge folds the entry into the existing one (which survives; the
+  other is deleted): per-unit progress is the union (earlier date wins), `progress`,
+  `progress_volumes` and `repeat_count` take the larger value, `score` and `status` come
+  from the existing entry unless it has no score / is still `planning`, `started_on` is the
+  earlier date, `completed_on` the later, and differing notes are concatenated.
+* `dry_run` changes nothing and returns the same report (`entry` is `null`);
+  `requires_merge` tells the UI to ask for confirmation before sending `merge`.
+
+The response holds `merged`, `requires_merge`, `source_media_id`, `target` (a media
+summary), `target_entry_id`, `units_mapped`, `unmapped_units`, `progress_before`,
+`progress_after`, `progress_clamped` and the resulting `entry`. The media page offers this as
+**Wrong match?**: it searches the providers, previews with `dry_run` and confirms.
