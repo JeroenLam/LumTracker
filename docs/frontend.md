@@ -55,7 +55,8 @@ reverse-proxy mode there is no password form and no sign-out button.
 
 Add one entry to `MEDIA_TYPES` in `src/config/mediaTypes.ts` (id, label, unit naming).
 Tabs and labels are derived from it; unknown types degrade to a generic label rather than
-breaking.
+breaking. Set `single: true` for a one-unit type (films): progress renders as
+"Watched"/"Not watched" and the quick action marks it watched (see [movies-series.md](movies-series.md)).
 
 ## Adding a screen
 
