@@ -4,8 +4,11 @@ version = "0.1.0"
 description = "Self-hosted anime & manga tracker"
 requires-python = ">=3.12"
 dependencies = [
+    "aiosqlite>=0.22.1",
+    "alembic>=1.20.1",
     "fastapi>=0.167.0",
     "pydantic-settings>=2.16.4",
+    "sqlalchemy[asyncio]>=2.0",
     "uvicorn[standard]>=0.56.0",
 ]
 
@@ -16,6 +19,7 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "httpx>=0.29.0",
+    "pytest-asyncio>=1.5.0",
 ]
 
 [build-system]
@@ -28,6 +32,8 @@ packages = ["src/lumtracker"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100
