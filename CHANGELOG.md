@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Metadata provider framework: provider interface, registry, shared HTTP client with retry,
   rate limiting and caching, reusable contract tests.
 - AniList, MangaDex and Jikan (MyAnimeList) providers.
+- Authentication: secure-by-default API, local accounts (Argon2id, sessions, login throttling,
+  CSRF origin check), reverse-proxy header mode, API keys and admin user management.
 - Metadata aggregation: cross-provider matching, field-level merge, status-based refresh
   policy and an SSRF-hardened local image cache.
 - Dependabot for Actions, backend dependencies, Docker and (later) npm.

@@ -163,11 +163,13 @@ def test_session_dependency_provides_working_session(tmp_path: Path) -> None:
     from fastapi import Depends
     from sqlalchemy.ext.asyncio import AsyncSession
 
+    from lumtracker.auth.deps import public
     from lumtracker.db import get_session
 
     app = create_app(Settings(data_dir=tmp_path))
 
     @app.get("/api/_probe")
+    @public
     async def probe(session: AsyncSession = Depends(get_session)) -> dict[str, int]:  # noqa: B008
         return {"one": (await session.execute(text("select 1"))).scalar_one()}
 

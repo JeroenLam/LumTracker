@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 import lumtracker
+from lumtracker.auth.deps import public
 from lumtracker.config import Settings
 from lumtracker.main import app as module_app
 from lumtracker.main import create_app
@@ -63,6 +64,7 @@ def test_422_envelope() -> None:
     app = create_app(Settings())
 
     @app.post("/api/echo")
+    @public
     async def echo(body: Body) -> Body:
         return body
 
@@ -79,6 +81,7 @@ def test_http_exception_headers_and_custom_status() -> None:
     app = create_app(Settings())
 
     @app.get("/api/teapot")
+    @public
     async def teapot() -> None:
         raise HTTPException(418, "short and stout", headers={"X-Tea": "hot"})
 
@@ -92,6 +95,7 @@ def test_unknown_status_code_maps_to_generic() -> None:
     app = create_app(Settings())
 
     @app.get("/api/weird")
+    @public
     async def weird() -> None:
         raise HTTPException(499, "weird")
 
@@ -102,6 +106,7 @@ def test_500_envelope(caplog: pytest.LogCaptureFixture) -> None:
     app = create_app(Settings())
 
     @app.get("/api/boom")
+    @public
     async def boom() -> None:
         raise RuntimeError("secret detail")
 

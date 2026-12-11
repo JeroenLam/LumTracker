@@ -162,3 +162,7 @@ erDiagram
 2. Write a `MetadataProvider` that emits it.
 
 No migration is needed. Anything that *does* change columns follows the migration workflow above.
+
+## Authentication
+
+Every route requires authentication unless marked `@public`; see [auth.md](auth.md).
