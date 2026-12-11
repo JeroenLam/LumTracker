@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rules, bulk unit marking, filtering, search, sorting, pagination and statistics.
 - Metadata aggregation: cross-provider matching, field-level merge, status-based refresh
   policy and an SSRF-hardened local image cache.
+- In-process scheduler (APScheduler) with refresh jobs for tracked releasing items, persisted
+  job state that survives restarts, an internal event bus emitting `new_unit_available`
+  exactly once per new episode/chapter, and admin endpoints to inspect and trigger jobs.
 - Dependabot for Actions, backend dependencies, Docker and (later) npm.
 
 ### Changed

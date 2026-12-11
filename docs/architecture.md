@@ -9,7 +9,7 @@ Living document. Decisions are tracked in the [roadmap epic](https://github.com/
 | Backend | Python 3.12+, FastAPI |
 | Storage | SQLite (WAL) in `/data`, SQLAlchemy 2 + Alembic |
 | Frontend | React + TypeScript + Vite, served by the backend |
-| Jobs | In-process scheduler |
+| Jobs | In-process scheduler (APScheduler), see [scheduler.md](scheduler.md) |
 | Packaging | One Docker image, no external services |
 
 ## Principles
@@ -166,3 +166,8 @@ No migration is needed. Anything that *does* change columns follows the migratio
 ## Authentication
 
 Every route requires authentication unless marked `@public`; see [auth.md](auth.md).
+
+## Background jobs and events
+
+Refresh jobs and the internal event bus (`new_unit_available`) run inside the web process; see
+[scheduler.md](scheduler.md).
