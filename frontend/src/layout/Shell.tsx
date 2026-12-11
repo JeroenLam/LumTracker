@@ -16,6 +16,7 @@ export function Shell() {
   const status = useAuthStatus();
   const logout = useLogout();
   const user = status.data?.user;
+  const items = NAV_ITEMS.filter((item) => !item.adminOnly || user?.is_admin);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -23,7 +24,7 @@ export function Shell() {
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2">
           <span className="text-lg font-bold text-brand-600 dark:text-brand-500">LumTracker</span>
           <nav aria-label="Main" className="hidden gap-1 sm:flex">
-            {NAV_ITEMS.map((item) => (
+            {items.map((item) => (
               <NavLink key={item.to} to={item.to} className={link}>
                 {item.label}
               </NavLink>
@@ -62,7 +63,7 @@ export function Shell() {
         aria-label="Main (mobile)"
         className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-slate-200 bg-white p-2 sm:hidden dark:border-slate-800 dark:bg-slate-950"
       >
-        {NAV_ITEMS.map((item) => (
+        {items.map((item) => (
           <NavLink key={item.to} to={item.to} className={link}>
             {item.label}
           </NavLink>

@@ -328,6 +328,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Connectors
+         * @description Installed connector types with their configuration form.
+         */
+        get: operations["list_connectors_api_integrations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/integrations/instances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Instances
+         * @description Every configured instance with its last-run information.
+         */
+        get: operations["list_instances_api_integrations_instances_get"];
+        put?: never;
+        /**
+         * Create Instance
+         * @description Create an instance for the calling administrator's library.
+         */
+        post: operations["create_instance_api_integrations_instances_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/integrations/instances/{instance_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Instance
+         * @description One instance.
+         */
+        get: operations["get_instance_api_integrations_instances__instance_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Instance
+         * @description Delete an instance and its sync log.
+         */
+        delete: operations["delete_instance_api_integrations_instances__instance_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Instance
+         * @description Partially update an instance.
+         */
+        patch: operations["update_instance_api_integrations_instances__instance_id__patch"];
+        trace?: never;
+    };
+    "/api/integrations/instances/{instance_id}/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Instance Logs
+         * @description Recent runs, newest first.
+         */
+        get: operations["instance_logs_api_integrations_instances__instance_id__logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/integrations/instances/{instance_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Instance
+         * @description Start a sync now in the background (poll the instance or its logs).
+         */
+        post: operations["run_instance_api_integrations_instances__instance_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/integrations/instances/{instance_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Instance
+         * @description Check the instance's connection settings.
+         */
+        post: operations["test_instance_api_integrations_instances__instance_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/integrations/instances/{instance_id}/webhook-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate Webhook Secret
+         * @description Create or replace the webhook secret; the response shows it once.
+         */
+        post: operations["rotate_webhook_secret_api_integrations_instances__instance_id__webhook_secret_post"];
+        /**
+         * Disable Webhook
+         * @description Turn the webhook off (no secret can authenticate afterwards).
+         */
+        delete: operations["disable_webhook_api_integrations_instances__instance_id__webhook_secret_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/integrations/webhook/{instance_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive Webhook
+         * @description Receive an event from a remote system.
+         *
+         *     Authenticated by the instance's webhook secret (``X-Webhook-Secret`` header, or
+         *     ``?token=``). Every failure (unknown instance, disabled instance, webhook off, wrong or
+         *     missing secret) is the same ``401``. The sync runs in the background.
+         */
+        post: operations["receive_webhook_api_integrations_webhook__instance_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library": {
         parameters: {
             query?: never;
@@ -858,6 +1038,18 @@ export interface components {
             start: string;
         };
         /**
+         * CapabilitiesOut
+         * @description What a connector can do.
+         */
+        CapabilitiesOut: {
+            /** Supports In */
+            supports_in: boolean;
+            /** Supports Out */
+            supports_out: boolean;
+            /** Supports Webhook */
+            supports_webhook: boolean;
+        };
+        /**
          * ChannelOut
          * @description A channel as shown to admins: the secret URL is reduced to its host.
          */
@@ -913,6 +1105,37 @@ export interface components {
             warnings: string[];
         };
         /**
+         * ConfigField
+         * @description One input of the settings form, derived from the config model.
+         */
+        ConfigField: {
+            /** Choices */
+            choices?: string[] | null;
+            /** Default */
+            default?: unknown;
+            /** Description */
+            description?: string | null;
+            /** Format */
+            format?: string | null;
+            /** Label */
+            label: string;
+            /** Maximum */
+            maximum?: number | null;
+            /** Minimum */
+            minimum?: number | null;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /** Secret */
+            secret: boolean;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "string" | "integer" | "number" | "boolean" | "select";
+        };
+        /**
          * ConflictOut
          * @description Already in the library with different values.
          */
@@ -932,6 +1155,41 @@ export interface components {
             refs: components["schemas"]["RefOut"][];
             /** Title */
             title: string;
+        };
+        /**
+         * ConflictPolicy
+         * @description Who wins when LumTracker and the remote disagree about the same item.
+         * @enum {string}
+         */
+        ConflictPolicy: "lumtracker_wins" | "remote_wins" | "newest_wins";
+        /**
+         * ConnectionOut
+         * @description Result of a connection test.
+         */
+        ConnectionOut: {
+            /** Details */
+            details: {
+                [key: string]: string;
+            };
+            /** Message */
+            message: string;
+            /** Ok */
+            ok: boolean;
+        };
+        /**
+         * ConnectorOut
+         * @description An installed connector type and the form to configure it.
+         */
+        ConnectorOut: {
+            capabilities: components["schemas"]["CapabilitiesOut"];
+            /** Description */
+            description: string;
+            /** Fields */
+            fields: components["schemas"]["ConfigField"][];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * Counters
@@ -1213,6 +1471,116 @@ export interface components {
          * @enum {string}
          */
         ImportSource: "mal" | "anilist" | "backup";
+        /**
+         * InstanceCreate
+         * @description Create an instance. ``config`` is validated against the connector's schema.
+         */
+        InstanceCreate: {
+            /** Config */
+            config?: {
+                [key: string]: unknown;
+            };
+            /** @default lumtracker_wins */
+            conflict_policy: components["schemas"]["ConflictPolicy"];
+            /** @default in */
+            direction: components["schemas"]["SyncDirection"];
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Integration Id */
+            integration_id: string;
+            /** Interval Minutes */
+            interval_minutes?: number | null;
+            /** Name */
+            name: string;
+        };
+        /**
+         * InstanceOut
+         * @description An instance. Secrets are never included; ``secrets_set`` says which are stored.
+         */
+        InstanceOut: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            conflict_policy: components["schemas"]["ConflictPolicy"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            direction: components["schemas"]["SyncDirection"];
+            /** Enabled */
+            enabled: boolean;
+            /** Failure Count */
+            failure_count: number;
+            /** Id */
+            id: number;
+            /** Integration Id */
+            integration_id: string;
+            /** Integration Name */
+            integration_name: string | null;
+            /** Interval Minutes */
+            interval_minutes: number | null;
+            /** Last Error */
+            last_error: string | null;
+            /** Last Finished At */
+            last_finished_at: string | null;
+            /** Last Started At */
+            last_started_at: string | null;
+            /** Last Status */
+            last_status: string | null;
+            /** Last Summary */
+            last_summary: string | null;
+            /** Name */
+            name: string;
+            /** Run Count */
+            run_count: number;
+            /** Running */
+            running: boolean;
+            /** Secrets Set */
+            secrets_set: {
+                [key: string]: boolean;
+            };
+            /** Success Count */
+            success_count: number;
+            /** Webhook Enabled */
+            webhook_enabled: boolean;
+            /** Webhook Path */
+            webhook_path: string | null;
+            /** Webhook Secret */
+            webhook_secret?: string | null;
+        };
+        /**
+         * InstanceUpdate
+         * @description Partial update: omitted keys are unchanged; blank secrets in ``config`` are kept.
+         */
+        InstanceUpdate: {
+            /** Config */
+            config?: {
+                [key: string]: unknown;
+            } | null;
+            conflict_policy?: components["schemas"]["ConflictPolicy"] | null;
+            direction?: components["schemas"]["SyncDirection"] | null;
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Interval Minutes */
+            interval_minutes?: number | null;
+            /** Name */
+            name?: string | null;
+        };
+        /**
+         * ItemErrorOut
+         * @description One failed item of a run.
+         */
+        ItemErrorOut: {
+            /** Item */
+            item: string;
+            /** Message */
+            message: string;
+        };
         /**
          * JobOut
          * @description A job and its last-run information.
@@ -1593,6 +1961,49 @@ export interface components {
             /** Setup Required */
             setup_required: boolean;
             user?: components["schemas"]["UserOut"] | null;
+        };
+        /**
+         * SyncDirection
+         * @description Which way an instance synchronises.
+         * @enum {string}
+         */
+        SyncDirection: "in" | "out" | "both";
+        /**
+         * SyncLogOut
+         * @description One run of an instance.
+         */
+        SyncLogOut: {
+            /** Conflicts */
+            conflicts: number;
+            /** Created */
+            created: number;
+            /** Direction */
+            direction: string;
+            /** Error */
+            error: string | null;
+            /** Failed */
+            failed: number;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: number;
+            /** Item Errors */
+            item_errors: components["schemas"]["ItemErrorOut"][];
+            /** Skipped */
+            skipped: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Status */
+            status: string;
+            /** Summary */
+            summary: string | null;
+            /** Trigger */
+            trigger: string;
+            /** Updated */
+            updated: number;
         };
         /** TagOut */
         TagOut: {
@@ -2228,6 +2639,368 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportReport"];
+                };
+            };
+        };
+    };
+    list_connectors_api_integrations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorOut"][];
+                };
+            };
+        };
+    };
+    list_instances_api_integrations_instances_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstanceOut"][];
+                };
+            };
+        };
+    };
+    create_instance_api_integrations_instances_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstanceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_instance_api_integrations_instances__instance_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_instance_api_integrations_instances__instance_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_instance_api_integrations_instances__instance_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstanceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    instance_logs_api_integrations_instances__instance_id__logs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                instance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncLogOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_instance_api_integrations_instances__instance_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_instance_api_integrations_instances__instance_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rotate_webhook_secret_api_integrations_instances__instance_id__webhook_secret_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_webhook_api_integrations_instances__instance_id__webhook_secret_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_webhook_api_integrations_webhook__instance_id__post: {
+        parameters: {
+            query?: {
+                token?: string | null;
+            };
+            header?: {
+                "x-webhook-secret"?: string | null;
+            };
+            path: {
+                instance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
