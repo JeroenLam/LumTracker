@@ -135,8 +135,10 @@ async def test_diagnose_reports_dns_tcp_and_https(
 
     server, port = await serve(ok)
     monkeypatch.setitem(diagnose.PROBES, "jikan", f"http://127.0.0.1:{port}/v4/anime")
-    async with server:
+    try:
         assert await diagnose.diagnose(["jikan"]) == 0
+    finally:
+        server.close()  # no wait_closed(): since 3.12 it waits for every open connection
     out = capsys.readouterr().out
     assert "DNS   ok" in out and "connected in" in out
     assert "HTTP 200" in out and "'server': 'fake'" in out
@@ -147,13 +149,17 @@ async def test_diagnose_reports_a_server_that_never_answers(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async def silent(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-        await asyncio.sleep(5)
+        try:
+            await asyncio.sleep(5)
+        finally:
+            writer.close()
 
     server, port = await serve(silent)
     monkeypatch.setitem(diagnose.PROBES, "jikan", f"http://127.0.0.1:{port}/")
     monkeypatch.setattr(diagnose, "HTTP_TIMEOUT", 0.3)
-    async with server:
+    try:
         await diagnose.diagnose(["jikan"])
+    finally:
         server.close()
     assert "ReadTimeout after" in capsys.readouterr().out
 
