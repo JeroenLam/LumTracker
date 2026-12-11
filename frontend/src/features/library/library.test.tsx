@@ -1,0 +1,281 @@
+import { vi } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { mockApi, renderApp, status, user, type Mocked } from "@/test/utils";
+import { VIEW_STORAGE_KEY } from "./useViewMode";
+
+const auth = { "GET /api/auth/status": status({ authenticated: true, user }) };
+
+function entry(id: number, over: Record<string, unknown> = {}, media: Record<string, unknown> = {}) {
+  return {
+    id,
+    status: "current",
+    progress: 3,
+    progress_volumes: null,
+    score: null,
+    notes: null,
+    repeat_count: 0,
+    started_on: null,
+    completed_on: null,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    media: {
+      id: 100 + id,
+      title: `Title ${id}`,
+      media_type: "anime",
+      cover_url: null,
+      genres: ["Action"],
+      format: null,
+      release_status: "releasing",
+      unit_count: 12,
+      volume_count: null,
+      ...media,
+    },
+    ...over,
+  };
+}
+
+const stats = {
+  status: 200,
+  body: {
+    total: 7,
+    by_status: { planning: 1, current: 4, completed: 2, paused: 0, dropped: 0, repeating: 0 },
+    by_type: { anime: 5, manga: 2 },
+    mean_score: null,
+    minutes_watched: 0,
+    units_consumed: {},
+  },
+};
+
+const page = (items: unknown[], total = items.length, offset = 0): Mocked => ({
+  status: 200,
+  body: { items, total, limit: 24, offset },
+});
+
+/** Query string of the most recent GET /api/library (not stats). */
+const queryOf = (_calls: unknown, fetchMock: { mock: { calls: unknown[][] } }) => {
+  const lists = fetchMock.mock.calls
+    .map((c) => new URL((c[0] as Request).url))
+    .filter((u) => u.pathname === "/api/library");
+  return lists.at(-1)!.searchParams;
+};
+
+describe("library page", () => {
+  it("renders entries with progress, score and links, tabs with counts", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/library": page([
+        entry(1, { score: 85 }),
+        entry(2, { progress: 5 }, { media_type: "manga", unit_count: null, title: "Berserk" }),
+      ]),
+      "GET /api/library/stats": stats,
+    });
+    renderApp("/library");
+    expect(await screen.findByRole("link", { name: "Title 1" })).toHaveAttribute("href", "/media/101");
+    expect(screen.getByText("3 / 12 episodes")).toBeInTheDocument();
+    expect(screen.getByText("5 chapters")).toBeInTheDocument();
+    expect(screen.getByText("★ 8.5")).toBeInTheDocument();
+    const tabs = screen.getByRole("tablist", { name: "Status" });
+    await waitFor(() => expect(within(tabs).getByRole("tab", { name: /Current\s*4/ })).toBeInTheDocument());
+    expect(within(tabs).getByRole("tab", { name: /All\s*7/ })).toHaveAttribute("aria-selected", "true");
+    expect(within(tabs).getAllByRole("tab")).toHaveLength(7);
+  });
+
+  it("reads filters from the URL and writes tab, type, sort and direction back", async () => {
+    const api = mockApi({ ...auth, "GET /api/library": page([entry(1)]), "GET /api/library/stats": stats });
+    const { router } = renderApp("/library?status=paused&genre=Drama&sort=title");
+    await screen.findByRole("link", { name: "Title 1" });
+    let q = queryOf(api.calls, api.fetchMock);
+    expect(q.get("status")).toBe("paused");
+    expect(q.get("genre")).toBe("Drama");
+    expect(q.get("sort")).toBe("title");
+    expect(q.get("offset")).toBe("0");
+
+    await userEvent.click(screen.getByRole("tab", { name: /Completed/ }));
+    await waitFor(() => expect(router.state.location.search).toContain("status=completed"));
+    await userEvent.selectOptions(screen.getByLabelText("Media type"), "manga");
+    await userEvent.selectOptions(screen.getByLabelText("Sort by"), "score");
+    await userEvent.click(screen.getByRole("button", { name: /switch to ascending/ }));
+    await waitFor(() => {
+      const s = new URLSearchParams(router.state.location.search);
+      expect(s.get("status")).toBe("completed");
+      expect(s.get("type")).toBe("manga");
+      expect(s.get("sort")).toBe("score");
+      expect(s.get("dir")).toBe("asc");
+    });
+    await waitFor(() => {
+      q = queryOf(api.calls, api.fetchMock);
+      expect(q.get("media_type")).toBe("manga");
+      expect(q.get("descending")).toBe("false");
+    });
+  });
+
+  it("offers a filter per configured media type", async () => {
+    mockApi({ ...auth, "GET /api/library": page([entry(1)]), "GET /api/library/stats": stats });
+    renderApp("/library");
+    await screen.findByRole("link", { name: "Title 1" });
+    const opts = within(screen.getByLabelText("Media type")).getAllByRole("option");
+    expect(opts.map((o) => o.textContent)).toEqual(["All types", "Anime", "Manga"]);
+  });
+
+  it("debounces the text filter into the URL and the request", async () => {
+    const api = mockApi({ ...auth, "GET /api/library": page([entry(1)]), "GET /api/library/stats": stats });
+    const { router } = renderApp("/library");
+    await screen.findByRole("link", { name: "Title 1" });
+    await userEvent.type(screen.getByLabelText("Search library"), "nar");
+    expect(router.state.location.search).toBe("");
+    await waitFor(() => expect(router.state.location.search).toBe("?q=nar"));
+    await waitFor(() => expect(queryOf(api.calls, api.fetchMock).get("q")).toBe("nar"));
+  });
+
+  it("remembers grid/list in localStorage", async () => {
+    mockApi({ ...auth, "GET /api/library": page([entry(1)]), "GET /api/library/stats": stats });
+    const { unmount } = renderApp("/library");
+    await screen.findByRole("link", { name: "Title 1" });
+    expect(screen.getByRole("button", { name: "grid" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "list" }));
+    expect(localStorage.getItem(VIEW_STORAGE_KEY)).toBe("list");
+    unmount();
+    renderApp("/library");
+    await screen.findByRole("link", { name: "Title 1" });
+    expect(screen.getByRole("button", { name: "list" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("paginates with limit and offset", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/library": (req) => {
+        const offset = Number(new URL(req.url).searchParams.get("offset"));
+        return page([entry(offset ? 99 : 1)], 30, offset);
+      },
+      "GET /api/library/stats": stats,
+    });
+    const { router } = renderApp("/library");
+    await screen.findByRole("link", { name: "Title 1" });
+    expect(screen.getByText(/Page 1 of 2 · 30 entries/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByRole("link", { name: "Title 99" })).toBeInTheDocument();
+    expect(router.state.location.search).toBe("?page=2");
+    expect(queryOf(api.calls, api.fetchMock).get("offset")).toBe("24");
+    expect(queryOf(api.calls, api.fetchMock).get("limit")).toBe("24");
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
+  it("shows an empty library with a link to search", async () => {
+    mockApi({ ...auth, "GET /api/library": page([]), "GET /api/library/stats": stats });
+    renderApp("/library");
+    expect(await screen.findByText("Your library is empty.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Search for something/ })).toHaveAttribute("href", "/search");
+  });
+
+  it("shows no-results for filters and clears them", async () => {
+    mockApi({ ...auth, "GET /api/library": page([]), "GET /api/library/stats": stats });
+    const { router } = renderApp("/library?q=zzz");
+    expect(await screen.findByText("No entries match these filters.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(router.state.location.search).toBe("");
+  });
+
+  it("shows an error with retry", async () => {
+    let fail = true;
+    mockApi({
+      ...auth,
+      "GET /api/library": () =>
+        fail ? { status: 500, body: { error: { message: "db down" } } } : page([entry(1)]),
+      "GET /api/library/stats": stats,
+    });
+    renderApp("/library");
+    expect(await screen.findByRole("alert")).toHaveTextContent("db down");
+    fail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("link", { name: "Title 1" })).toBeInTheDocument();
+  });
+});
+
+describe("quick edits", () => {
+  it("+1 updates optimistically before the server answers", async () => {
+    let progress = 3;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const api = mockApi({
+      ...auth,
+      "GET /api/library": () => page([entry(1, { progress })]),
+      "GET /api/library/stats": stats,
+      "PATCH /api/library/1": () => {
+        progress = 4;
+        return { status: 200, body: entry(1, { progress: 4 }) };
+      },
+    });
+    // Hold back the PATCH response so only the optimistic value can explain the new text.
+    const inner = globalThis.fetch;
+    vi.stubGlobal("fetch", async (req: Request) => {
+      if (req.method === "PATCH") await gate;
+      return inner(req);
+    });
+    renderApp("/library");
+    await userEvent.click(await screen.findByRole("button", { name: "Add one episode to Title 1" }));
+    expect(await screen.findByText("4 / 12 episodes")).toBeInTheDocument();
+    expect(api.calls.some((c) => c.key === "PATCH /api/library/1")).toBe(false);
+    await act(async () => release());
+    await waitFor(() =>
+      expect(api.calls.find((c) => c.key === "PATCH /api/library/1")?.body).toEqual({ progress: 4 }),
+    );
+    expect(screen.getByText("4 / 12 episodes")).toBeInTheDocument();
+  });
+
+  it("rolls back when the update fails", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/library": page([entry(1)]),
+      "GET /api/library/stats": stats,
+      "PATCH /api/library/1": { status: 400, body: { error: { message: "Progress too high" } } },
+    });
+    renderApp("/library");
+    await userEvent.click(await screen.findByRole("button", { name: "Add one episode to Title 1" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Progress too high");
+    await waitFor(() => expect(screen.getByText("3 / 12 episodes")).toBeInTheDocument());
+  });
+
+  it("disables +1 at the known maximum but not when the total is unknown", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/library": page([
+        entry(1, { progress: 12 }),
+        entry(2, { progress: 5 }, { unit_count: null, title: "Open ended" }),
+      ]),
+      "GET /api/library/stats": stats,
+    });
+    renderApp("/library");
+    expect(await screen.findByRole("button", { name: "Add one episode to Title 1" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add one episode to Open ended" })).toBeEnabled();
+  });
+
+  it("stores scores on the 0-100 scale", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/library": page([entry(1)]),
+      "GET /api/library/stats": stats,
+      "PATCH /api/library/1": { status: 200, body: entry(1, { score: 75 }) },
+    });
+    renderApp("/library");
+    await userEvent.selectOptions(await screen.findByLabelText("Score for Title 1"), "7.5");
+    await waitFor(() =>
+      expect(api.calls.find((c) => c.key === "PATCH /api/library/1")?.body).toEqual({ score: 75 }),
+    );
+  });
+
+  it("changes status from the menu", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/library": page([entry(1)]),
+      "GET /api/library/stats": stats,
+      "PATCH /api/library/1": { status: 200, body: entry(1, { status: "dropped" }) },
+    });
+    renderApp("/library");
+    await userEvent.selectOptions(await screen.findByLabelText("Status for Title 1"), "dropped");
+    await waitFor(() =>
+      expect(api.calls.find((c) => c.key === "PATCH /api/library/1")?.body).toEqual({ status: "dropped" }),
+    );
+  });
+});
