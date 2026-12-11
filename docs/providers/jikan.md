@@ -1,0 +1,74 @@
+# Jikan (MyAnimeList)
+
+Provider `jikan` reads MyAnimeList data through the unofficial [Jikan v4](https://docs.api.jikan.moe/)
+REST API. No API key is needed. Module: `lumtracker.providers.sources.jikan`.
+
+## What it provides
+
+* Media types: `anime`, `manga`.
+* Search, full details, relations, schedule dates (aired/published), and anime episode lists.
+* `external_id` is the MAL id (a string). It is also published as `cross_references["mal"]`
+  on every result, which lets the aggregator unify Jikan entries with AniList (whose `idMal`
+  is published under the same `mal` key).
+
+## Options
+
+| Option | Default | Meaning |
+|---|---|---|
+| `sfw` | `true` | Send `sfw=true` on searches to hide adult titles. |
+
+```toml
+[providers.jikan]
+enabled = true
+sfw     = false
+```
+
+## Rate limits and caching
+
+Jikan allows 3 requests/second and 60 requests/minute. The provider enforces both through a
+`CompositeRateLimiter` (two sliding windows) on top of the shared HTTP client, which also
+retries 429/5xx with backoff. Successful GETs are cached for 24 hours (Jikan caches about as
+long itself). Persistent 429 becomes `RateLimited`; persistent 5xx/network failures (Jikan
+outages are common) become `ProviderUnavailable`; a 200 body without `data` is a `ProviderError`.
+
+## Mapping
+
+| Jikan | LumTracker |
+|---|---|
+| status Finished Airing / Finished | `finished` |
+| Currently Airing / Publishing | `releasing` |
+| Not yet aired / Not yet published | `not_yet_released` |
+| On Hiatus | `hiatus` |
+| Discontinued | `cancelled` |
+| anime TV / Movie / OVA / ONA / Music | `tv` / `movie` / `ova` / `ona` / `music` |
+| anime Special, TV Special | `special` |
+| anime CM, PV, other | `other` |
+| manga Manga / Novel, Light Novel / One-shot | `manga` / `novel` / `one_shot` |
+| Manhwa / Manhua | `manhwa` / `manhua` |
+| Doujinshi, other | `other` |
+| `score` (0-10) | `average_score` = score x 10, one decimal |
+| `duration` "24 min per ep", "1 hr 55 min" | minutes (24, 115); "Unknown" gives none |
+| genres + explicit_genres | `genres` |
+| themes / demographics | tags (category `theme` / `demographic`) |
+| studios / producers | credits `studio` / `producer` |
+| manga authors / serializations | credits `author` (name flipped "Last, First" to "First Last") / `publisher` |
+| title types Default / English / Japanese / Synonym | romaji / english / native / synonym |
+
+Relations: Sequel, Prequel, Side Story, Parent Story, Summary, Spin-Off, Character map to the
+matching type; Alternative Version/Setting is `alternative`; anything else is `other`.
+"Adaptation" is `adaptation` on anime (the target is the source manga) and `source` on manga
+(the target is the anime). `is_adult` is true only for rating `Rx` or a Hentai genre.
+The synopsis loses its trailing `[Written by MAL Rewrite]` marker.
+
+## Limitations
+
+* Manga have no chapter list in Jikan, so `get_units` returns `[]` for manga.
+* Episode lists are fetched page by page (100 per page, capped at 50 pages).
+* Search uses Jikan's default relevance ordering, capped at 25 results per call.
+* Only the cover image is exposed (no banner).
+
+## Test fixtures
+
+The JSON under `backend/tests/fixtures/jikan/` is **hand-written** following Jikan v4's
+documented response shapes, **not recorded** from the live API (the development sandbox could
+not reach `api.jikan.moe`). Re-record them against the live API when possible.
