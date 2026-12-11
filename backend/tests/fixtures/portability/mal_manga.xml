@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<myanimelist>
+	<myinfo>
+		<user_id>1234567</user_id>
+		<user_name>fixture_user</user_name>
+		<user_export_type>2</user_export_type>
+	</myinfo>
+	<manga>
+		<manga_mangadb_id>2</manga_mangadb_id>
+		<manga_title><![CDATA[Berserk]]></manga_title>
+		<manga_volumes>41</manga_volumes>
+		<manga_chapters>364</manga_chapters>
+		<my_id>0</my_id>
+		<my_read_volumes>41</my_read_volumes>
+		<my_read_chapters>364</my_read_chapters>
+		<my_start_date>2018-05-05</my_start_date>
+		<my_finish_date>2018-09-30</my_finish_date>
+		<my_scanalation_group><![CDATA[]]></my_scanalation_group>
+		<my_score>9</my_score>
+		<my_storage></my_storage>
+		<my_retail_volumes>0</my_retail_volumes>
+		<my_status>Completed</my_status>
+		<my_comments><![CDATA[Dark & brilliant]]></my_comments>
+		<my_times_read>1</my_times_read>
+		<my_tags><![CDATA[]]></my_tags>
+		<my_priority>LOW</my_priority>
+		<my_reread_value></my_reread_value>
+		<update_on_import>1</update_on_import>
+	</manga>
+	<manga>
+		<manga_mangadb_id>13</manga_mangadb_id>
+		<manga_title><![CDATA[One Piece]]></manga_title>
+		<manga_volumes>0</manga_volumes>
+		<manga_chapters>0</manga_chapters>
+		<my_read_volumes>100</my_read_volumes>
+		<my_read_chapters>1010</my_read_chapters>
+		<my_start_date>0000-00-00</my_start_date>
+		<my_finish_date>0000-00-00</my_finish_date>
+		<my_score>0</my_score>
+		<my_status>Reading</my_status>
+		<my_comments><![CDATA[]]></my_comments>
+		<my_times_read>0</my_times_read>
+	</manga>
+	<manga>
+		<manga_mangadb_id>44</manga_mangadb_id>
+		<manga_title><![CDATA[Monster]]></manga_title>
+		<my_read_volumes>3</my_read_volumes>
+		<my_read_chapters>20</my_read_chapters>
+		<my_score>8</my_score>
+		<my_status>On-Hold</my_status>
+		<my_times_read>0</my_times_read>
+	</manga>
+</myanimelist>
