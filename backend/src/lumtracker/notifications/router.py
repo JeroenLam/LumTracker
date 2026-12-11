@@ -24,6 +24,7 @@ class ChannelOut(BaseModel):
     name: str
     type: str
     enabled: bool
+    rules_only: bool
     host: str
     events: list[NotificationEvent]
     media_types: list[str]
@@ -55,6 +56,7 @@ def _out(service: NotificationService, channel: NotificationChannel) -> ChannelO
         name=channel.name,
         type=channel.type,
         enabled=channel.enabled,
+        rules_only=channel.rules_only,
         host=urlsplit(channel.url.get_secret_value()).hostname or "",
         events=channel.events,
         media_types=channel.media_types,

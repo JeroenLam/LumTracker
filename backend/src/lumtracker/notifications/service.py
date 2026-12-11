@@ -85,6 +85,13 @@ def render(template: str, event: NewUnitAvailable) -> str:
 
 def wants(channel: NotificationChannel, event: NewUnitAvailable) -> bool:
     """Whether ``channel`` is enabled and its filters accept ``event``."""
+    if not channel.enabled or channel.rules_only:
+        return False
+    return accepts(channel, event)
+
+
+def accepts(channel: NotificationChannel, event: NewUnitAvailable) -> bool:
+    """Whether ``channel`` is enabled and its media/event filters accept ``event``."""
     if not channel.enabled:
         return False
     if channel.media_types and event.media_type.value not in channel.media_types:
@@ -155,6 +162,25 @@ class NotificationService:
             if wants(channel, event):
                 with contextlib.suppress(NotificationError):  # already logged and recorded
                     await self.send(channel, event)
+
+    async def notify_rules(self, event: NewUnitAvailable) -> list[str]:
+        """Send ``event`` to the ``rules_only`` channels that accept it (automation ``notify``).
+
+        Returns the names of the channels that received it; failures are recorded, not raised.
+        """
+        delivered: list[str] = []
+        for channel in self._settings.channels:
+            if channel.rules_only and accepts(channel, event):
+                try:
+                    await self.send(channel, event)
+                except NotificationError:  # already logged and recorded
+                    continue
+                delivered.append(channel.name)
+        return delivered
+
+    def has_rule_channels(self) -> bool:
+        """Whether any enabled channel is reserved for automation rules."""
+        return any(c.rules_only and c.enabled for c in self._settings.channels)
 
     async def send(self, channel: NotificationChannel, event: NewUnitAvailable) -> None:
         """Deliver one event to one channel; raises :class:`NotificationError` on failure."""

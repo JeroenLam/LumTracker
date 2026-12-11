@@ -16,6 +16,8 @@ from lumtracker.auth.deps import authenticate
 from lumtracker.auth.router import router as auth_router
 from lumtracker.auth.router import users_router
 from lumtracker.auth.throttle import LoginThrottle
+from lumtracker.automation import AutomationService
+from lumtracker.automation.router import router as automation_router
 from lumtracker.calendar.router import router as calendar_router
 from lumtracker.config import Settings, get_settings
 from lumtracker.db import (
@@ -79,6 +81,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     app.state.notifications = NotificationService(settings.notifications)
     app.state.notifications.attach(app.state.events)
+    app.state.automation = AutomationService(
+        app.state.session_factory, app.state.integrations, app.state.notifications
+    )
+    app.state.automation.attach(app.state.events)
     app.state.imports = ImportJobManager()
     logger.info("Database ready (%s)", engine.url.render_as_string())
     await app.state.integrations.start()
@@ -89,6 +95,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await app.state.imports.shutdown()
         await app.state.scheduler.stop()
         await app.state.integrations.stop()
+        app.state.automation.detach()
+        await app.state.automation.drain()
         app.state.notifications.detach()
         await app.state.providers.aclose()
         if images is not None:
@@ -124,6 +132,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(media_router)
     app.include_router(scheduler_router)
     app.include_router(notifications_router)
+    app.include_router(automation_router)
     app.include_router(portability_router)
     app.include_router(integrations_router)
     app.include_router(integrations_media_router)

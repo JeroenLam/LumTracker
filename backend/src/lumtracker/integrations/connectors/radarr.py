@@ -5,7 +5,7 @@ See ``docs/integrations/radarr.md``. Shared plumbing lives in :mod:`._arr`.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, ClassVar, Literal
 
 from pydantic import Field
@@ -15,9 +15,10 @@ from lumtracker.integrations.base import (
     MediaInfo,
     MediaLink,
     MediaRef,
+    UnitRef,
     UnitState,
 )
-from lumtracker.integrations.connectors._arr import ArrConfig, ArrIntegration, _int
+from lumtracker.integrations.connectors._arr import ArrConfig, ArrError, ArrIntegration, _int
 from lumtracker.integrations.registry import register_integration
 from lumtracker.integrations.schema import IntegrationConfig
 from lumtracker.models import MediaType
@@ -47,7 +48,7 @@ class RadarrIntegration(ArrIntegration[RadarrConfig]):
     )
     config_model: ClassVar[type[IntegrationConfig]] = RadarrConfig
     capabilities: ClassVar[Capabilities] = Capabilities(
-        supports_in=True, supports_out=True, supports_media_info=True
+        supports_in=True, supports_out=True, supports_media_info=True, supports_search=True
     )
     app_name: ClassVar[str] = "Radarr"
     list_path: ClassVar[str] = "/api/v3/movie"
@@ -91,6 +92,19 @@ class RadarrIntegration(ArrIntegration[RadarrConfig]):
             rows = await self.client.get_list(self.list_path)
             return next((r for r in rows if r.get("imdbId") == imdb), None)
         return None
+
+    async def search_movie(self, movie_ids: Sequence[int]) -> int:
+        """Queue one Radarr ``MoviesSearch`` for ``movie_ids`` (a no-op for none)."""
+        if not movie_ids:
+            return 0
+        await self.client.command("MoviesSearch", movieIds=list(movie_ids))
+        return 1
+
+    async def _search(self, item: dict[str, Any], units: Sequence[UnitRef]) -> int:
+        movie_id = _int(item.get("id"))
+        if movie_id is None:
+            raise ArrError("Radarr returned a movie without an id")
+        return await self.search_movie([movie_id])
 
     async def _describe(self, item: dict[str, Any], media: MediaRef) -> MediaInfo:
         movie_id = _int(item.get("id"))

@@ -145,6 +145,9 @@ class NotificationChannel(BaseModel):
     events: list[NotificationEvent] = Field(default_factory=_default_events)
     #: Only notify for these media types; empty means all.
     media_types: list[str] = Field(default_factory=list)
+    #: Skip the broadcast of every event; only automation rules (``notify`` action) use this
+    #: channel. See ``docs/automation.md``.
+    rules_only: bool = False
     title_template: str = "$title"
     message_template: str = "New $kinds: $numbers"
 

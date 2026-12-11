@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
-from collections.abc import AsyncIterator, Callable, Iterator, Mapping
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -27,6 +27,7 @@ class Capabilities:
     supports_out: bool = False  # sync_out: LumTracker -> remote
     supports_webhook: bool = False  # handle_webhook: the remote pushes events to us
     supports_media_info: bool = False  # media_info: describe one media item (links, availability)
+    supports_search: bool = False  # search_units: ask the remote to look for specific episodes
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +39,14 @@ class MediaRef:
     title: str
     #: ``provider -> id`` for every known external id (``tvdb``, ``tmdb``, ``imdb``, ``mal``...).
     external_ids: Mapping[str, str]
+
+
+@dataclass(frozen=True, slots=True)
+class UnitRef:
+    """One episode/chapter/movie of a :class:`MediaRef` (what a search is asked to find)."""
+
+    season_number: int
+    number: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -245,6 +254,15 @@ class Integration[C: IntegrationConfig](ABC):
         must be quick (the engine applies a short timeout) and read-only.
         """
         raise NotSupported(f"{self.name} cannot describe media items")
+
+    async def search_units(self, media: MediaRef, units: Sequence[UnitRef]) -> int:
+        """Ask the remote to look for ``units`` of ``media`` now; returns how many searches ran.
+
+        Required when ``supports_search`` (used by the automation rules). Returns ``0`` when
+        the connector does not handle this kind of media. Raises :class:`IntegrationError`
+        when the remote refuses or does not know the item.
+        """
+        raise NotSupported(f"{self.name} cannot search for media")
 
     async def aclose(self) -> None:  # noqa: B027 - intentionally optional
         """Release clients/connections. Called after every run; must be idempotent."""
