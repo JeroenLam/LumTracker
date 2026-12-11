@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "aiosqlite>=0.22.1",
     "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
     "fastapi>=0.167.0",
     "httpx>=0.29.0",
     "pydantic-settings>=2.16.4",
@@ -52,6 +53,7 @@ files = ["src", "tests"]
 
 [tool.coverage.run]
 source = ["lumtracker"]
+concurrency = ["thread", "greenlet"]
 
 [tool.ruff.lint.per-file-ignores]
 # Alembic-generated scripts contain long enum/column literals.

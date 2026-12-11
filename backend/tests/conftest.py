@@ -22,8 +22,32 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("LUMTRACKER_STATIC_DIR", str(tmp_path / "nostatic"))
 
 
+@pytest.fixture(autouse=True)
+def _cheap_password_hashing() -> Iterator[None]:
+    """Argon2 with minimal cost keeps auth tests fast (production uses the defaults)."""
+    from argon2 import PasswordHasher
+
+    from lumtracker.auth import passwords
+
+    passwords.set_hasher(PasswordHasher(time_cost=1, memory_cost=8, parallelism=1))
+    yield
+    passwords.set_hasher(PasswordHasher())
+
+
+PASSWORD = "correct horse battery staple"
+
+
 @pytest.fixture
 def client() -> Iterator[TestClient]:
     """Client for an app with default (test-isolated) settings."""
     with TestClient(create_app(Settings())) as c:
+        yield c
+
+
+@pytest.fixture
+def auth_client() -> Iterator[TestClient]:
+    """A client already signed in as the first (admin) user, via the real setup endpoint."""
+    with TestClient(create_app(Settings())) as c:
+        r = c.post("/api/auth/setup", json={"username": "admin", "password": PASSWORD})
+        assert r.status_code == 201, r.text
         yield c

@@ -183,6 +183,8 @@ def test_providers_endpoint_lists_registered_providers(
 
     monkeypatch.setitem(registry._PROVIDER_CLASSES, "fake", FakeProvider)
     with TestClient(create_app(Settings(data_dir=tmp_path))) as client:
+        assert client.get("/api/providers").status_code == 401  # not public
+        client.post("/api/auth/setup", json={"username": "admin", "password": "a long password"})
         body = client.get("/api/providers").json()
     fake = next(p for p in body if p["name"] == "fake")
     assert fake["enabled"] is True and fake["media_types"] == ["anime"]

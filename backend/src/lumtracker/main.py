@@ -6,12 +6,16 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from lumtracker import __version__
 from lumtracker.aggregation.images import ImageCache
 from lumtracker.aggregation.service import AggregationService
 from lumtracker.api import router
+from lumtracker.auth.deps import authenticate
+from lumtracker.auth.router import router as auth_router
+from lumtracker.auth.router import users_router
+from lumtracker.auth.throttle import LoginThrottle
 from lumtracker.config import Settings, get_settings
 from lumtracker.db import (
     create_engine,
@@ -66,11 +70,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url="/api/openapi.json",
         lifespan=lifespan,
+        dependencies=[Depends(authenticate)],  # secure by default; see auth.deps.public
     )
     app.state.settings = settings
+    app.state.login_throttle = LoginThrottle(
+        settings.auth.login_max_failures, settings.auth.login_window_minutes * 60
+    )
     app.add_middleware(RequestIdMiddleware)
     register_exception_handlers(app)
     app.include_router(router)
+    app.include_router(auth_router)
+    app.include_router(users_router)
     if mount_static(app, settings.static_dir):
         logger.info("Serving frontend from %s", settings.static_dir)
     return app

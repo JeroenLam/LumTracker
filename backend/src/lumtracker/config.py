@@ -10,9 +10,9 @@ import os
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -74,6 +74,33 @@ class ProviderConfig(BaseModel):
         return f"ProviderConfig(enabled={self.enabled}, priority={self.priority}, options=<hidden>)"
 
 
+class AuthSettings(BaseModel):
+    """Authentication (``[auth]`` in config.toml)."""
+
+    #: ``local``: username/password accounts. ``proxy``: trust a reverse proxy's user header
+    #: (Authelia, Authentik, ...); local login and first-run setup are then disabled.
+    mode: Literal["local", "proxy"] = "local"
+    session_ttl_days: float = Field(default=30, gt=0)
+    cookie_name: str = "lumtracker_session"
+    #: ``None``: set the Secure flag whenever the request arrived over HTTPS.
+    cookie_secure: bool | None = None
+    #: If set, first-run setup requires this token, so nobody else who reaches a freshly
+    #: deployed instance first can claim the admin account.
+    setup_token: SecretStr | None = None
+    min_password_length: int = Field(default=10, ge=8)
+    #: Failed logins allowed per (username, client address) within the window.
+    login_max_failures: int = Field(default=5, ge=1)
+    login_window_minutes: float = Field(default=15, gt=0)
+    #: Header carrying the authenticated username in proxy mode.
+    proxy_header: str = "Remote-User"
+    #: Only requests from these networks (CIDR or address) may use the proxy header.
+    #: Empty means *nobody* is trusted, so a misconfiguration fails closed.
+    proxy_trusted_networks: list[str] = Field(default_factory=list)
+    proxy_auto_create: bool = True
+    #: Proxy usernames that become admins when first created.
+    proxy_admins: list[str] = Field(default_factory=list)
+
+
 class AggregationSettings(BaseModel):
     """Tuning for how provider data is merged (``[aggregation]`` in config.toml)."""
 
@@ -107,6 +134,7 @@ class Settings(BaseSettings):
     database_url: str | None = None  # default: sqlite file in data_dir
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     aggregation: AggregationSettings = Field(default_factory=AggregationSettings)
+    auth: AuthSettings = Field(default_factory=AuthSettings)
     log_level: str = "INFO"
     log_json: bool = False
     host: str = "0.0.0.0"
