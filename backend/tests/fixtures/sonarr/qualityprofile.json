@@ -1,0 +1,4 @@
+[
+  {"id": 1, "name": "Any", "upgradeAllowed": false, "cutoff": 1},
+  {"id": 4, "name": "HD-1080p", "upgradeAllowed": true, "cutoff": 7}
+]
