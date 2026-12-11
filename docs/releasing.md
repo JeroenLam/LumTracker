@@ -56,7 +56,26 @@ docker pull ghcr.io/jeroenlam/lumtracker:edge     # latest main
 If the package is private, log in first with a personal access token that has
 `read:packages`: `echo $TOKEN | docker login ghcr.io -u <user> --password-stdin`.
 
-## Pull request check
+## Continuous integration
 
-`.github/workflows/docker-build.yml` builds the image (amd64, no push) on PRs
-touching `docker/`, `backend/` or `frontend/`, to catch Dockerfile breakage early.
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`:
+
+| Job | What it checks |
+|---|---|
+| **Backend** (Python 3.12 and 3.13) | ruff lint and format, strict mypy, pytest with a 90% coverage floor, and that the built wheel ships the Alembic migrations |
+| **Frontend** | lint, typecheck, test and build. Skipped automatically until `frontend/package.json` exists |
+| **Docker image smoke test** | builds the image and runs `docker/test-image.sh`: health, non-root user, data persistence across restarts, read-only root filesystem |
+| **CI passed** | a single aggregate check. Require this one in branch protection |
+
+`release.yml` calls the same workflow first (`needs: ci`), so an image is never published
+from a commit whose checks fail. Run the equivalent locally with `make check`, and
+`docker/test-image.sh` for the image.
+
+Dependabot (`.github/dependabot.yml`) opens weekly grouped updates for GitHub Actions,
+the backend's `uv` dependencies, the Dockerfile and, later, the frontend's npm packages.
+
+### Recommended repository settings
+
+* Branch protection on `main`: require the **CI passed** check and a pull request.
+* Settings -> Actions -> General: workflow permissions can stay read-only; the release job
+  requests `packages: write` itself.
