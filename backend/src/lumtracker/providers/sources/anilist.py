@@ -112,6 +112,32 @@ query ($id: Int, $type: MediaType, $page: Int) {
 }
 """
 
+_LIST_QUERY = """
+query ($user: String, $type: MediaType, $chunk: Int, $perChunk: Int) {
+  MediaListCollection(userName: $user, type: $type, chunk: $chunk, perChunk: $perChunk) {
+    hasNextChunk
+    lists {
+      isCustomList
+      entries {
+        status
+        score(format: POINT_100)
+        progress
+        progressVolumes
+        repeat
+        notes
+        startedAt { year month day }
+        completedAt { year month day }
+        media { id idMal type format title { romaji english native } }
+      }
+    }
+  }
+}
+"""
+
+#: A chunk holds up to 500 entries, so this bounds one user's list at 25 000 entries.
+_MAX_LIST_CHUNKS = 50
+_LIST_CHUNK_SIZE = 500
+
 _STATUS = {
     "FINISHED": ReleaseStatus.FINISHED,
     "RELEASING": ReleaseStatus.RELEASING,
@@ -248,10 +274,12 @@ class AniListProvider(MetadataProvider):
 
     # -- plumbing ---------------------------------------------------------------------
 
-    async def _query(self, query: str, variables: Mapping[str, Any]) -> dict[str, Any]:
+    async def _query(
+        self, query: str, variables: Mapping[str, Any], *, cache: bool = True
+    ) -> dict[str, Any]:
         """Run a GraphQL query and return its ``data`` object."""
         body = await self._http.post_json(
-            "", {"query": query, "variables": dict(variables)}, cache=True
+            "", {"query": query, "variables": dict(variables)}, cache=cache
         )
         if not isinstance(body, dict):
             raise ProviderError("unexpected AniList response", provider=self.name)
@@ -494,6 +522,42 @@ class AniListProvider(MetadataProvider):
             )
             for n in sorted(numbers)
         ]
+
+    # -- user lists -------------------------------------------------------------------
+
+    async def fetch_media_list(self, username: str, media_type: MediaType) -> list[dict[str, Any]]:
+        """A user's public list entries (scores normalised to 0-100 by AniList itself).
+
+        Goes through the shared client, so rate limiting and retries apply. Custom lists are
+        skipped and entries are de-duplicated by media id. Raises :class:`NotFound` for an
+        unknown user.
+        """
+        self.require_support(media_type)
+        entries: dict[int, dict[str, Any]] = {}
+        for chunk in range(1, _MAX_LIST_CHUNKS + 1):
+            variables = {
+                "user": username,
+                "type": _MEDIA_TYPE[media_type],
+                "chunk": chunk,
+                "perChunk": _LIST_CHUNK_SIZE,
+            }
+            try:
+                data = await self._query(_LIST_QUERY, variables, cache=False)
+            except NotFound:
+                raise NotFound(f"AniList user {username!r} not found", provider=self.name) from None
+            collection = data.get("MediaListCollection")
+            if not isinstance(collection, dict):
+                raise ProviderError("malformed AniList list response", provider=self.name)
+            for lst in collection.get("lists") or []:
+                if not isinstance(lst, dict) or lst.get("isCustomList"):
+                    continue
+                for entry in lst.get("entries") or []:
+                    media = entry.get("media") if isinstance(entry, dict) else None
+                    if isinstance(media, dict) and media.get("id") is not None:
+                        entries.setdefault(int(media["id"]), entry)
+            if not collection.get("hasNextChunk"):
+                break
+        return list(entries.values())
 
     async def aclose(self) -> None:
         await self._http.aclose()
