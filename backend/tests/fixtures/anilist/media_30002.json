@@ -1,0 +1,33 @@
+{"data": {"Media": {
+  "id": 30002, "idMal": 2, "type": "MANGA", "format": "MANGA", "status": "HIATUS",
+  "countryOfOrigin": "JP", "isAdult": true,
+  "title": {"romaji": "Berserk", "english": "Berserk", "native": "ベルセルク"},
+  "synonyms": ["Berserk of Gluttony"],
+  "description": "Guts, a former mercenary now known as the \"Black Swordsman,\" is out for revenge.<br><br>~Story &amp; Art",
+  "startDate": {"year": 1989, "month": 8, "day": 25},
+  "endDate": {"year": null, "month": null, "day": null},
+  "season": null, "seasonYear": null,
+  "episodes": null, "chapters": 375, "volumes": 42, "duration": null,
+  "averageScore": 93,
+  "genres": ["Action", "Adventure", "Drama", "Fantasy", "Horror"],
+  "tags": [
+    {"name": "Gore", "category": "Theme-Other", "rank": 95, "isMediaSpoiler": false, "isGeneralSpoiler": false, "isAdult": false},
+    {"name": "Rape", "category": "Theme-Other", "rank": 70, "isMediaSpoiler": false, "isGeneralSpoiler": false, "isAdult": true}
+  ],
+  "coverImage": {"extraLarge": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30002-7EK84Dtm2sng.jpg", "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx30002-7EK84Dtm2sng.jpg"},
+  "bannerImage": null,
+  "siteUrl": "https://anilist.co/manga/30002",
+  "externalLinks": [
+    {"site": "MangaDex", "url": "https://mangadex.org/title/801513ba-a712-498c-8f57-cae55b38cc92"},
+    {"site": "Twitter", "url": "https://twitter.com/berserk"}
+  ],
+  "studios": {"edges": []},
+  "staff": {"edges": [
+    {"role": "Story & Art", "node": {"name": {"full": "Kentaro Miura"}}},
+    {"role": "Story", "node": {"name": {"full": "Kentaro Miura"}}}
+  ]},
+  "relations": {"edges": [
+    {"relationType": "SOURCE", "node": {"id": 33, "type": "ANIME", "title": {"romaji": "Kenpuu Denki Berserk", "english": "Berserk", "native": "剣風伝奇ベルセルク"}}},
+    {"relationType": "PARENT", "node": {"id": 1, "type": "MANGA", "title": {"romaji": "Parent", "english": null, "native": null}}}
+  ]}
+}}}

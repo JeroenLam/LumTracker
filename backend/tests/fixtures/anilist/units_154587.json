@@ -1,0 +1,8 @@
+{"data": {"Media": {
+  "episodes": 28, "duration": 24,
+  "airingSchedule": {"pageInfo": {"hasNextPage": false}, "nodes": [
+    {"episode": 1, "airingAt": 1696001400},
+    {"episode": 2, "airingAt": 1696606200},
+    {"episode": 3, "airingAt": 1697211000}
+  ]}
+}}}

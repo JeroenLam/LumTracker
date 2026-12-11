@@ -1,0 +1,10 @@
+{"data": {"Page": {"media": [
+  {"id": 30002, "type": "MANGA", "format": "MANGA", "countryOfOrigin": "JP",
+   "title": {"romaji": "Berserk", "english": "Berserk", "native": "ベルセルク"},
+   "startDate": {"year": 1989}, "coverImage": {"large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx30002-7EK84Dtm2sng.jpg"},
+   "siteUrl": "https://anilist.co/manga/30002"},
+  {"id": 105398, "type": "MANGA", "format": "MANGA", "countryOfOrigin": "KR",
+   "title": {"romaji": "Na Honjaman Level Up", "english": "Solo Leveling", "native": "나 혼자만 레벨업"},
+   "startDate": {"year": 2018}, "coverImage": {"large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx105398-b673Vt5ZSh5Q.jpg"},
+   "siteUrl": "https://anilist.co/manga/105398"}
+]}}}

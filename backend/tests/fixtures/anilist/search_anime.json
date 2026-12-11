@@ -1,0 +1,13 @@
+{"data": {"Page": {"media": [
+  {"id": 154587, "type": "ANIME", "format": "TV", "countryOfOrigin": "JP",
+   "title": {"romaji": "Sousou no Frieren", "english": "Frieren: Beyond Journey's End", "native": "葬送のフリーレン"},
+   "startDate": {"year": 2023}, "coverImage": {"large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx154587-n1fmjRv4JQUd.jpg"},
+   "siteUrl": "https://anilist.co/anime/154587"},
+  {"id": 170068, "type": "ANIME", "format": "TV", "countryOfOrigin": "JP",
+   "title": {"romaji": null, "english": "Frieren: Beyond Journey's End Season 2", "native": "葬送のフリーレン 第2期"},
+   "startDate": {"year": 2026}, "coverImage": {"large": null},
+   "siteUrl": "https://anilist.co/anime/170068"},
+  {"id": 999001, "type": "ANIME", "format": "SPECIAL", "countryOfOrigin": "JP",
+   "title": {"romaji": null, "english": null, "native": "葬送のフリーレン 特別編"},
+   "startDate": {"year": null}, "coverImage": null, "siteUrl": null}
+]}}}
