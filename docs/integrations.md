@@ -8,6 +8,13 @@ page is for people running LumTracker; to build a connector see
 The framework ships **no concrete connector** by itself; each one is added by its own release
 and appears under *Settings > Integrations > Add integration* automatically.
 
+Available connectors:
+
+| Connector | Does | Guide |
+| --- | --- | --- |
+| Sonarr | Imports your series library, adds/monitors tracked series and anime, shows download state per episode | [integrations/sonarr.md](integrations/sonarr.md) |
+| Radarr | The same for movies | [integrations/radarr.md](integrations/radarr.md) |
+
 ## Concepts
 
 * **Connector**: the code for one kind of system (for example "Sonarr").

@@ -15,7 +15,7 @@ for everyone else and the page itself refuses non-admins). Backend behaviour:
   creating an instance with a webhook, a banner shows the secret **once**.
 * **Edit**: secret inputs are empty with the placeholder "Leave blank to keep the current
   value"; blanks are not sent. Connector type cannot change.
-* **Actions**: Run now, Test connection (inline result), View log (per-run summary, error and
+* **Actions**: Run now, Test connection (inline result, plus any details the connector reports, e.g. Sonarr's root folders and profile ids), View log (per-run summary, error and
   failed items), Disable/Enable, New webhook secret, Delete (needs a second click on
   *Confirm delete*).
 
