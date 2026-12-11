@@ -13,6 +13,11 @@ down or rate limited. The container needs outbound HTTPS to the provider hosts.
 
 **Movies and series don't appear.** Add a TMDB key ([install.md](install.md)).
 
+**A source (for example Jikan/MyAnimeList) keeps timing out.** Run
+`docker exec lumtracker python -m lumtracker.providers.diagnose jikan` and read the log lines
+described in [providers/jikan.md](providers/jikan.md#diagnosing-a-source-that-times-out); they
+tell apart an unreachable network (connect timeout, often IPv6) from a slow server (read timeout).
+
 **I get no notifications.** Channels are created in the UI and filtered by event and media
 type. Use the *test* button on a channel. Only new episodes, chapters, volumes and movies
 produce events; a freshly imported back catalogue never does ([notifications.md](notifications.md)).
