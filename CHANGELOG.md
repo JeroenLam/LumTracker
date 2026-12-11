@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dependabot for Actions, backend dependencies, Docker and (later) npm.
 - Library UI: status tabs with counts, type/genre/title filters, sorting, pagination, grid/list
   views, quick progress +1, score and status editing, synced to the URL.
+- Media detail UI (`/media/:id`): metadata, aliases, credits, sources, relations, library
+  panel (add, edit, remove) and a windowed unit list with per-unit and mark-up-to-here tracking.
 
 ### Changed
 
