@@ -7,6 +7,7 @@ import { statusLabel } from "@/features/library/statuses";
 import { useEntryDetail, useMedia, type MediaDetail } from "./api";
 import { MediaIntegrations } from "@/features/integrations/MediaIntegrations";
 import { FranchisePanel } from "@/features/franchise/FranchisePanel";
+import { SimilarWorks } from "@/features/discover/SimilarWorks";
 import { LibraryPanel } from "./LibraryPanel";
 import { UnitList } from "./UnitList";
 
@@ -107,6 +108,7 @@ function Detail({ media }: { media: MediaDetail }) {
       <LibraryPanel media={media} entry={entry} />
       <MediaIntegrations mediaId={media.id} />
       <FranchisePanel mediaId={media.id} />
+      <SimilarWorks mediaId={media.id} />
 
       {media.description && (
         <section aria-labelledby="desc-heading" className="space-y-1">

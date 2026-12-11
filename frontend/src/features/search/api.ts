@@ -53,14 +53,17 @@ export function useAddToLibrary(result: SearchResult) {
   const key = resultKey(result);
 
   const markInLibrary = (entryId: number | null) => {
-    client.setQueriesData<SearchResponse>({ queryKey: ["search"] }, (old) =>
-      old && {
-        ...old,
-        results: old.results.map((r) =>
-          resultKey(r) === key ? { ...r, in_library: true, library_entry_id: entryId } : r,
-        ),
-      },
-    );
+    // Search and discovery responses share the result shape; flip the card in both caches.
+    for (const root of ["search", "discover"]) {
+      client.setQueriesData<{ results: SearchResult[] }>({ queryKey: [root] }, (old) =>
+        old && {
+          ...old,
+          results: old.results.map((r) =>
+            resultKey(r) === key ? { ...r, in_library: true, library_entry_id: entryId } : r,
+          ),
+        },
+      );
+    }
     void client.invalidateQueries({ queryKey: ["library"] });
   };
 
