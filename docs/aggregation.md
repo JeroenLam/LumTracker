@@ -1,0 +1,105 @@
+# Metadata aggregation
+
+One work (say, *Sousou no Frieren*) exists at several providers under different ids. The
+aggregation layer (`lumtracker.aggregation`) turns those into **one** `Media` row.
+
+```
+provider A ─┐                         ┌─ titles / genres / tags / credits / images
+provider B ─┼─ match ─ merge ─ persist┼─ external ids (one per namespace)
+provider C ─┘                         └─ units (episodes/chapters) + relations
+```
+
+| Module | Responsibility |
+|---|---|
+| `matching.py` | Title normalisation and similarity, grouping search hits, plausibility checks |
+| `merge.py` | Pure field-level merge of provider data and of unit lists |
+| `policy.py` | When stored data is stale (per release status, separate clocks for metadata and units) |
+| `images.py` | SSRF-hardened local image cache, see [aggregation-images.md](aggregation-images.md) |
+| `service.py` | `AggregationService`: `search`, `materialize`, `refresh` |
+
+## Identifying the same work
+
+1. **Cross-references first.** AniList publishes `idMal`; MangaDex publishes links to AniList/MAL.
+   These are exact, so they win.
+2. **Fuzzy title fallback** for providers that gave no id. A candidate is accepted only if the
+   best title similarity is at least `match_threshold` (default 0.9) **and** year and format
+   are compatible **and** the candidate's full title set still matches after fetching it.
+   Titles that differ in a numeric marker ("Season 2", "II") are capped well below the
+   threshold, so sequels are never merged. Disable with `fuzzy_matching = false`.
+3. **Namespaces.** Ids are stored per *namespace*. Jikan's ids are MyAnimeList ids, so Jikan
+   data is stored under `mal`. Ids are unique per `(namespace, media_type, id)`: MAL anime #1 and
+   MAL manga #1 are different works.
+
+If a local item already owns *any* of the ids found, the new data merges into it instead of
+creating a duplicate. If two local items share ids, the oldest is used and a warning is
+returned; their rows are never merged automatically.
+
+## Field priority
+
+For each field **group** the first provider in priority order that has a value wins; gaps are
+filled from lower-priority providers. Collections (titles, genres, tags, credits, images) are
+unioned. `start_date`/`end_date` and `season`/`season_year` come as consistent pairs from one
+provider. `is_adult` is true if any source says so.
+
+Groups: `title`, `description`, `status`, `format`, `dates`, `season`, `counts`, `duration`,
+`country`, `score`, `units`. The default order is each provider's configured `priority`.
+
+```toml
+[aggregation]
+fuzzy_matching = true
+match_threshold = 0.9
+provider_timeout = 15          # seconds per provider call
+cache_images = true
+
+[aggregation.field_priority]
+description = ["jikan", "anilist"]   # prefer MAL synopses
+units       = ["mangadex"]
+
+[aggregation.metadata_ttl_hours]
+releasing = 3
+[aggregation.units_ttl_hours]
+releasing = 0.5
+```
+
+## Units (episodes/chapters)
+
+Units from every provider with `has_units` are merged per `(kind, season, number)`, field by
+field: AniList's airing dates and Jikan's episode titles end up on the same row. Units are
+**never deleted** when a provider drops them, so user progress cannot vanish.
+
+## Staleness
+
+| Release status | Metadata TTL | Units TTL |
+|---|---|---|
+| releasing | 6 h | 1 h |
+| not yet released | 24 h | 12 h |
+| hiatus | 72 h | 24 h |
+| finished / cancelled | 30 d | 30 d |
+
+`refresh(media_id)` refetches only what is stale: a releasing series updates its episode list
+every hour but its synopsis every six. Covers are cached forever and re-downloaded only if the
+URL changes.
+
+## Failure model
+
+* `materialize` raises if the **requested** provider fails.
+* Any **other** provider failing (error, timeout, not found) becomes an entry in
+  `MaterializeResult.warnings`; the item is still created from what is available.
+* `search` never fails because one source is down: each provider's status is returned in
+  `SearchOutcome.providers`.
+* Image download problems are logged, never raised.
+
+## Relations
+
+Relations are stored only when the related work already exists locally. Refreshing one item
+therefore never fans out into importing a whole franchise. Relations to works added later are
+picked up the next time either side refreshes.
+
+## Using it
+
+```python
+service: AggregationService = request.app.state.aggregation
+outcome = await service.search("frieren", MediaType.ANIME)
+result = await service.materialize(session, "anilist", "154587", MediaType.ANIME)
+await session.commit()          # the service flushes but never commits
+```
