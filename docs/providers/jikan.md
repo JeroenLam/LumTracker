@@ -44,6 +44,10 @@ provider_timeout = 60
 deadline_seconds = 55
 ```
 
+If Jikan keeps timing out for you, each user can switch it off under *Settings > Sources* so
+search and discovery skip it, and press **Test** there to see its latency or the error it
+returns; see [../sources.md](../sources.md). Other users are not affected.
+
 ## Rate limits and caching
 
 Jikan allows 3 requests/second and 60 requests/minute. The provider enforces both through a

@@ -86,6 +86,10 @@ See [ui-import-export](ui-import-export.md).
 
 See [automation.md](automation.md#ui).
 
+## Settings
+
+See [ui-settings](ui-settings.md).
+
 ## Integrations
 
 See [ui-integrations](ui-integrations.md).
