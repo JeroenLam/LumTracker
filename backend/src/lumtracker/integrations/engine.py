@@ -18,7 +18,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -36,6 +36,7 @@ from lumtracker.integrations.base import (
     MediaRef,
     SyncContext,
     SyncResult,
+    UnitRef,
 )
 from lumtracker.integrations.crypto import Redactor, SecretBox
 from lumtracker.integrations.errors import (
@@ -116,7 +117,20 @@ class InstanceMediaInfo:
     error: str | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class SearchOutcome:
+    """What one instance did when asked to search (see :meth:`SyncEngine.search`)."""
+
+    instance_id: int
+    instance_name: str
+    #: Search commands queued on the remote.
+    searches: int
+    #: Short, redacted reason when the connector failed or timed out.
+    error: str | None = None
+
+
 MEDIA_INFO_TIMEOUT_SECONDS = 8.0
+SEARCH_TIMEOUT_SECONDS = 20.0
 
 
 class SyncEngine:
@@ -301,6 +315,65 @@ class SyncEngine:
         if info is None:
             return None
         return InstanceMediaInfo(instance_id, name, integration_id, cls.name, info)
+
+    async def search(
+        self, user_id: int, media: MediaRef, units: Sequence[UnitRef]
+    ) -> list[SearchOutcome]:
+        """Ask every enabled search-capable instance of ``user_id`` to look for ``units``.
+
+        Used by the automation rules. Instances are tried one after the other; a failure of
+        one is captured in its outcome (redacted) and never stops the others or raises.
+        Instances whose connector does not handle ``media`` (searches == 0) are omitted.
+        """
+        async with self._factory() as session:
+            rows = list(
+                await session.scalars(
+                    select(IntegrationInstance)
+                    .where(
+                        IntegrationInstance.enabled.is_(True),
+                        IntegrationInstance.user_id == user_id,
+                    )
+                    .order_by(IntegrationInstance.id)
+                )
+            )
+        outcomes: list[SearchOutcome] = []
+        for row in rows:
+            cls = self.classes.get(row.integration_id)
+            if cls is None or not cls.capabilities.supports_search:
+                continue
+            outcome = await self._search_one(cls, row.id, row.name, dict(row.config), media, units)
+            if outcome.error is not None or outcome.searches:
+                outcomes.append(outcome)
+        return outcomes
+
+    async def _search_one(
+        self,
+        cls: type[Integration[Any]],
+        instance_id: int,
+        name: str,
+        raw: dict[str, Any],
+        media: MediaRef,
+        units: Sequence[UnitRef],
+    ) -> SearchOutcome:
+        redact = Redactor()
+        connector: Integration[Any] | None = None
+        try:
+            config = decode_config(cls.config_model, raw, self._box)
+            redact = Redactor(config.secret_values())
+            connector = self._build(cls, config)
+            async with asyncio.timeout(SEARCH_TIMEOUT_SECONDS):
+                count = await connector.search_units(media, units)
+            return SearchOutcome(instance_id, name, count)
+        except TimeoutError:
+            return SearchOutcome(instance_id, name, 0, "timed out")
+        except Exception as exc:
+            return SearchOutcome(
+                instance_id, name, 0, redact(_trim(describe_exception(exc), MAX_ITEM_TEXT))
+            )
+        finally:
+            if connector is not None:
+                with contextlib.suppress(Exception):
+                    await connector.aclose()
 
     # -- execution --------------------------------------------------------------------
 

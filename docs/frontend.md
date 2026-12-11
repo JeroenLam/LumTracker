@@ -82,6 +82,10 @@ See [ui-media](ui-media.md).
 
 See [ui-import-export](ui-import-export.md).
 
+## Automation
+
+See [automation.md](automation.md#ui).
+
 ## Integrations
 
 See [ui-integrations](ui-integrations.md).

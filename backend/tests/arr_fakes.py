@@ -56,6 +56,7 @@ class FakeServarr:
         self.headers_for: dict[str, dict[str, str]] = {}
         self.requests: list[httpx.Request] = []
         self.posted: list[dict[str, Any]] = []
+        self.commands: list[dict[str, Any]] = []
         self.put: list[tuple[str, dict[str, Any]]] = []
         self.raise_for: dict[str, Exception] = {}
         self.ignore_filters = False  # behave like old versions that ignore ?tvdbId=
@@ -76,6 +77,10 @@ class FakeServarr:
                 json={"message": "scripted failure"},
                 headers=self.headers_for.get(path, {}),
             )
+        if request.method == "POST" and path == "/api/v3/command":
+            body = json.loads(request.content)
+            self.commands.append(body)
+            return httpx.Response(201, json={"id": 900 + len(self.commands), **body})
         if request.method == "POST" and path == self.list_path:
             body = json.loads(request.content)
             created = {**body, "id": 500 + len(self.posted)}

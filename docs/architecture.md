@@ -182,6 +182,11 @@ Refresh jobs and the internal event bus (`new_unit_available`) run inside the we
 
 Channels subscribe to the event bus; see [notifications.md](notifications.md).
 
+## Automation
+
+Opt-in rules on the same event (notify, ask Sonarr/Radarr to search); see
+[automation.md](automation.md).
+
 ## Calendar and new-units feed
 
 See [calendar.md](calendar.md).

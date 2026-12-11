@@ -33,7 +33,11 @@ def check_integration_class(cls: type[Integration[Any]]) -> None:
         raise ValueError(f"{cls.__name__}.config_model must subclass IntegrationConfig")
     caps = getattr(cls, "capabilities", None)
     if caps is None or not (
-        caps.supports_in or caps.supports_out or caps.supports_webhook or caps.supports_media_info
+        caps.supports_in
+        or caps.supports_out
+        or caps.supports_webhook
+        or caps.supports_media_info
+        or caps.supports_search
     ):
         raise ValueError(f"{cls.__name__}.capabilities must enable at least one operation")
     for flag, method in (
@@ -41,6 +45,7 @@ def check_integration_class(cls: type[Integration[Any]]) -> None:
         (caps.supports_out, "sync_out"),
         (caps.supports_webhook, "handle_webhook"),
         (caps.supports_media_info, "media_info"),
+        (caps.supports_search, "search_units"),
     ):
         implemented = getattr(cls, method) is not getattr(Integration, method)
         if flag and not implemented:

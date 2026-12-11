@@ -5,7 +5,7 @@ See ``docs/integrations/sonarr.md``. Shared plumbing lives in :mod:`._arr`.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, ClassVar, Literal
 from urllib.parse import quote
 
@@ -19,6 +19,7 @@ from lumtracker.integrations.base import (
     MediaLink,
     MediaRef,
     SyncContext,
+    UnitRef,
     UnitState,
 )
 from lumtracker.integrations.connectors._arr import (
@@ -71,7 +72,7 @@ class SonarrIntegration(ArrIntegration[SonarrConfig]):
     )
     config_model: ClassVar[type[IntegrationConfig]] = SonarrConfig
     capabilities: ClassVar[Capabilities] = Capabilities(
-        supports_in=True, supports_out=True, supports_media_info=True
+        supports_in=True, supports_out=True, supports_media_info=True, supports_search=True
     )
     app_name: ClassVar[str] = "Sonarr"
     list_path: ClassVar[str] = "/api/v3/series"
@@ -156,6 +157,35 @@ class SonarrIntegration(ArrIntegration[SonarrConfig]):
         if cfg.language_profile_id:
             payload["languageProfileId"] = cfg.language_profile_id
         return payload
+
+    # -- search -----------------------------------------------------------------------
+
+    async def search_episode(self, episode_ids: Sequence[int]) -> int:
+        """Queue one Sonarr ``EpisodeSearch`` for ``episode_ids`` (a no-op for none)."""
+        if not episode_ids:
+            return 0
+        await self.client.command("EpisodeSearch", episodeIds=list(episode_ids))
+        return 1
+
+    async def _search(self, item: dict[str, Any], units: Sequence[UnitRef]) -> int:
+        series_id = _int(item.get("id"))
+        if series_id is None:
+            raise ArrError("Sonarr returned a series without an id")
+        wanted = {(u.season_number, float(u.number)) for u in units}
+        ids: list[int] = []
+        for ep in await self.client.get_list("/api/v3/episode", seriesId=series_id):
+            season, number = ep.get("seasonNumber"), ep.get("episodeNumber")
+            ep_id = _int(ep.get("id"))
+            if (
+                ep_id is not None
+                and isinstance(season, int)
+                and isinstance(number, int)
+                and (season, float(number)) in wanted
+            ):
+                ids.append(ep_id)
+        if not ids:
+            raise ArrError("Sonarr does not list the new episode(s) yet; nothing to search")
+        return await self.search_episode(ids)
 
     # -- media page -------------------------------------------------------------------
 

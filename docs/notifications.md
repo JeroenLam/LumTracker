@@ -25,6 +25,9 @@ type = "discord"
 url = "https://discord.com/api/webhooks/..."
 ```
 
+Set `rules_only = true` on a channel to keep it out of the broadcast so it only receives events
+through [automation](automation.md) rules.
+
 Names must be unique and match `[A-Za-z0-9_.-]{1,64}`. `notifications.timeout_seconds`
 (default 10) bounds each delivery.
 

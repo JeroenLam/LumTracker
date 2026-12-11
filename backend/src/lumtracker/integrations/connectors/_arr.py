@@ -21,7 +21,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from abc import abstractmethod
-from collections.abc import Awaitable, Callable, Iterable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, ClassVar
@@ -40,6 +40,7 @@ from lumtracker.integrations.base import (
     MediaRef,
     SyncContext,
     SyncResult,
+    UnitRef,
 )
 from lumtracker.integrations.conflict import ItemState, Resolution, Winner
 from lumtracker.integrations.errors import IntegrationError
@@ -301,6 +302,11 @@ class ArrClient:
         if not isinstance(data, list):
             raise ArrError(f"{self._service} returned an unexpected answer for {path}")
         return [row for row in data if isinstance(row, dict)]
+
+    async def command(self, name: str, **body: Any) -> dict[str, Any]:
+        """Queue a Servarr command (``EpisodeSearch``, ``MoviesSearch``); returns its record."""
+        answer = await self.request("POST", "/api/v3/command", json_body={"name": name, **body})
+        return answer if isinstance(answer, dict) else {}
 
     async def queue(self) -> list[dict[str, Any]]:
         """Every record of the download queue (paginated)."""
@@ -726,6 +732,20 @@ class ArrIntegration[C: ArrConfig](Integration[C]):
             i for i in items if _titles_match(title, [str(i.get("title") or ""), *_alt_titles(i)])
         ]
         return hits[0] if len(hits) == 1 else None
+
+    # -- search -----------------------------------------------------------------------
+
+    @abstractmethod
+    async def _search(self, item: dict[str, Any], units: Sequence[UnitRef]) -> int:
+        """Queue the search command for the remote ``item``; returns the commands queued."""
+
+    async def search_units(self, media: MediaRef, units: Sequence[UnitRef]) -> int:
+        if media.media_type not in {t.value for t in self.local_types}:
+            return 0
+        item = await self._find_remote(media)
+        if item is None:
+            raise ArrError(f"{self.app_name} does not have {media.title!r}; nothing to search")
+        return await self._search(item, units)
 
     async def aclose(self) -> None:
         await self.client.aclose()
