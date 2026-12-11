@@ -3579,6 +3579,160 @@
         "title": "SourceOut",
         "type": "object"
       },
+      "StatActivityOut": {
+        "description": "Units consumed in one period (month for a year view, year for all time).",
+        "properties": {
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "period",
+          "units",
+          "minutes"
+        ],
+        "title": "StatActivityOut",
+        "type": "object"
+      },
+      "StatCountOut": {
+        "description": "A labelled count (status, genre, score bucket, studio, ...).",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "count"
+        ],
+        "title": "StatCountOut",
+        "type": "object"
+      },
+      "StatRecapOut": {
+        "properties": {
+          "busiest_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Busiest Month"
+          },
+          "completed_titles": {
+            "title": "Completed Titles",
+            "type": "integer"
+          },
+          "highest_rated": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatTopRatedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "top_genre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Genre"
+          }
+        },
+        "required": [
+          "completed_titles",
+          "top_genre",
+          "highest_rated",
+          "busiest_month"
+        ],
+        "title": "StatRecapOut",
+        "type": "object"
+      },
+      "StatTopRatedOut": {
+        "properties": {
+          "media_id": {
+            "title": "Media Id",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_id",
+          "title",
+          "score"
+        ],
+        "title": "StatTopRatedOut",
+        "type": "object"
+      },
+      "StatTotalsOut": {
+        "properties": {
+          "chapters_read": {
+            "title": "Chapters Read",
+            "type": "integer"
+          },
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "episodes_watched": {
+            "title": "Episodes Watched",
+            "type": "integer"
+          },
+          "mean_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Score"
+          },
+          "minutes_watched": {
+            "title": "Minutes Watched",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "entries",
+          "episodes_watched",
+          "chapters_read",
+          "minutes_watched",
+          "mean_score"
+        ],
+        "title": "StatTotalsOut",
+        "type": "object"
+      },
       "StatsOut": {
         "description": "Aggregate library numbers.",
         "properties": {
@@ -4193,6 +4347,105 @@
           "last_login_at"
         ],
         "title": "UserOut",
+        "type": "object"
+      },
+      "UserStatsOut": {
+        "properties": {
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/StatActivityOut"
+            },
+            "title": "Activity",
+            "type": "array"
+          },
+          "authors": {
+            "items": {
+              "$ref": "#/components/schemas/StatCountOut"
+            },
+            "title": "Authors",
+            "type": "array"
+          },
+          "available_years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Available Years",
+            "type": "array"
+          },
+          "genres": {
+            "items": {
+              "$ref": "#/components/schemas/StatCountOut"
+            },
+            "title": "Genres",
+            "type": "array"
+          },
+          "media_types": {
+            "items": {
+              "$ref": "#/components/schemas/StatCountOut"
+            },
+            "title": "Media Types",
+            "type": "array"
+          },
+          "recap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatRecapOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/StatCountOut"
+            },
+            "title": "Scores",
+            "type": "array"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/StatCountOut"
+            },
+            "title": "Statuses",
+            "type": "array"
+          },
+          "studios": {
+            "items": {
+              "$ref": "#/components/schemas/StatCountOut"
+            },
+            "title": "Studios",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/StatTotalsOut"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "year",
+          "available_years",
+          "totals",
+          "activity",
+          "statuses",
+          "media_types",
+          "genres",
+          "scores",
+          "studios",
+          "authors",
+          "recap"
+        ],
+        "title": "UserStatsOut",
         "type": "object"
       },
       "UserUpdateIn": {
@@ -6398,6 +6651,60 @@
         "summary": "Search",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "description": "Statistics of the signed-in user's library, all time or for one ``year`` (with a recap).",
+        "operationId": "get_stats_api_stats_get",
+        "parameters": [
+          {
+            "description": "Limit to this calendar year (UTC)",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2200,
+                  "minimum": 1900,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limit to this calendar year (UTC)",
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserStatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Stats",
+        "tags": [
+          "stats"
         ]
       }
     },

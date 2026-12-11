@@ -1,0 +1,227 @@
+"""Statistics computed from one user's library (see ``docs/stats.md`` for the rules).
+
+Consumption is derived per library entry:
+
+* if the entry has per-unit progress rows, every row whose ``completed_at`` falls in the
+  period is one consumed unit (runtime: the unit's own duration, else the media's default);
+* otherwise the entry's ``progress`` counter is used as a lump sum, dated by ``completed_on``.
+  With no year filter it always counts; with a year filter it counts only when ``completed_on``
+  is in that year.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass, field
+from datetime import date
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from lumtracker.models import (
+    CreditRole,
+    LibraryEntry,
+    LibraryStatus,
+    MediaType,
+    UnitKind,
+    UnitProgress,
+)
+from lumtracker.models.media import MediaUnit
+
+TOP_N = 10
+SCORE_BUCKETS = 10
+
+
+class StatsError(Exception):
+    """A request the stats cannot answer."""
+
+
+@dataclass(frozen=True, slots=True)
+class Count:
+    key: str
+    count: int
+
+
+@dataclass(frozen=True, slots=True)
+class ActivityPoint:
+    period: str  # "YYYY-MM" for a year view, "YYYY" for all time
+    units: int
+    minutes: int
+
+
+@dataclass(frozen=True, slots=True)
+class Totals:
+    entries: int
+    episodes_watched: int
+    chapters_read: int
+    minutes_watched: int
+    mean_score: float | None  # 0-100 scale
+
+
+@dataclass(frozen=True, slots=True)
+class TopRated:
+    media_id: int
+    title: str
+    score: int
+
+
+@dataclass(frozen=True, slots=True)
+class Recap:
+    completed_titles: int
+    top_genre: str | None
+    highest_rated: TopRated | None
+    busiest_month: str | None  # "YYYY-MM" with the most consumed units
+
+
+@dataclass(frozen=True, slots=True)
+class Stats:
+    year: int | None
+    available_years: list[int]
+    totals: Totals
+    activity: list[ActivityPoint]
+    statuses: list[Count]
+    media_types: list[Count]
+    genres: list[Count]
+    scores: list[Count]
+    studios: list[Count]
+    authors: list[Count]
+    recap: Recap | None
+
+
+@dataclass(slots=True)
+class _Event:
+    """Units consumed on one day for one entry (or a lump sum when ``day`` is unknown)."""
+
+    entry_id: int
+    day: date | None
+    kind_counts: Counter[UnitKind] = field(default_factory=Counter)
+    minutes: int = 0
+
+
+def _in_year(day: date | None, year: int | None) -> bool:
+    return year is None or (day is not None and day.year == year)
+
+
+def _top(counter: Counter[str]) -> list[Count]:
+    ranked = sorted(counter.items(), key=lambda kv: (-kv[1], kv[0].lower()))
+    return [Count(k, n) for k, n in ranked[:TOP_N]]
+
+
+def score_bucket(score: int) -> int:
+    """1-10 bucket for a 0-100 score (0-10 -> 1, 11-20 -> 2, ... 91-100 -> 10)."""
+    return max(1, -(-score // 10))
+
+
+async def compute(session: AsyncSession, user_id: int, year: int | None) -> Stats:
+    """Compute the stats of ``user_id``, optionally limited to calendar ``year`` (UTC)."""
+    result = await session.scalars(select(LibraryEntry).where(LibraryEntry.user_id == user_id))
+    entries = list(result.unique())
+    rows = (
+        await session.execute(
+            select(UnitProgress, MediaUnit.kind, MediaUnit.duration_minutes)
+            .join(MediaUnit, MediaUnit.id == UnitProgress.unit_id)
+            .join(LibraryEntry, LibraryEntry.id == UnitProgress.entry_id)
+            .where(LibraryEntry.user_id == user_id)
+        )
+    ).all()
+    by_id = {e.id: e for e in entries}
+
+    years: set[int] = set()
+    with_units: set[int] = set()
+    # (entry, day) -> event, for per-unit rows in the period
+    events: dict[tuple[int, date | None], _Event] = {}
+    active: set[int] = set()  # entries touched in the period
+    for prog, kind, duration in rows:
+        entry = by_id[prog.entry_id]
+        with_units.add(entry.id)
+        day = prog.completed_at.date()
+        years.add(day.year)
+        if not _in_year(day, year):
+            continue
+        active.add(entry.id)
+        ev = events.setdefault((entry.id, day), _Event(entry.id, day))
+        ev.kind_counts[kind] += 1
+        ev.minutes += duration or entry.media.unit_duration_minutes or 0
+
+    for e in entries:
+        years.update(d.year for d in (e.started_on, e.completed_on) if d)
+        if year is not None and (_in_year(e.started_on, year) or _in_year(e.completed_on, year)):
+            active.add(e.id)
+        if e.id in with_units or e.progress <= 0 or not _in_year(e.completed_on, year):
+            continue
+        kind = UnitKind.CHAPTER if e.media.media_type == MediaType.MANGA else UnitKind.EPISODE
+        ev = events.setdefault((e.id, e.completed_on), _Event(e.id, e.completed_on))
+        ev.kind_counts[kind] += e.progress
+        ev.minutes += e.progress * (e.media.unit_duration_minutes or 0)
+
+    scoped = entries if year is None else [e for e in entries if e.id in active]
+
+    chapters = episodes = minutes = 0
+    activity: Counter[str] = Counter()
+    activity_min: Counter[str] = Counter()
+    for ev in events.values():
+        n_chapters = ev.kind_counts[UnitKind.CHAPTER]
+        n_total = sum(ev.kind_counts.values())
+        chapters += n_chapters
+        episodes += ev.kind_counts[UnitKind.EPISODE] + ev.kind_counts[UnitKind.MOVIE]
+        minutes += ev.minutes
+        if ev.day is not None:
+            label = ev.day.strftime("%Y-%m" if year is not None else "%Y")
+            activity[label] += n_total
+            activity_min[label] += ev.minutes
+    points = [ActivityPoint(p, activity[p], activity_min[p]) for p in sorted(activity)]
+    if year is not None:
+        by_month = {p.period: p for p in points}
+        points = [
+            by_month.get(f"{year}-{m:02d}") or ActivityPoint(f"{year}-{m:02d}", 0, 0)
+            for m in range(1, 13)
+        ]
+
+    scored = [e for e in scoped if e.score is not None]
+    genres: Counter[str] = Counter()
+    studios: Counter[str] = Counter()
+    authors: Counter[str] = Counter()
+    types: Counter[str] = Counter()
+    statuses: Counter[str] = Counter()
+    for e in scoped:
+        statuses[e.status.value] += 1
+        types[e.media.media_type.value] += 1
+        genres.update({g.name for g in e.media.genres})
+        for c in e.media.credits:
+            if c.role == CreditRole.STUDIO:
+                studios[c.creator.name] += 1
+            elif c.role == CreditRole.AUTHOR:
+                authors[c.creator.name] += 1
+    score_counts = Counter(score_bucket(e.score) for e in scored if e.score is not None)
+
+    recap = None
+    if year is not None:
+        best = max(scored, key=lambda e: (e.score or 0, e.media.title), default=None)
+        busiest = max(points, key=lambda p: p.units, default=None)
+        recap = Recap(
+            completed_titles=sum(
+                1
+                for e in entries
+                if e.status == LibraryStatus.COMPLETED and _in_year(e.completed_on, year)
+            ),
+            top_genre=_top(genres)[0].key if genres else None,
+            highest_rated=(
+                TopRated(best.media_id, best.media.title, best.score or 0) if best else None
+            ),
+            busiest_month=busiest.period if busiest and busiest.units else None,
+        )
+
+    mean = round(sum(e.score or 0 for e in scored) / len(scored), 1) if scored else None
+    return Stats(
+        year=year,
+        available_years=sorted(years, reverse=True),
+        totals=Totals(len(scoped), episodes, chapters, minutes, mean),
+        activity=points,
+        statuses=[Count(s.value, statuses[s.value]) for s in LibraryStatus],
+        media_types=[Count(t.value, types[t.value]) for t in MediaType],
+        genres=_top(genres),
+        scores=[Count(str(b), score_counts[b]) for b in range(1, SCORE_BUCKETS + 1)],
+        studios=_top(studios),
+        authors=_top(authors),
+        recap=recap,
+    )

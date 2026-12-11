@@ -186,6 +186,10 @@ Channels subscribe to the event bus; see [notifications.md](notifications.md).
 
 See [calendar.md](calendar.md).
 
+## Stats
+
+Per-user statistics and yearly recap; see [stats.md](stats.md).
+
 ## Import / export
 
 MAL XML, AniList and native JSON backups with a dry-run preview and background import
