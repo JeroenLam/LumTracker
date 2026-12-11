@@ -34,9 +34,7 @@ _FORMAT_FAMILIES: tuple[frozenset[MediaFormat], ...] = (
     frozenset({MediaFormat.TV, MediaFormat.TV_SHORT, MediaFormat.ONA}),
     frozenset({MediaFormat.OVA, MediaFormat.SPECIAL}),
     frozenset({MediaFormat.MOVIE}),
-    frozenset(
-        {MediaFormat.MANGA, MediaFormat.MANHWA, MediaFormat.MANHUA, MediaFormat.WEBTOON}
-    ),
+    frozenset({MediaFormat.MANGA, MediaFormat.MANHWA, MediaFormat.MANHUA, MediaFormat.WEBTOON}),
     frozenset({MediaFormat.NOVEL}),
     frozenset({MediaFormat.ONE_SHOT}),
 )
@@ -51,6 +49,8 @@ def canonical_namespace(provider: str) -> str:
 def _is_cjk(ch: str) -> bool:
     """True for kana, hangul and CJK ideographs, whose combining marks are significant."""
     cp = ord(ch)
+    if cp in (0x30A0, 0x30FB):  # kana-block punctuation: double hyphen, middle dot
+        return False
     return (
         0x3040 <= cp <= 0x30FF  # hiragana + katakana
         or 0x3400 <= cp <= 0x4DBF
