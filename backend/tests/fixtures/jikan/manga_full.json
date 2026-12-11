@@ -1,0 +1,129 @@
+{
+  "data": {
+    "mal_id": 2,
+    "url": "https://myanimelist.net/manga/2/Berserk",
+    "images": {
+      "jpg": {
+        "image_url": "https://cdn.myanimelist.net/images/1/1.jpg",
+        "small_image_url": "https://cdn.myanimelist.net/images/1/1t.jpg",
+        "large_image_url": "https://cdn.myanimelist.net/images/1/1l.jpg"
+      }
+    },
+    "titles": [
+      {
+        "type": "Default",
+        "title": "Berserk"
+      },
+      {
+        "type": "Japanese",
+        "title": "ベルセルク"
+      },
+      {
+        "type": "English",
+        "title": "Berserk"
+      }
+    ],
+    "title": "Berserk",
+    "title_english": "Berserk",
+    "title_japanese": "ベルセルク",
+    "type": "Manga",
+    "chapters": null,
+    "volumes": 42,
+    "status": "Publishing",
+    "publishing": true,
+    "published": {
+      "from": "1989-08-25T00:00:00+00:00",
+      "to": null,
+      "prop": {
+        "from": {
+          "day": 25,
+          "month": 8,
+          "year": 1989
+        },
+        "to": {
+          "day": null,
+          "month": null,
+          "year": null
+        }
+      },
+      "string": "Aug 25, 1989 to ?"
+    },
+    "score": 9.47,
+    "synopsis": "Guts, a former mercenary now known as the \"Black Swordsman,\" is out for revenge.\n\n[Written by MAL Rewrite]",
+    "authors": [
+      {
+        "mal_id": 1868,
+        "type": "people",
+        "name": "Miura, Kentarou",
+        "url": "x"
+      },
+      {
+        "mal_id": 5,
+        "type": "people",
+        "name": "Studio Gaga",
+        "url": "x"
+      }
+    ],
+    "serializations": [
+      {
+        "mal_id": 2,
+        "type": "manga",
+        "name": "Young Animal",
+        "url": "x"
+      }
+    ],
+    "genres": [
+      {
+        "mal_id": 1,
+        "type": "manga",
+        "name": "Action"
+      }
+    ],
+    "explicit_genres": [
+      {
+        "mal_id": 12,
+        "type": "manga",
+        "name": "Hentai"
+      }
+    ],
+    "themes": [
+      {
+        "mal_id": 6,
+        "type": "manga",
+        "name": "Gore"
+      }
+    ],
+    "demographics": [
+      {
+        "mal_id": 41,
+        "type": "manga",
+        "name": "Seinen"
+      }
+    ],
+    "relations": [
+      {
+        "relation": "Adaptation",
+        "entry": [
+          {
+            "mal_id": 33,
+            "type": "anime",
+            "name": "Berserk",
+            "url": "x"
+          }
+        ]
+      },
+      {
+        "relation": "Spin-Off",
+        "entry": [
+          {
+            "mal_id": 7,
+            "type": "manga",
+            "name": "Berserk: Gaiden",
+            "url": "x"
+          }
+        ]
+      }
+    ],
+    "external": []
+  }
+}
