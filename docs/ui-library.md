@@ -19,3 +19,7 @@ signed-in user's entries from `GET /api/library`.
 * **Scores** are stored 0-100 and shown as 0.5-10 in half steps; all conversion is in
   `score.ts` (`scoreToStars`, `starsToScore`, `formatScore`).
 * Each entry links to `/media/:media_id` (the detail page is a separate issue).
+* **Group by franchise**: a toggle (URL `group=franchise`) switches to
+  `GET /api/library/franchises` ([franchise.md](franchise.md)). Entries are shown in one
+  section per franchise, in watch/read order, with "N of M in your library"; pagination counts
+  franchises. Filters, sort and view mode still apply.

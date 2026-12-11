@@ -27,6 +27,7 @@ from lumtracker.db import (
     run_migrations,
 )
 from lumtracker.errors import register_exception_handlers
+from lumtracker.franchise.router import router as franchise_router
 from lumtracker.integrations import build_integrations
 from lumtracker.integrations.crypto import load_secret_box
 from lumtracker.integrations.router import media_router as integrations_media_router
@@ -127,6 +128,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router)
     app.include_router(auth_router)
     app.include_router(users_router)
+    # Before the library router: ``/api/library/franchises`` must win over ``/{entry_id}``.
+    app.include_router(franchise_router)
     app.include_router(library_router)
     app.include_router(calendar_router)
     app.include_router(stats_router)

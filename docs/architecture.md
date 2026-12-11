@@ -195,6 +195,10 @@ See [calendar.md](calendar.md).
 
 Per-user statistics and yearly recap; see [stats.md](stats.md).
 
+## Franchises
+
+Related works grouped into franchises on read; see [franchise.md](franchise.md).
+
 ## Import / export
 
 MAL XML, AniList and native JSON backups with a dry-run preview and background import

@@ -23,6 +23,29 @@ export function useLibraryList(p: LibraryParams) {
     queryKey: [...KEY, "list", query],
     queryFn: async () => unwrap(await api.GET("/api/library", { params: { query } })),
     placeholderData: keepPreviousData,
+    enabled: !p.group,
+  });
+}
+
+export type FranchiseGroup = Schema["FranchiseGroupOut"];
+
+/** The library grouped by franchise; pages count groups, not entries. */
+export function useLibraryFranchises(p: LibraryParams) {
+  const query = {
+    media_type: (p.type || undefined) as Schema["MediaType"] | undefined,
+    status: p.status || undefined,
+    genre: p.genre || undefined,
+    q: p.q || undefined,
+    sort: p.sort,
+    descending: p.dir ? p.dir === "desc" : undefined,
+    limit: PAGE_SIZE,
+    offset: (p.page - 1) * PAGE_SIZE,
+  };
+  return useQuery({
+    queryKey: [...KEY, "franchises", query],
+    queryFn: async () => unwrap(await api.GET("/api/library/franchises", { params: { query } })),
+    placeholderData: keepPreviousData,
+    enabled: p.group,
   });
 }
 

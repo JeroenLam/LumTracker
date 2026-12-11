@@ -66,7 +66,8 @@ class LibraryFilter:
     query: str | None = None
     sort: SortKey = SortKey.UPDATED
     descending: bool = True
-    limit: int = 50
+    #: ``None`` returns every match (used when grouping by franchise).
+    limit: int | None = 50
     offset: int = 0
 
 
@@ -120,7 +121,10 @@ async def list_entries(
     primary = column.desc() if f.descending else column.asc()
     # Unscored items always sort last; the id makes pagination deterministic.
     ordering = [primary.nulls_last(), LibraryEntry.id.asc()]
-    rows = await session.scalars(base.order_by(*ordering).limit(f.limit).offset(f.offset))
+    stmt = base.order_by(*ordering)
+    if f.limit is not None:
+        stmt = stmt.limit(f.limit).offset(f.offset)
+    rows = await session.scalars(stmt)
     return rows.unique().all(), total or 0
 
 

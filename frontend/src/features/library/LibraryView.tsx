@@ -3,7 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
 import { MEDIA_TYPES } from "@/config/mediaTypes";
-import { useLibraryList, useLibraryStats, useUpdateEntry } from "./api";
+import { useLibraryFranchises, useLibraryList, useLibraryStats, useUpdateEntry } from "./api";
+import type { Entry } from "./api";
 import { EntryItem } from "./EntryItem";
 import { isDescending, PAGE_SIZE, parseParams, toSearchParams, type LibraryParams } from "./params";
 import { SORTS, STATUSES } from "./statuses";
@@ -36,6 +37,9 @@ function DebouncedInput({
   return <input {...rest} aria-label={label} value={draft} onChange={(e) => setDraft(e.target.value)} className={field} />;
 }
 
+const listClass = (view: ViewMode) =>
+  view === "grid" ? "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6" : "flex flex-col gap-2";
+
 function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode) => void }) {
   return (
     <div role="group" aria-label="View" className="inline-flex overflow-hidden rounded-md border border-slate-300 dark:border-slate-700">
@@ -60,7 +64,10 @@ export function LibraryView() {
   const [sp, setSp] = useSearchParams();
   const params = parseParams(sp);
   const [view, setView] = useViewMode();
-  const list = useLibraryList(params);
+  const flat = useLibraryList(params);
+  const grouped = useLibraryFranchises(params);
+  // Both hooks share the page/filter state; only the active one is fetched.
+  const list = params.group ? grouped : flat;
   const stats = useLibraryStats();
   const update = useUpdateEntry();
 
@@ -75,9 +82,13 @@ export function LibraryView() {
   ];
 
   const total = list.data?.total ?? 0;
+  const unit = params.group ? "franchise" : "entry";
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const filtered = Boolean(params.q || params.genre || params.type || params.status);
-  const genres = [...new Set((list.data?.items ?? []).flatMap((e) => e.media.genres))].sort();
+  const shown: Entry[] = params.group
+    ? (grouped.data?.items ?? []).flatMap((g) => g.entries)
+    : (flat.data?.items ?? []);
+  const genres = [...new Set(shown.flatMap((e) => e.media.genres))].sort();
 
   return (
     <div className="mt-4 space-y-4">
@@ -157,6 +168,14 @@ export function LibraryView() {
         >
           {isDescending(params) ? "↓" : "↑"}
         </button>
+        <button
+          type="button"
+          aria-pressed={params.group}
+          onClick={() => patch({ group: !params.group })}
+          className={`${field} ${params.group ? "!bg-brand-600 !text-white" : ""}`}
+        >
+          Group by franchise
+        </button>
         <div className="ml-auto">
           <ViewToggle view={view} onChange={setView} />
         </div>
@@ -195,23 +214,41 @@ export function LibraryView() {
         )
       ) : (
         <>
-          <ul
-            aria-label="Library entries"
-            className={
-              view === "grid"
-                ? "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
-                : "flex flex-col gap-2"
-            }
-          >
-            {list.data.items.map((entry) => (
-              <EntryItem
-                key={entry.id}
-                entry={entry}
-                view={view}
-                onUpdate={(id, p) => update.mutate({ id, patch: p })}
-              />
-            ))}
-          </ul>
+          {params.group ? (
+            <div className="space-y-6">
+              {grouped.data?.items.map((g) => (
+                <section key={g.key} aria-label={`Franchise ${g.title}`} className="space-y-2">
+                  <h2 className="text-lg font-semibold">
+                    {g.title}
+                    <span className="ml-2 text-sm font-normal text-slate-500">
+                      {g.entries.length} of {g.size} in your library
+                    </span>
+                  </h2>
+                  <ul className={listClass(view)}>
+                    {g.entries.map((entry) => (
+                      <EntryItem
+                        key={entry.id}
+                        entry={entry}
+                        view={view}
+                        onUpdate={(id, p) => update.mutate({ id, patch: p })}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <ul aria-label="Library entries" className={listClass(view)}>
+              {flat.data?.items.map((entry) => (
+                <EntryItem
+                  key={entry.id}
+                  entry={entry}
+                  view={view}
+                  onUpdate={(id, p) => update.mutate({ id, patch: p })}
+                />
+              ))}
+            </ul>
+          )}
           <nav aria-label="Pagination" className="flex items-center justify-between gap-2 text-sm">
             <button
               type="button"
@@ -222,7 +259,7 @@ export function LibraryView() {
               Previous
             </button>
             <span>
-              Page {params.page} of {pages} · {total} {total === 1 ? "entry" : "entries"}
+              Page {params.page} of {pages} · {total} {total === 1 ? unit : unit === "entry" ? "entries" : "franchises"}
             </span>
             <button
               type="button"

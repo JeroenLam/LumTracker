@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Franchise grouping: `GET /api/media/{id}/franchise` and `GET /api/library/franchises` group sequels, side stories and adaptations (computed from stored relations, ordered by prequel/sequel chains then start date, capped at 100 works), with a Franchise block on the media page and a "Group by franchise" toggle in the library.
 - Scrobbling: Jellyfin (`PlaybackProgress`/`PlaybackStop`) and Plex (`media.scrobble`/`media.stop`)
   playback webhooks now mark exactly the played episode/movie watched, idempotently and under the
   instance's direction and conflict policy. New per-instance settings `scrobble` (on by default) and
