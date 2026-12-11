@@ -59,6 +59,7 @@ class Settings(BaseSettings):
 
     data_dir: Path = Path(DEFAULT_DATA_DIR)
     static_dir: Path = Path("/app/static")
+    database_url: str | None = None  # default: sqlite file in data_dir
     log_level: str = "INFO"
     log_json: bool = False
     host: str = "0.0.0.0"
