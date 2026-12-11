@@ -39,8 +39,8 @@ lowercased).
 | Tag `vX.Y.Z`       | `X.Y.Z`, `X.Y`, `X`, `latest`          |
 | Push to `main`     | `edge`, `sha-<short commit sha>`       |
 
-Pre-release tags (e.g. `v1.0.0-rc.1`) get only the full version tag; the
-`X.Y`, `X` and `latest` tags are not moved for them.
+Pre-release tags (e.g. `v1.0.0-rc.1`) do not move `latest`. Note that the
+metadata action skips the `X` tag while the major version is `0`.
 
 Images are built for `linux/amd64` and `linux/arm64` and include provenance
 attestations and an SBOM.
