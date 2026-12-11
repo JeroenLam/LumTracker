@@ -37,6 +37,7 @@ from lumtracker.models.media import (
 )
 from lumtracker.models.meta import AppMeta
 from lumtracker.models.scheduler import JobState
+from lumtracker.models.sources import UserProviderPreference
 
 __all__ = [
     "CalendarFeedToken",
@@ -75,4 +76,5 @@ __all__ = [
     "UnitKind",
     "UnitProgress",
     "User",
+    "UserProviderPreference",
 ]

@@ -46,6 +46,7 @@ from lumtracker.providers import ProviderRegistry, load_builtin_providers
 from lumtracker.scheduler import EventBus, SchedulerService
 from lumtracker.scheduler.router import router as scheduler_router
 from lumtracker.search.router import router as search_router
+from lumtracker.sources.router import router as sources_router
 from lumtracker.static import mount_static
 from lumtracker.stats.router import router as stats_router
 
@@ -135,6 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(calendar_router)
     app.include_router(stats_router)
     app.include_router(search_router)
+    app.include_router(sources_router)
     app.include_router(discovery_router)
     app.include_router(media_router)
     app.include_router(scheduler_router)
