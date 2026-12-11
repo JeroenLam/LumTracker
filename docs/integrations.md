@@ -5,8 +5,12 @@ page is for people running LumTracker; to build a connector see
 [writing-an-integration.md](writing-an-integration.md). The settings UI is described in
 [ui-integrations.md](ui-integrations.md).
 
-The framework ships **no concrete connector** by itself; each one is added by its own release
-and appears under *Settings > Integrations > Add integration* automatically.
+Connectors appear under *Settings > Integrations > Add integration* automatically. Available:
+
+| Connector | What it does |
+| --- | --- |
+| [Jellyfin](integrations/jellyfin.md) | Two-way per-episode/movie watch state, webhook, "Play in Jellyfin" |
+| [Plex](integrations/plex.md) | Two-way per-episode/movie watch state, webhook (Plex Pass), "Play in Plex" |
 
 ## Concepts
 
@@ -112,6 +116,8 @@ Prefer the header: query strings tend to appear in reverse-proxy and server acce
   (120) requests per minute from one address to one instance get `429`.
 * Credentials headers (`X-Webhook-Secret`, `Authorization`, `Cookie`) are not passed on to
   the connector.
+* The body may also be `multipart/form-data` with a JSON `payload` field (what Plex sends);
+  other parts are ignored. Systems that cannot send headers use `?token=`.
 
 ## Events
 

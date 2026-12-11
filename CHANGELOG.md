@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   credential storage (Fernet, key from `LUMTRACKER_SECRET_KEY` or a generated key file), sync
   engine with per-instance locking, per-item error isolation and a sync log, scheduler job,
   `IntegrationSyncFinished` event, admin API and a public secret-authenticated webhook endpoint.
+- Jellyfin integration (#27): two-way per-episode/movie watch state for tracked movies and
+  series, matching by tvdb/tmdb/imdb ids with a never-guessing title fallback, conflict policies,
+  Webhook-plugin updates, "Play in Jellyfin" links and episode availability.
+- Plex integration (#28): the same for Plex (token header auth, library sections, scrobble /
+  unscrobble, Plex Pass webhooks, "Play in Plex"), plus plex.tv PIN login helpers.
+- Integration webhooks accept `multipart/form-data` with a JSON `payload` field (Plex).
 - Integrations settings page (`/settings/integrations`, administrators only).
 - Release calendar (`GET /api/calendar`) and new-units feed (`GET /api/feed/new`).
 - Calendar UI: timezone-aware week view and a "new since last visit" feed.

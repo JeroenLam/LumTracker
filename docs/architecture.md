@@ -201,7 +201,9 @@ TMDB-backed `movie` and `series` types with no schema change; see
 Connectors to external systems (Sonarr, Radarr, Jellyfin, Plex) share one framework: encrypted
 credentials, a sync engine with conflict policies, a sync log and a webhook receiver. See
 [integrations.md](integrations.md) (using it) and
-[writing-an-integration.md](writing-an-integration.md) (extending it).
+[writing-an-integration.md](writing-an-integration.md) (extending it). Shipped connectors:
+[Jellyfin](integrations/jellyfin.md) and [Plex](integrations/plex.md) (shared matching and
+watch-state logic in `integrations/mediaserver.py`).
 
 ## Frontend
 
