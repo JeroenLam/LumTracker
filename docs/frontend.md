@@ -1,0 +1,71 @@
+# Frontend
+
+React 19 + TypeScript + Vite, styled with Tailwind CSS v4. It is built in the Docker image's
+first stage and served by FastAPI from `/app/static`, so there is still one container.
+
+## Layout
+
+```
+frontend/
+  openapi.json        # generated from the backend (make openapi), committed
+  src/api/            # typed client (openapi-fetch) + generated schema.d.ts
+  src/auth/           # status/login/setup/logout hooks, RequireAuth route guard
+  src/layout/Shell.tsx
+  src/pages/          # one file per screen
+  src/config/mediaTypes.ts
+  src/navigation.ts   # top-level nav entries
+  src/routes.tsx      # route table (feature issues add routes here)
+  src/test/           # test setup and helpers (mockApi, renderApp)
+```
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `make frontend-install` | `npm ci` |
+| `make dev-frontend` | Vite dev server on :5173, proxying `/api` to `localhost:8000` |
+| `make frontend-check` | lint, typecheck, tests, production build (what CI runs) |
+| `make openapi` | regenerate `openapi.json` and `src/api/schema.d.ts` from the backend |
+
+For development run the backend (`uvicorn lumtracker.main:create_app --factory`) and
+`make dev-frontend` side by side; cookies work because Vite proxies to the same origin.
+
+## API client
+
+Types come from the backend's OpenAPI document, so a backend change that breaks the UI
+fails `tsc` instead of production. After changing any endpoint run `make openapi` and
+commit both generated files; a backend test (`test_openapi_export.py`) fails if
+`openapi.json` is stale. Use the helpers in `src/api/client.ts`:
+
+```ts
+const data = unwrap(await api.GET("/api/library", { params: { query: { status: "current" } } }));
+```
+
+`unwrap` throws an `ApiError` carrying the backend's message, which TanStack Query exposes
+as `error`; `errorMessage()` turns any error into display text.
+
+## Authentication in the UI
+
+`useAuthStatus()` (backed by `GET /api/auth/status`) drives everything. `RequireAuth` guards
+the whole app shell and redirects to `/login`, remembering where the user was heading. The
+login page doubles as first-run setup when the backend reports `setup_required`. In
+reverse-proxy mode there is no password form and no sign-out button.
+
+## Adding a media type
+
+Add one entry to `MEDIA_TYPES` in `src/config/mediaTypes.ts` (id, label, unit naming).
+Tabs and labels are derived from it; unknown types degrade to a generic label rather than
+breaking.
+
+## Adding a screen
+
+1. Create `src/pages/FooPage.tsx`.
+2. Add a route under the shell in `src/routes.tsx`.
+3. Add a `NAV_ITEMS` entry in `src/navigation.ts` if it belongs in the top bar.
+4. Test with `mockApi` and `renderApp` (see `src/auth/auth.test.tsx`); unmocked requests
+   fail the test instead of reaching the network.
+
+## Theme
+
+Light/dark follows the OS until the user toggles, then the choice is remembered. A small
+inline script in `index.html` applies it before first paint to avoid a flash.

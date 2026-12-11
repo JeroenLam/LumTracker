@@ -17,3 +17,4 @@ frontend/dist/
 *.db-shm
 .env
 .DS_Store
+frontend/coverage/

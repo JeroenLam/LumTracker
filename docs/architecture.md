@@ -180,3 +180,7 @@ Refresh jobs and the internal event bus (`new_unit_available`) run inside the we
 ## Notifications
 
 Channels subscribe to the event bus; see [notifications.md](notifications.md).
+
+## Frontend
+
+A single-page React app served by the backend; see [frontend.md](frontend.md).
