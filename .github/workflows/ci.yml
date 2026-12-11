@@ -1,13 +1,27 @@
 name: CI
+
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+  workflow_call: # reused by release.yml so a release cannot skip the checks
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
+
 jobs:
   backend:
+    name: Backend (py${{ matrix.python }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
     defaults:
       run:
         working-directory: backend
@@ -16,8 +30,81 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+          python-version: ${{ matrix.python }}
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      - run: uv run pytest --cov
+      - name: Tests (fails below the coverage floor in pyproject.toml)
+        run: uv run pytest --cov --cov-report=term-missing --cov-report=xml
+      - name: Package builds and ships its migrations
+        run: |
+          uv build --wheel --out-dir dist
+          unzip -l dist/*.whl | grep -q 'lumtracker/migrations/versions/0001_baseline.py'
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.12'
+        with:
+          name: coverage-xml
+          path: backend/coverage.xml
+          if-no-files-found: ignore
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      # The frontend is scaffolded in a later issue; these steps switch on automatically.
+      - name: Detect frontend
+        id: detect
+        run: echo "present=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.detect.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - if: steps.detect.outputs.present == 'true'
+        run: npm ci
+      - if: steps.detect.outputs.present == 'true'
+        run: npm run lint --if-present
+      - if: steps.detect.outputs.present == 'true'
+        run: npm run typecheck --if-present
+      - if: steps.detect.outputs.present == 'true'
+        run: npm test --if-present
+      - if: steps.detect.outputs.present == 'true'
+        run: npm run build
+
+  docker:
+    name: Docker image smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image (loaded locally, not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: lumtracker:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Run smoke test (health, non-root, persistence, read-only root)
+        run: SKIP_BUILD=1 docker/test-image.sh lumtracker:test
+
+  # Single stable check name to require in branch protection.
+  ci-ok:
+    name: CI passed
+    if: always()
+    needs: [backend, frontend, docker]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any required job did not succeed
+        run: |
+          echo '${{ toJSON(needs) }}'
+          if [ '${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}' = 'true' ]; then exit 1; fi
