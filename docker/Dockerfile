@@ -6,7 +6,7 @@
 # Until then an empty dist/ is produced so the image still builds.
 # Runs on the build host's own architecture: the output is static files, and running node
 # under QEMU emulation for the other platform crashes (SIGILL) in native build tooling.
-FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend
+FROM --platform=$BUILDPLATFORM node:25-alpine AS frontend
 WORKDIR /build
 COPY frontend/ ./
 RUN if [ -f package.json ]; then \
