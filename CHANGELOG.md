@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The search provider strip no longer repeats the reason ("timed out - timed out").
 - Jikan/MyAnimeList searches no longer time out when the service is slow: the provider call was cut off
   at 15 s, before its retries could run. Provider HTTP calls now have their own overall deadline
   (25 s, Jikan 28 s) with per-attempt timeouts capped to the time left, the default
