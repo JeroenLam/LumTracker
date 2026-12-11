@@ -18,6 +18,10 @@ export function useTheme(): { theme: Theme; toggle: () => void } {
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
+    // Browser chrome colour follows the app's theme (also after a manual toggle).
+    document
+      .querySelectorAll('meta[name="theme-color"]')
+      .forEach((m) => m.setAttribute("content", theme === "dark" ? "#020617" : "#ffffff"));
   }, [theme]);
 
   const toggle = useCallback(() => {

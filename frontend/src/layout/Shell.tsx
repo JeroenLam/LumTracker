@@ -2,6 +2,8 @@ import { NavLink, Outlet } from "react-router-dom";
 import { NAV_ITEMS } from "@/navigation";
 import { useAuthStatus, useLogout } from "@/auth/useAuth";
 import { useTheme } from "@/theme/useTheme";
+import { InstallHint } from "@/pwa/InstallHint";
+import { OfflineBanner } from "@/pwa/OfflineBanner";
 
 const link = ({ isActive }: { isActive: boolean }) =>
   `rounded-md px-3 py-1.5 text-sm font-medium ${
@@ -56,6 +58,8 @@ export function Shell() {
           </div>
         </div>
       </header>
+      <OfflineBanner />
+      <InstallHint />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:pb-6">
         <Outlet />
       </main>

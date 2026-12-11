@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
 import { MEDIA_TYPES } from "@/config/mediaTypes";
+import { useOnline } from "@/pwa/useOnline";
 import { useLibraryFranchises, useLibraryList, useLibraryStats, useUpdateEntry } from "./api";
 import type { Entry } from "./api";
 import { EntryItem } from "./EntryItem";
@@ -70,6 +71,7 @@ export function LibraryView() {
   const list = params.group ? grouped : flat;
   const stats = useLibraryStats();
   const update = useUpdateEntry();
+  const online = useOnline();
 
   /** Change filters; anything but the page itself sends you back to page 1. */
   const patch = (change: Partial<LibraryParams>, replace = false) =>
@@ -230,6 +232,7 @@ export function LibraryView() {
                         key={entry.id}
                         entry={entry}
                         view={view}
+                        readOnly={!online}
                         onUpdate={(id, p) => update.mutate({ id, patch: p })}
                       />
                     ))}
@@ -244,6 +247,7 @@ export function LibraryView() {
                   key={entry.id}
                   entry={entry}
                   view={view}
+                  readOnly={!online}
                   onUpdate={(id, p) => update.mutate({ id, patch: p })}
                 />
               ))}
