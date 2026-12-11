@@ -119,3 +119,22 @@ export function useLogs(id: number, enabled: boolean, running: boolean) {
     refetchInterval: running ? 1500 : false,
   });
 }
+
+export type MediaIntegration = Schema["MediaIntegrationOut"];
+
+/** What each enabled integration (Jellyfin, Sonarr, ...) says about one media item. */
+export function useMediaIntegrations(mediaId: number) {
+  return useQuery({
+    queryKey: ["media", mediaId, "integrations"],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/media/{media_id}/integrations", {
+          params: { path: { media_id: mediaId } },
+        }),
+      ),
+    enabled: Number.isInteger(mediaId) && mediaId > 0,
+    // Informational and slow to produce: never retry or refetch aggressively.
+    retry: false,
+    staleTime: 60_000,
+  });
+}

@@ -26,6 +26,48 @@ class Capabilities:
     supports_in: bool = False  # sync_in: remote -> LumTracker
     supports_out: bool = False  # sync_out: LumTracker -> remote
     supports_webhook: bool = False  # handle_webhook: the remote pushes events to us
+    supports_media_info: bool = False  # media_info: describe one media item (links, availability)
+
+
+@dataclass(frozen=True, slots=True)
+class MediaRef:
+    """The media item a connector is asked about (read-only snapshot)."""
+
+    media_id: int
+    media_type: str
+    title: str
+    #: ``provider -> id`` for every known external id (``tvdb``, ``tmdb``, ``imdb``, ``mal``...).
+    external_ids: Mapping[str, str]
+
+
+@dataclass(frozen=True, slots=True)
+class MediaLink:
+    """A deep link shown on the media page, e.g. "Play in Jellyfin"."""
+
+    label: str
+    url: str
+
+
+@dataclass(frozen=True, slots=True)
+class UnitState:
+    """Availability of one episode/movie on the remote (e.g. downloaded, downloading)."""
+
+    season_number: int
+    number: float
+    #: ``available`` | ``downloading`` | ``queued`` | ``missing`` | ``unmonitored``.
+    state: str
+    detail: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MediaInfo:
+    """What a connector knows about one media item."""
+
+    #: ``available`` | ``partial`` | ``downloading`` | ``monitored`` | ``missing`` | ``unknown``.
+    status: str
+    summary: str | None = None
+    links: list[MediaLink] = field(default_factory=list)
+    units: list[UnitState] = field(default_factory=list)
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,6 +237,14 @@ class Integration[C: IntegrationConfig](ABC):
         headers without credentials. The sender has already been authenticated.
         """
         raise NotSupported(f"{self.name} does not accept webhooks")
+
+    async def media_info(self, media: MediaRef) -> MediaInfo | None:
+        """Describe ``media`` on the remote, or ``None`` if it is not there.
+
+        Required when ``supports_media_info``. Called when someone opens the media page, so it
+        must be quick (the engine applies a short timeout) and read-only.
+        """
+        raise NotSupported(f"{self.name} cannot describe media items")
 
     async def aclose(self) -> None:  # noqa: B027 - intentionally optional
         """Release clients/connections. Called after every run; must be idempotent."""

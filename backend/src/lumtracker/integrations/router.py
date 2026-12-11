@@ -11,11 +11,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from lumtracker.auth.deps import public, require_admin
+from lumtracker.auth.deps import current_user, public, require_admin
 from lumtracker.db import get_session
 from lumtracker.integrations import service
+from lumtracker.integrations.base import MediaRef
 from lumtracker.integrations.crypto import SecretBox
-from lumtracker.integrations.engine import SyncEngine
+from lumtracker.integrations.engine import InstanceMediaInfo, SyncEngine
 from lumtracker.integrations.errors import (
     ConfigInvalid,
     CredentialError,
@@ -26,7 +27,14 @@ from lumtracker.integrations.errors import (
     WebhookQueueFull,
 )
 from lumtracker.integrations.schema import ConfigField, describe_fields, public_values
-from lumtracker.models import ConflictPolicy, IntegrationInstance, SyncDirection, SyncLog, User
+from lumtracker.models import (
+    ConflictPolicy,
+    IntegrationInstance,
+    Media,
+    SyncDirection,
+    SyncLog,
+    User,
+)
 
 router = APIRouter(
     prefix="/api/integrations", tags=["integrations"], dependencies=[Depends(require_admin)]
@@ -446,3 +454,84 @@ async def receive_webhook(
     except InstanceDisabled:  # pragma: no cover - checked by authenticate_webhook
         raise _denied() from None
     return {"status": "accepted"}
+
+
+# --- per-media information (any signed-in user) ----------------------------------------------
+
+media_router = APIRouter(prefix="/api/media", tags=["integrations"])
+
+
+class MediaLinkOut(BaseModel):
+    """A deep link supplied by a connector."""
+
+    label: str
+    url: str
+
+
+class UnitStateOut(BaseModel):
+    """Availability of one unit on the remote."""
+
+    season_number: int
+    number: float
+    state: str
+    detail: str | None
+
+
+class MediaIntegrationOut(BaseModel):
+    """What one integration instance says about a media item."""
+
+    instance_id: int
+    instance_name: str
+    integration_id: str
+    integration_name: str
+    status: str | None
+    summary: str | None
+    links: list[MediaLinkOut]
+    units: list[UnitStateOut]
+    error: str | None
+
+
+@media_router.get("/{media_id}/integrations", response_model=list[MediaIntegrationOut])
+async def media_integrations(
+    media_id: int,
+    engine: Engine,
+    session: Session,
+    _: Annotated[User, Depends(current_user)],
+) -> list[MediaIntegrationOut]:
+    """Links and availability for a media item from every enabled integration that knows it.
+
+    A failing integration is reported with ``error`` rather than failing the request.
+    """
+    media = await session.get(Media, media_id)
+    if media is None:
+        raise HTTPException(404, "Media not found")
+    ref = MediaRef(
+        media_id=media.id,
+        media_type=media.media_type.value,
+        title=media.title,
+        external_ids={e.provider: e.external_id for e in media.external_ids},
+    )
+    return [_media_out(answer) for answer in await engine.media_info(ref)]
+
+
+def _media_out(answer: InstanceMediaInfo) -> MediaIntegrationOut:
+    info = answer.info
+    return MediaIntegrationOut(
+        instance_id=answer.instance_id,
+        instance_name=answer.instance_name,
+        integration_id=answer.integration_id,
+        integration_name=answer.integration_name,
+        status=info.status if info else None,
+        summary=info.summary if info else None,
+        links=[MediaLinkOut(label=x.label, url=x.url) for x in (info.links if info else [])],
+        units=[
+            UnitStateOut(
+                season_number=u.season_number,
+                number=u.number,
+                state=u.state,
+                detail=u.detail,
+            )
+            for u in (info.units if info else [])
+        ],
+        error=answer.error,
+    )

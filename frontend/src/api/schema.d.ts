@@ -620,6 +620,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/media/{media_id}/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Media Integrations
+         * @description Links and availability for a media item from every enabled integration that knows it.
+         *
+         *     A failing integration is reported with ``error`` rather than failing the request.
+         */
+        get: operations["media_integrations_api_media__media_id__integrations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/channels": {
         parameters: {
             query?: never;
@@ -1733,6 +1755,40 @@ export interface components {
          */
         MediaFormat: "tv" | "tv_short" | "movie" | "special" | "ova" | "ona" | "music" | "manga" | "novel" | "one_shot" | "manhwa" | "manhua" | "webtoon" | "other";
         /**
+         * MediaIntegrationOut
+         * @description What one integration instance says about a media item.
+         */
+        MediaIntegrationOut: {
+            /** Error */
+            error: string | null;
+            /** Instance Id */
+            instance_id: number;
+            /** Instance Name */
+            instance_name: string;
+            /** Integration Id */
+            integration_id: string;
+            /** Integration Name */
+            integration_name: string;
+            /** Links */
+            links: components["schemas"]["MediaLinkOut"][];
+            /** Status */
+            status: string | null;
+            /** Summary */
+            summary: string | null;
+            /** Units */
+            units: components["schemas"]["UnitStateOut"][];
+        };
+        /**
+         * MediaLinkOut
+         * @description A deep link supplied by a connector.
+         */
+        MediaLinkOut: {
+            /** Label */
+            label: string;
+            /** Url */
+            url: string;
+        };
+        /**
          * MediaSummary
          * @description The slice of a media item shown in library listings.
          */
@@ -2076,6 +2132,20 @@ export interface components {
             season_number: number;
             /** Title */
             title: string | null;
+        };
+        /**
+         * UnitStateOut
+         * @description Availability of one unit on the remote.
+         */
+        UnitStateOut: {
+            /** Detail */
+            detail: string | null;
+            /** Number */
+            number: number;
+            /** Season Number */
+            season_number: number;
+            /** State */
+            state: string;
         };
         /**
          * UnmatchedOut
@@ -3245,6 +3315,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    media_integrations_api_media__media_id__integrations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaIntegrationOut"][];
                 };
             };
             /** @description Validation Error */

@@ -110,6 +110,32 @@ so a remote work resolves to exactly one local item (see
 [architecture](architecture.md#design-decisions)). Record `ProgressSource` values for per-unit
 progress your connector creates (`UnitProgress.source`).
 
+### Showing links and availability on the media page
+
+Declare `supports_media_info=True` and implement `media_info`. It is called when someone opens
+a media item (for every enabled instance of your connector, concurrently, with an 8 s
+timeout) and must be read-only and quick:
+
+```python
+async def media_info(self, media: MediaRef) -> MediaInfo | None:
+    remote_id = media.external_ids.get("tvdb")   # provider -> id for everything we know
+    if remote_id is None:
+        return None                               # "not here": the panel just omits you
+    show = await self._get_show(remote_id)
+    return MediaInfo(
+        status="partial",                         # available|partial|downloading|monitored|missing|unknown
+        summary="9 of 12 episodes downloaded",
+        links=[MediaLink("Open in Sonarr", f"{self.config.base_url}/series/{show.slug}")],
+        units=[UnitState(season_number=1, number=1, state="available")],  # optional per-episode
+    )
+```
+
+Return `None` when the remote does not know the item. If you raise, the media page shows
+"Could not reach it" for your instance with a redacted message; other connectors are
+unaffected. Only `http(s)` links are rendered. The endpoint is
+`GET /api/media/{id}/integrations` and is available to every signed-in user, so only return
+links that every user of this installation may see.
+
 ## Worked example
 
 A complete connector for a made-up "Shelf" service that lists items with a status and

@@ -27,6 +27,7 @@ from lumtracker.db import (
 from lumtracker.errors import register_exception_handlers
 from lumtracker.integrations import build_integrations
 from lumtracker.integrations.crypto import load_secret_box
+from lumtracker.integrations.router import media_router as integrations_media_router
 from lumtracker.integrations.router import router as integrations_router
 from lumtracker.integrations.router import webhook_router as integrations_webhook_router
 from lumtracker.library.router import router as library_router
@@ -125,6 +126,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(notifications_router)
     app.include_router(portability_router)
     app.include_router(integrations_router)
+    app.include_router(integrations_media_router)
     app.include_router(integrations_webhook_router)
     if mount_static(app, settings.static_dir):
         logger.info("Serving frontend from %s", settings.static_dir)
