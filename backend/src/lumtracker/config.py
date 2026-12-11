@@ -113,7 +113,7 @@ class AggregationSettings(BaseModel):
     #: Minimum title similarity (0-1) for the fuzzy fallback to accept a candidate.
     match_threshold: float = Field(default=0.9, ge=0.5, le=1.0)
     #: Per provider call, seconds.
-    provider_timeout: float = Field(default=15.0, gt=0)
+    provider_timeout: float = Field(default=30.0, gt=0)
     #: Hours before metadata/units are considered stale, per release status
     #: (``releasing``, ``finished``, ...). Missing statuses use built-in defaults.
     metadata_ttl_hours: dict[str, float] = Field(default_factory=dict)

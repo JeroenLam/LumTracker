@@ -84,7 +84,11 @@ class SearchService:
                 provider.search(query, media_type, limit=limit), self._settings.provider_timeout
             )
         except TimeoutError:
-            return ProviderStatus.TIMED_OUT, [], "timed out"
+            return (
+                ProviderStatus.TIMED_OUT,
+                [],
+                f"timed out after {self._settings.provider_timeout:g}s",
+            )
         except ProviderError as exc:
             return ProviderStatus.FAILED, [], str(exc)
         except Exception as exc:  # noqa: BLE001  (a misbehaving provider must not fail the search)

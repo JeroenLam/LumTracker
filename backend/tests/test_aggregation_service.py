@@ -870,7 +870,7 @@ async def test_search_times_out_a_slow_provider(search_world: World, clock: Cloc
     search_world.delay["jikan"] = 0.5
     svc = make_service(search_world, clock, settings=AggregationSettings(provider_timeout=0.05))
     out = await svc.search("frieren", MediaType.ANIME)
-    assert {o.provider: o.error for o in out.providers}["jikan"] == "timed out"
+    assert {o.provider: o.error for o in out.providers}["jikan"] == "timed out after 0.05s"
     assert len(out.groups) == 2
 
 

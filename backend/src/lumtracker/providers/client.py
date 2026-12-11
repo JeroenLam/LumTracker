@@ -106,6 +106,11 @@ class ProviderHttpClient:
 
     Retries (``retries`` extra attempts) on transport errors, timeouts, 429 and 5xx, with
     exponential backoff (``backoff * 2**attempt``) or the server's ``Retry-After``.
+
+    ``timeout`` bounds one attempt; ``deadline`` bounds the whole call including retries and
+    waits (``None``: no overall limit). A slow or flaky server therefore gets its retries, yet
+    the call always ends with a clear :class:`ProviderUnavailable` inside the budget instead of
+    being cancelled from outside with no explanation.
     Error mapping: 404 -> :class:`NotFound`; exhausted 429 -> :class:`RateLimited`;
     exhausted 5xx/network -> :class:`ProviderUnavailable`; other 4xx / bad JSON ->
     :class:`ProviderError`.
@@ -123,6 +128,8 @@ class ProviderHttpClient:
         base_url: str = "",
         user_agent: str = "LumTracker",
         timeout: float = 15.0,
+        deadline: float | None = 25.0,
+        clock: Clock = time.monotonic,
         retries: int = 3,
         backoff: float = 0.5,
         rate_limiter: RateLimiter | None = None,
@@ -139,6 +146,9 @@ class ProviderHttpClient:
         self._secrets = tuple(s for s in secrets if s)
         self._auth_error = auth_error
         self._retries = retries
+        self._timeout = timeout
+        self._deadline = deadline
+        self._clock = clock
         self._backoff = backoff
         self._rate_limiter = rate_limiter
         self._cache = cache
@@ -216,13 +226,28 @@ class ProviderHttpClient:
         self, method: str, url: str, params: Mapping[str, Any] | None, body: Any
     ) -> Any:
         last_error: ProviderError | None = None
+        started = self._clock()
+        out_of_time = False
+
+        def remaining() -> float | None:
+            if self._deadline is None:
+                return None
+            return self._deadline - (self._clock() - started)
+
         sent_params = {**self._default_params, **(params or {})} or None
         for attempt in range(self._retries + 1):
             if self._rate_limiter is not None:
                 await self._rate_limiter.acquire()
             delay = self._backoff * (2**attempt)
+            left = remaining()
+            if left is not None and left <= 0:
+                out_of_time = True
+                break
+            budget = self._timeout if left is None else min(self._timeout, left)
             try:
-                response = await self._client.request(method, url, params=sent_params, json=body)
+                response = await self._client.request(
+                    method, url, params=sent_params, json=body, timeout=budget
+                )
             except httpx.TimeoutException as exc:
                 last_error = ProviderUnavailable(
                     self._scrub(f"timeout calling {url}"), provider=self.provider
@@ -270,8 +295,16 @@ class ProviderHttpClient:
                             self._scrub(f"{url} returned invalid JSON"), provider=self.provider
                         ) from exc
             if attempt < self._retries:
+                left = remaining()
+                if left is not None and left <= delay:
+                    out_of_time = True  # no time left for another attempt
+                    break
                 await self._sleep(delay)
         assert last_error is not None
+        if out_of_time:
+            raise ProviderUnavailable(
+                f"gave up after {self._deadline:g}s ({last_error})", provider=self.provider
+            ) from last_error
         raise last_error
 
     async def aclose(self) -> None:

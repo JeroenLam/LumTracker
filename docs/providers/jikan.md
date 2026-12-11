@@ -16,11 +16,32 @@ REST API. No API key is needed. Module: `lumtracker.providers.sources.jikan`.
 | Option | Default | Meaning |
 |---|---|---|
 | `sfw` | `true` | Send `sfw=true` on searches to hide adult titles. |
+| `timeout_seconds` | `20` | Time allowed for one request (1-120). |
+| `retries` | `2` | Extra attempts after a timeout, 429 or 5xx (0-6). |
+| `deadline_seconds` | `28` | Overall budget for one call including retries (5-300). |
 
 ```toml
 [providers.jikan]
 enabled = true
 sfw     = false
+```
+
+## Slow or failing responses
+
+Jikan is a free proxy in front of MyAnimeList and is often slow (several seconds) or answers
+504/500 when MyAnimeList does not respond. A call therefore gets a generous per-request timeout
+and a few retries, bounded by `deadline_seconds`. The application-wide
+`aggregation.provider_timeout` (default 30 s) must stay above the deadline, otherwise the call is
+cancelled from outside before its retries run, which shows up as "timed out" with no explanation.
+If you still see `gave up after 28s`, MyAnimeList itself is down; try again later (successful
+answers are cached for 24 hours). To wait longer, raise both values:
+
+```toml
+[aggregation]
+provider_timeout = 60
+
+[providers.jikan]
+deadline_seconds = 55
 ```
 
 ## Rate limits and caching
