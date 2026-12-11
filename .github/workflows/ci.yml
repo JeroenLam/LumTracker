@@ -3,7 +3,9 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    # Every branch except Dependabot's (those already run via their pull request), so the
+    # repository's default branch is checked whatever it is called.
+    branches-ignore: ["dependabot/**"]
   workflow_dispatch:
   workflow_call: # reused by release.yml so a release cannot skip the checks
 

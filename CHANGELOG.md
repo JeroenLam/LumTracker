@@ -40,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Frontend scaffold: React/TypeScript/Vite/Tailwind app served by the backend, typed API client
   generated from OpenAPI, sign-in and first-run setup, auth guard, light/dark theme and a
   responsive shell, with unit tests.
+- CI now runs on pushes to every branch (except Dependabot's); the release workflow gained a
+  manual dry run that builds the multi-arch image without publishing.
 - Dependabot for Actions, backend dependencies, Docker and (later) npm.
 - Library UI: status tabs with counts, type/genre/title filters, sorting, pagination, grid/list
   views, quick progress +1, score and status editing, synced to the URL.

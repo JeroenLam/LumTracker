@@ -29,6 +29,17 @@ pushing a `vX.Y.Z` git tag; GitHub Actions does the rest
 
 You can run the version check locally: `.github/scripts/check_version.sh vX.Y.Z`.
 
+## Dry run
+
+To check the release pipeline without publishing anything, run the **Release** workflow
+manually (Actions tab, *Run workflow*, or
+`gh workflow run release.yml --ref <branch>`). It runs the full CI, then builds the
+multi-arch (amd64 + arm64) image but does not log in to GHCR or push. Only pushes of
+`main` and `v*.*.*` tags publish.
+
+> The `edge` image is published from a branch literally named `main`. If your default
+> branch has another name, either rename it or change `branches` in `release.yml`.
+
 ## Image tags
 
 Images are published to `ghcr.io/jeroenlam/lumtracker` (repository name,
@@ -58,7 +69,9 @@ If the package is private, log in first with a personal access token that has
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`:
+`.github/workflows/ci.yml` runs on every pull request and on pushes to any branch except
+Dependabot's (those are covered by their pull request), so the default branch is checked
+whatever it is called:
 
 | Job | What it checks |
 |---|---|
