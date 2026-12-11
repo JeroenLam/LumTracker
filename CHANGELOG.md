@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-11
+
 ### Added
 
 - Per-user metadata sources: a *Settings* page with a Sources section to switch each provider off for yourself (search and discovery skip it, other users are unaffected; the server configuration still wins), a *Test* button showing latency or the error, `GET /api/sources`, `PUT /api/sources/{provider}`, `POST /api/sources/{provider}/test` and a `providers` parameter on `GET /api/search` (migration `0012`). See `docs/sources.md`.
@@ -27,29 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Release-aware automation: opt-in per-user rules that, on a new episode/chapter of a tracked item, send a notification
   and/or ask Sonarr/Radarr to search for it, exactly once and without ever blocking the event bus (`/api/automation`,
   Automation page, `rules_only` notification channels, `supports_search` connector capability). See `docs/automation.md`.
-
-## [0.1.0] - 2026-12-11
-
-### Added
-
 - Provider diagnostics: timeout log lines now name the failing phase (connect or read), the attempt,
   the elapsed time and the limit; unhealthy and slow responses are logged with status, server
   headers and a body excerpt; a DNS/IPv6 report is logged after a network failure; and
   `python -m lumtracker.providers.diagnose` tests DNS, TCP and HTTPS for every source.
-
-### Fixed
-
-- The search provider strip no longer repeats the reason ("timed out - timed out").
-- Jikan/MyAnimeList searches no longer time out when the service is slow: the provider call was cut off
-  at 15 s, before its retries could run. Provider HTTP calls now have their own overall deadline
-  (25 s, Jikan 28 s) with per-attempt timeouts capped to the time left, the default
-  `aggregation.provider_timeout` is 30 s, Jikan gained `timeout_seconds`, `retries` and
-  `deadline_seconds` options, and timeout messages now state the limit that was hit.
-- Multi-arch image build: the frontend stage now runs on the build host's architecture instead of under
-  QEMU, which crashed with SIGILL when publishing.
-
-### Added
-
 - Step-by-step tutorial for writing an integration (a tested Jellyfin example connector in
   `docs/examples/`), linked from the contributing guide and the reference.
 - Documentation: installation guide, configuration reference, FAQ, contributing guide and a
@@ -124,6 +107,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - External ids are now unique per `(provider, media_type, id)`; MAL anime and manga ids overlap.
 - Releases now run the full CI workflow first and only publish if it passes.
+
+### Fixed
+
+- The search provider strip no longer repeats the reason ("timed out - timed out").
+- Jikan/MyAnimeList searches no longer time out when the service is slow: the provider call was cut off
+  at 15 s, before its retries could run. Provider HTTP calls now have their own overall deadline
+  (25 s, Jikan 28 s) with per-attempt timeouts capped to the time left, the default
+  `aggregation.provider_timeout` is 30 s, Jikan gained `timeout_seconds`, `retries` and
+  `deadline_seconds` options, and timeout messages now state the limit that was hit.
+- Multi-arch image build: the frontend stage now runs on the build host's architecture instead of under
+  QEMU, which crashed with SIGILL when publishing.
 
 [Unreleased]: https://github.com/JeroenLam/LumTracker/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/JeroenLam/LumTracker/releases/tag/v0.1.0
