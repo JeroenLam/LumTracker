@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Mismatch fixer: `POST /api/library/{id}/relink` and a "Wrong match?" action on the media page re-link a
+  library entry to a different work, keeping status, score, notes and progress (per-unit progress is
+  remapped by season/number, unmappable units are reported) and merging safely into an existing entry.
+
 ## [0.1.0] - 2026-12-11
 
 ### Fixed

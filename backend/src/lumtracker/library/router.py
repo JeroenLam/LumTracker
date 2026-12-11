@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from lumtracker.aggregation.service import AggregationService
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
-from lumtracker.library import service
+from lumtracker.library import relink, service
 from lumtracker.library.service import LibraryError, LibraryFilter, SortKey
 from lumtracker.models import (
     ImageKind,
@@ -36,6 +36,7 @@ _ERROR_STATUS = {
     "media_not_found": 404,
     "unit_not_found": 404,
     "already_in_library": 409,
+    "target_in_library": 409,
 }
 
 
@@ -195,6 +196,60 @@ class MarkResult(BaseModel):
     entry: EntryDetail
 
 
+class RelinkRequest(BaseModel):
+    """Re-link an entry to another work: a known ``media_id`` or a provider reference.
+
+    Exactly one form must be used. ``dry_run`` only reports what would happen; ``merge``
+    is required when the user already tracks the target.
+    """
+
+    media_id: int | None = None
+    provider: str | None = Field(default=None, min_length=1, max_length=32)
+    external_id: str | None = Field(default=None, min_length=1, max_length=128)
+    media_type: MediaType | None = None
+    merge: bool = False
+    dry_run: bool = False
+
+    @model_validator(mode="after")
+    def _exactly_one_reference(self) -> Self:
+        external = (self.provider, self.external_id, self.media_type)
+        if self.media_id is not None:
+            if any(v is not None for v in external):
+                raise ValueError("give either media_id or an external reference, not both")
+        elif any(v is None for v in external):
+            raise ValueError("give media_id, or all of provider, external_id and media_type")
+        return self
+
+
+class UnmappedUnitOut(BaseModel):
+    """A consumed unit that has no counterpart on the new work."""
+
+    kind: UnitKind
+    season_number: int
+    number: float
+    title: str | None
+
+
+class RelinkOut(BaseModel):
+    """Outcome (or, for ``dry_run``, the preview) of a re-link."""
+
+    dry_run: bool
+    #: The user already tracks the target, so ``merge`` is needed to proceed.
+    requires_merge: bool
+    merged: bool
+    source_media_id: int
+    target: MediaSummary
+    #: The user's pre-existing entry for the target, if any.
+    target_entry_id: int | None
+    units_mapped: int
+    unmapped_units: list[UnmappedUnitOut]
+    progress_before: int
+    progress_after: int
+    progress_clamped: bool
+    #: The resulting entry; ``null`` for a dry run.
+    entry: EntryDetail | None
+
+
 class StatsOut(BaseModel):
     """Aggregate library numbers."""
 
@@ -259,28 +314,45 @@ async def library_stats(session: DbSession, user: CurrentUser) -> StatsOut:
     )
 
 
-async def _materialize(request: Request, session: AsyncSession, body: AddEntry) -> int:
-    """Create (or reuse) the ``Media`` for an external reference; returns its id."""
-    assert body.provider and body.external_id and body.media_type  # noqa: S101  (validated)
+async def _materialize_ref(
+    request: Request,
+    session: AsyncSession,
+    provider: str,
+    external_id: str,
+    media_type: MediaType,
+    *,
+    commit: bool,
+) -> int:
+    """Create (or reuse) the ``Media`` for an external reference; returns its id.
+
+    With ``commit`` the fetched metadata is kept even if the caller's next step is rejected;
+    without it the caller owns the transaction.
+    """
     aggregation: AggregationService = request.app.state.aggregation
     try:
-        result = await aggregation.materialize(
-            session, body.provider.lower(), body.external_id, body.media_type
-        )
-        await session.commit()  # keep the fetched metadata even if the entry is rejected
+        result = await aggregation.materialize(session, provider.lower(), external_id, media_type)
+        if commit:
+            await session.commit()
     except NotFound as exc:
         await session.rollback()
-        raise HTTPException(status_code=404, detail=f"Not found at {body.provider}") from exc
+        raise HTTPException(status_code=404, detail=f"Not found at {provider}") from exc
     except (ProviderConfigError, UnsupportedMediaType) as exc:
         await session.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except TimeoutError as exc:
         await session.rollback()
-        raise HTTPException(status_code=504, detail=f"{body.provider} timed out") from exc
+        raise HTTPException(status_code=504, detail=f"{provider} timed out") from exc
     except ProviderError as exc:
         await session.rollback()
-        raise HTTPException(status_code=502, detail=f"{body.provider} failed: {exc}") from exc
+        raise HTTPException(status_code=502, detail=f"{provider} failed: {exc}") from exc
     return result.media.id
+
+
+async def _materialize(request: Request, session: AsyncSession, body: AddEntry) -> int:
+    assert body.provider and body.external_id and body.media_type  # noqa: S101  (validated)
+    return await _materialize_ref(
+        request, session, body.provider, body.external_id, body.media_type, commit=True
+    )
 
 
 @router.post("", response_model=EntryDetail, status_code=201)
@@ -351,3 +423,64 @@ async def mark_units(
         raise _http(exc) from exc
     await session.commit()
     return MarkResult(changed=changed, entry=await _detail(session, entry))
+
+
+@router.post("/{entry_id}/relink", response_model=RelinkOut)
+async def relink_entry(
+    entry_id: int, body: RelinkRequest, request: Request, session: DbSession, user: CurrentUser
+) -> RelinkOut:
+    """Fix a wrong match: point the entry at a different work, keeping the user's data.
+
+    The target is materialised (if given by provider reference), the entry's progress is
+    remapped by unit identity, and units that cannot be mapped are listed in the response.
+    If the user already tracks the target the call answers ``409`` unless ``merge`` is set.
+    With ``dry_run`` nothing is changed and the response describes the outcome. All of it
+    happens in a single transaction.
+    """
+    entry = await _owned(session, user, entry_id)
+    if body.media_id is not None:
+        target = await session.get(Media, body.media_id)
+        if target is None:
+            raise HTTPException(status_code=404, detail="Media not found")
+        target_id = target.id
+    else:
+        assert body.provider and body.external_id and body.media_type  # noqa: S101  (validated)
+        target_id = await _materialize_ref(
+            request, session, body.provider, body.external_id, body.media_type, commit=False
+        )
+        target = await session.get(Media, target_id)
+        assert target is not None  # noqa: S101
+    requires_merge = await relink.find_conflict(session, entry, target_id) is not None
+    try:
+        report = await relink.relink_entry(
+            session, entry, target, merge=body.merge or (body.dry_run and requires_merge)
+        )
+    except LibraryError as exc:
+        await session.rollback()
+        raise _http(exc) from exc
+    summary = MediaSummary.of(target)
+    detail = None if body.dry_run else await _detail(session, report.entry)
+    out = RelinkOut(
+        dry_run=body.dry_run,
+        requires_merge=requires_merge,
+        merged=report.merged,
+        source_media_id=report.source_media_id,
+        target=summary,
+        target_entry_id=report.target_entry_id,
+        units_mapped=report.units_mapped,
+        unmapped_units=[
+            UnmappedUnitOut(
+                kind=u.kind, season_number=u.season_number, number=u.number, title=u.title
+            )
+            for u in report.unmapped_units
+        ],
+        progress_before=report.progress_before,
+        progress_after=report.progress_after,
+        progress_clamped=report.progress_clamped,
+        entry=detail,
+    )
+    if body.dry_run:
+        await session.rollback()
+    else:
+        await session.commit()
+    return out

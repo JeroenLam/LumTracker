@@ -3154,6 +3154,154 @@
         "title": "ReleaseStatus",
         "type": "string"
       },
+      "RelinkOut": {
+        "description": "Outcome (or, for ``dry_run``, the preview) of a re-link.",
+        "properties": {
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "entry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EntryDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "merged": {
+            "title": "Merged",
+            "type": "boolean"
+          },
+          "progress_after": {
+            "title": "Progress After",
+            "type": "integer"
+          },
+          "progress_before": {
+            "title": "Progress Before",
+            "type": "integer"
+          },
+          "progress_clamped": {
+            "title": "Progress Clamped",
+            "type": "boolean"
+          },
+          "requires_merge": {
+            "title": "Requires Merge",
+            "type": "boolean"
+          },
+          "source_media_id": {
+            "title": "Source Media Id",
+            "type": "integer"
+          },
+          "target": {
+            "$ref": "#/components/schemas/MediaSummary"
+          },
+          "target_entry_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Entry Id"
+          },
+          "units_mapped": {
+            "title": "Units Mapped",
+            "type": "integer"
+          },
+          "unmapped_units": {
+            "items": {
+              "$ref": "#/components/schemas/UnmappedUnitOut"
+            },
+            "title": "Unmapped Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dry_run",
+          "requires_merge",
+          "merged",
+          "source_media_id",
+          "target",
+          "target_entry_id",
+          "units_mapped",
+          "unmapped_units",
+          "progress_before",
+          "progress_after",
+          "progress_clamped",
+          "entry"
+        ],
+        "title": "RelinkOut",
+        "type": "object"
+      },
+      "RelinkRequest": {
+        "description": "Re-link an entry to another work: a known ``media_id`` or a provider reference.\n\nExactly one form must be used. ``dry_run`` only reports what would happen; ``merge``\nis required when the user already tracks the target.",
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "media_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Id"
+          },
+          "media_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "merge": {
+            "default": false,
+            "title": "Merge",
+            "type": "boolean"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          }
+        },
+        "title": "RelinkRequest",
+        "type": "object"
+      },
       "ResultOut": {
         "description": "A de-duplicated search result.",
         "properties": {
@@ -3824,6 +3972,41 @@
           "detail"
         ],
         "title": "UnitStateOut",
+        "type": "object"
+      },
+      "UnmappedUnitOut": {
+        "description": "A consumed unit that has no counterpart on the new work.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/UnitKind"
+          },
+          "number": {
+            "title": "Number",
+            "type": "number"
+          },
+          "season_number": {
+            "title": "Season Number",
+            "type": "integer"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "kind",
+          "season_number",
+          "number",
+          "title"
+        ],
+        "title": "UnmappedUnitOut",
         "type": "object"
       },
       "UnmatchedOut": {
@@ -5598,6 +5781,59 @@
           }
         },
         "summary": "Update Entry",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/{entry_id}/relink": {
+      "post": {
+        "description": "Fix a wrong match: point the entry at a different work, keeping the user's data.\n\nThe target is materialised (if given by provider reference), the entry's progress is\nremapped by unit identity, and units that cannot be mapped are listed in the response.\nIf the user already tracks the target the call answers ``409`` unless ``merge`` is set.\nWith ``dry_run`` nothing is changed and the response describes the outcome. All of it\nhappens in a single transaction.",
+        "operationId": "relink_entry_api_library__entry_id__relink_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "title": "Entry Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Relink Entry",
         "tags": [
           "library"
         ]
