@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-11
+
 ### Fixed
 
 - Multi-arch image build: the frontend stage now runs on the build host's architecture instead of under
@@ -89,4 +91,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - External ids are now unique per `(provider, media_type, id)`; MAL anime and manga ids overlap.
 - Releases now run the full CI workflow first and only publish if it passes.
 
-[Unreleased]: https://github.com/JeroenLam/LumTracker/compare/HEAD...HEAD
+[Unreleased]: https://github.com/JeroenLam/LumTracker/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/JeroenLam/LumTracker/releases/tag/v0.1.0
