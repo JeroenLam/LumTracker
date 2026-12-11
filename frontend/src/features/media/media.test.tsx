@@ -234,3 +234,69 @@ describe("groupUnits", () => {
     expect(g[0]!.units.map((u) => u.number)).toEqual([1, 2]);
   });
 });
+
+describe("movies and series", () => {
+  const movieMedia = (over: Record<string, unknown> = {}) =>
+    media({
+      media_type: "movie",
+      title: "The Matrix",
+      unit_count: 1,
+      units: [unit(21, 1, { kind: "movie", title: "The Matrix" })],
+      images: [{ kind: "poster", url: "https://img/p.jpg", width: 500, height: null }],
+      ...over,
+    });
+  const movieEntry = (over: Record<string, unknown> = {}) =>
+    entry({ progress: 0, status: "planning", completed_unit_ids: [], media: { ...entry().media, media_type: "movie", unit_count: 1 }, ...over });
+
+  it("shows a movie as a single watched toggle without progress counters", async () => {
+    const { calls } = mockApi({
+      ...auth,
+      "GET /api/media/5": ok(movieMedia({ library_entry_id: 7 })),
+      "GET /api/library/7": ok(movieEntry()),
+      "POST /api/library/7/units": { status: 200, body: { changed: 1, entry: movieEntry({ progress: 1, completed_unit_ids: [21] }) } },
+    });
+    renderApp("/media/5");
+    expect(await screen.findByRole("group", { name: "Movie" })).toBeInTheDocument();
+    expect(screen.queryByText(/Progress \(/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Mark up to/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Watched Movie 1" }));
+    await waitFor(() => expect(calls.find((c) => c.key === "POST /api/library/7/units")?.body).toEqual({ unit_ids: [21], completed: true }));
+  });
+
+  it("saves the Watched checkbox of the library panel as progress 1", async () => {
+    const { calls } = mockApi({
+      ...auth,
+      "GET /api/media/5": ok(movieMedia({ library_entry_id: 7 })),
+      "GET /api/library/7": ok(movieEntry()),
+      "PATCH /api/library/7": ok(movieEntry({ progress: 1 })),
+    });
+    renderApp("/media/5");
+    const box = await screen.findByRole("checkbox", { name: "Watched" });
+    expect(box).not.toBeChecked();
+    await userEvent.click(box);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.find((c) => c.key === "PATCH /api/library/7")?.body).toMatchObject({ progress: 1 }));
+  });
+
+  it("marks up to an episode across earlier seasons of a series", async () => {
+    const eps = [
+      unit(31, 1, { season_number: 1 }),
+      unit(32, 2, { season_number: 1 }),
+      unit(41, 1, { season_number: 2 }),
+      unit(42, 2, { season_number: 2 }),
+      unit(43, 3, { season_number: 2 }),
+    ];
+    const { calls } = mockApi({
+      ...auth,
+      "GET /api/media/5": ok(media({ media_type: "series", unit_count: null, units: eps, library_entry_id: 7 })),
+      "GET /api/library/7": ok(entry({ completed_unit_ids: [] })),
+      "POST /api/library/7/units": { status: 200, body: { changed: 4, entry: entry({ completed_unit_ids: [] }) } },
+    });
+    renderApp("/media/5");
+    const season2 = await screen.findByRole("group", { name: "Episodes, season 2" });
+    await userEvent.click(within(season2).getAllByRole("button", { name: "Mark up to Episode 2" })[0]!);
+    await waitFor(() =>
+      expect(calls.find((c) => c.key === "POST /api/library/7/units")?.body).toEqual({ unit_ids: [31, 32, 41, 42], completed: true }),
+    );
+  });
+});

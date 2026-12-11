@@ -315,6 +315,7 @@ async def update_entry(
     entry = await _owned(session, user, entry_id)
     try:
         service.apply_changes(entry, entry.media, body.changes())
+        await service.sync_single_unit(session, entry)
     except LibraryError as exc:
         await session.rollback()
         raise _http(exc) from exc

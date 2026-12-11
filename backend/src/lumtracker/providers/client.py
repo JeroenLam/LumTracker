@@ -12,13 +12,14 @@ import json
 import logging
 import time
 from collections import OrderedDict, deque
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from typing import Any
 
 import httpx
 
 from lumtracker.providers.errors import (
     NotFound,
+    ProviderConfigError,
     ProviderError,
     ProviderUnavailable,
     RateLimited,
@@ -108,6 +109,11 @@ class ProviderHttpClient:
     Error mapping: 404 -> :class:`NotFound`; exhausted 429 -> :class:`RateLimited`;
     exhausted 5xx/network -> :class:`ProviderUnavailable`; other 4xx / bad JSON ->
     :class:`ProviderError`.
+
+    Providers that authenticate can pass ``default_params`` (added to every request but kept out
+    of cache keys), ``secrets`` (substrings scrubbed from every log line and exception message,
+    in case a library echoes a URL) and ``auth_error`` (message of the
+    :class:`ProviderConfigError` raised on HTTP 401 instead of a generic error).
     """
 
     def __init__(
@@ -124,8 +130,14 @@ class ProviderHttpClient:
         headers: Mapping[str, str] | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
         sleep: Sleep = asyncio.sleep,
+        default_params: Mapping[str, Any] | None = None,
+        secrets: Sequence[str] = (),
+        auth_error: str | None = None,
     ) -> None:
         self.provider = provider
+        self._default_params = dict(default_params or {})
+        self._secrets = tuple(s for s in secrets if s)
+        self._auth_error = auth_error
         self._retries = retries
         self._backoff = backoff
         self._rate_limiter = rate_limiter
@@ -138,6 +150,13 @@ class ProviderHttpClient:
             transport=transport,
             follow_redirects=True,
         )
+
+    def _scrub(self, text: object) -> str:
+        """``text`` with every configured secret replaced, for logs and error messages."""
+        out = str(text)
+        for secret in self._secrets:
+            out = out.replace(secret, "***")
+        return out
 
     @staticmethod
     def _cache_key(method: str, url: str, params: Any, body: Any) -> str:
@@ -197,26 +216,37 @@ class ProviderHttpClient:
         self, method: str, url: str, params: Mapping[str, Any] | None, body: Any
     ) -> Any:
         last_error: ProviderError | None = None
+        sent_params = {**self._default_params, **(params or {})} or None
         for attempt in range(self._retries + 1):
             if self._rate_limiter is not None:
                 await self._rate_limiter.acquire()
             delay = self._backoff * (2**attempt)
             try:
-                response = await self._client.request(method, url, params=params, json=body)
+                response = await self._client.request(method, url, params=sent_params, json=body)
             except httpx.TimeoutException as exc:
-                last_error = ProviderUnavailable(f"timeout calling {url}", provider=self.provider)
-                logger.warning("%s: timeout (%s), attempt %d", self.provider, exc, attempt + 1)
-            except httpx.HTTPError as exc:
                 last_error = ProviderUnavailable(
-                    f"network error calling {url}: {exc.__class__.__name__}", provider=self.provider
+                    self._scrub(f"timeout calling {url}"), provider=self.provider
                 )
                 logger.warning(
-                    "%s: network error (%s), attempt %d", self.provider, exc, attempt + 1
+                    "%s: timeout (%s), attempt %d", self.provider, self._scrub(exc), attempt + 1
+                )
+            except httpx.HTTPError as exc:
+                last_error = ProviderUnavailable(
+                    self._scrub(f"network error calling {url}: {exc.__class__.__name__}"),
+                    provider=self.provider,
+                )
+                logger.warning(
+                    "%s: network error (%s), attempt %d",
+                    self.provider,
+                    self._scrub(exc),
+                    attempt + 1,
                 )
             else:
                 status = response.status_code
+                if status == 401 and self._auth_error is not None:
+                    raise ProviderConfigError(self._auth_error, provider=self.provider)
                 if status == 404:
-                    raise NotFound(f"{url} not found", provider=self.provider)
+                    raise NotFound(self._scrub(f"{url} not found"), provider=self.provider)
                 if status == 429:
                     retry_after = self._retry_after(response)
                     last_error = RateLimited(
@@ -226,16 +256,18 @@ class ProviderHttpClient:
                         delay = retry_after
                 elif status >= 500:
                     last_error = ProviderUnavailable(
-                        f"{url} returned HTTP {status}", provider=self.provider
+                        self._scrub(f"{url} returned HTTP {status}"), provider=self.provider
                     )
                 elif status >= 400:
-                    raise ProviderError(f"{url} returned HTTP {status}", provider=self.provider)
+                    raise ProviderError(
+                        self._scrub(f"{url} returned HTTP {status}"), provider=self.provider
+                    )
                 else:
                     try:
                         return response.json()
                     except ValueError as exc:
                         raise ProviderError(
-                            f"{url} returned invalid JSON", provider=self.provider
+                            self._scrub(f"{url} returned invalid JSON"), provider=self.provider
                         ) from exc
             if attempt < self._retries:
                 await self._sleep(delay)

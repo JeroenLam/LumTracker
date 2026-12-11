@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Movies and series: TMDB provider (API key via `providers.tmdb.api_key`, v3 key or v4
+  token), `movie`/`series` tabs, filters and calendar entries, single-unit "Watched" tracking
+  for films and season-grouped episodes for series, without any database migration.
 - Release calendar (`GET /api/calendar`) and new-units feed (`GET /api/feed/new`).
 - Calendar UI: timezone-aware week view and a "new since last visit" feed.
 - Release pipeline publishing multi-arch (amd64/arm64) Docker images to GHCR.

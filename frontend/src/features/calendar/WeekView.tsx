@@ -3,8 +3,11 @@ import { mediaType } from "@/config/mediaTypes";
 import { formatDay, formatTime, type CalendarItem, type DayGroup } from "./week";
 
 function unitLabel(item: CalendarItem): string {
-  const unit = mediaType(item.media.media_type).unit.singular;
-  const name = `${unit.charAt(0).toUpperCase()}${unit.slice(1)} ${item.number}`;
+  const type = mediaType(item.media.media_type);
+  const unit = type.unit.singular;
+  const label = `${unit.charAt(0).toUpperCase()}${unit.slice(1)}`;
+  const season = item.season_number > 0 ? `S${item.season_number} ` : "";
+  const name = type.single ? label : `${season}${label} ${item.number}`;
   return item.title ? `${name}: ${item.title}` : name;
 }
 

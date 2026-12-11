@@ -150,7 +150,40 @@ async def add_entry(
     apply_changes(entry, media, fields, creating=True)
     session.add(entry)
     await session.flush()
+    await sync_single_unit(session, entry)
     return entry
+
+
+async def sync_single_unit(session: AsyncSession, entry: LibraryEntry) -> None:
+    """Keep a film's one unit in step with the entry's counter.
+
+    A movie is a single unit, so "progress 1" (set directly, by completing the entry or on
+    creation) must also mark that unit, otherwise the unit list would show it unwatched.
+    Other media only record per-unit progress when units are marked explicitly.
+    """
+    if entry.media.media_type is not MediaType.MOVIE:
+        return
+    unit_ids = list(
+        await session.scalars(
+            select(MediaUnit.id).where(
+                MediaUnit.media_id == entry.media_id, MediaUnit.kind == UnitKind.MOVIE
+            )
+        )
+    )
+    have = set(
+        await session.scalars(select(UnitProgress.unit_id).where(UnitProgress.entry_id == entry.id))
+    )
+    if entry.progress >= 1:
+        for unit_id in unit_ids:
+            if unit_id not in have:
+                session.add(UnitProgress(entry_id=entry.id, unit_id=unit_id))
+    elif have:
+        await session.execute(
+            delete(UnitProgress).where(
+                UnitProgress.entry_id == entry.id, UnitProgress.unit_id.in_(unit_ids)
+            )
+        )
+    await session.flush()
 
 
 def apply_changes(

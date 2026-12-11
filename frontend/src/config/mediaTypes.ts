@@ -10,11 +10,18 @@ export interface MediaTypeConfig {
   unit: { singular: string; plural: string };
   /** Verb for consuming a unit ("Watched 3 episodes"). */
   verb: string;
+  /**
+   * The work is exactly one unit (a film): progress is shown as watched / not watched and
+   * the quick action marks it watched instead of adding one.
+   */
+  single?: boolean;
 }
 
 export const MEDIA_TYPES: readonly MediaTypeConfig[] = [
   { id: "anime", label: "Anime", unit: { singular: "episode", plural: "episodes" }, verb: "Watched" },
   { id: "manga", label: "Manga", unit: { singular: "chapter", plural: "chapters" }, verb: "Read" },
+  { id: "movie", label: "Movies", unit: { singular: "movie", plural: "movies" }, verb: "Watched", single: true },
+  { id: "series", label: "Series", unit: { singular: "episode", plural: "episodes" }, verb: "Watched" },
 ];
 
 export function mediaType(id: string): MediaTypeConfig {

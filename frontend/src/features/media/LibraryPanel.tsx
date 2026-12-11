@@ -76,7 +76,8 @@ function AddForm({ media }: { media: MediaDetail }) {
 }
 
 function EditForm({ media, entry }: { media: MediaDetail; entry: EntryDetail }) {
-  const unit = mediaType(media.media_type).unit;
+  const type = mediaType(media.media_type);
+  const unit = type.unit;
   const update = useUpdateEntryDetail(media.id, entry.id);
   const remove = useRemoveEntry(media.id, entry.id);
   const [status, setStatus] = useState<LibraryStatus>(entry.status);
@@ -129,17 +130,29 @@ function EditForm({ media, entry }: { media: MediaDetail; entry: EntryDetail }) 
             ))}
           </select>
         </label>
-        <label className="block text-sm">
-          Progress ({unit.plural}
-          {media.unit_count ? ` of ${media.unit_count}` : ""})
-          <input
-            type="number"
-            min={0}
-            className={`${field} mt-1`}
-            value={progress}
-            onChange={(e) => setProgress(e.target.value)}
-          />
-        </label>
+        {type.single ? (
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="size-4 accent-brand-500"
+              checked={Number(progress) >= 1}
+              onChange={(e) => setProgress(e.target.checked ? "1" : "0")}
+            />
+            Watched
+          </label>
+        ) : (
+          <label className="block text-sm">
+            Progress ({unit.plural}
+            {media.unit_count ? ` of ${media.unit_count}` : ""})
+            <input
+              type="number"
+              min={0}
+              className={`${field} mt-1`}
+              value={progress}
+              onChange={(e) => setProgress(e.target.value)}
+            />
+          </label>
+        )}
         <label className="block text-sm">
           Repeat count
           <input

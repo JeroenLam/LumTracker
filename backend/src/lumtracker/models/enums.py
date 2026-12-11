@@ -10,7 +10,7 @@ from enum import StrEnum
 
 
 class MediaType(StrEnum):
-    """Top-level kind of media. ``MOVIE``/``SERIES`` are reserved for the TMDB work (#23)."""
+    """Top-level kind of media. ``MOVIE`` and ``SERIES`` are served by the TMDB provider."""
 
     ANIME = "anime"
     MANGA = "manga"
@@ -90,6 +90,9 @@ class CreditRole(StrEnum):
     AUTHOR = "author"
     ARTIST = "artist"
     DIRECTOR = "director"
+    WRITER = "writer"
+    ACTOR = "actor"
+    CREATOR = "creator"  # the person who created a series
 
 
 class RelationType(StrEnum):

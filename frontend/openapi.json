@@ -944,7 +944,10 @@
           "publisher",
           "author",
           "artist",
-          "director"
+          "director",
+          "writer",
+          "actor",
+          "creator"
         ],
         "title": "CreditRole",
         "type": "string"
@@ -2274,7 +2277,7 @@
         "type": "object"
       },
       "MediaType": {
-        "description": "Top-level kind of media. ``MOVIE``/``SERIES`` are reserved for the TMDB work (#23).",
+        "description": "Top-level kind of media. ``MOVIE`` and ``SERIES`` are served by the TMDB provider.",
         "enum": [
           "anime",
           "manga",

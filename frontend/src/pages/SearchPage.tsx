@@ -65,7 +65,7 @@ export function SearchPage() {
             setText(e.target.value);
             if (!e.target.value.trim()) setQuery(""); // clearing needs no debounce
           }}
-          placeholder="Search anime and manga"
+          placeholder="Search anime, manga, movies and series"
           className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
         />
         <MediaTypeTabs value={type} onChange={setType} />

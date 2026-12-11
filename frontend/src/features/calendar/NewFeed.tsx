@@ -7,7 +7,9 @@ import { useNewFeed, type FeedGroup } from "./api";
 import { initialSince, writeLastVisit } from "./lastVisit";
 
 function describeGroup(g: FeedGroup): string {
-  const unit = mediaType(g.media.media_type).unit;
+  const type = mediaType(g.media.media_type);
+  if (type.single) return "New release";
+  const unit = type.unit;
   const noun = g.count === 1 ? unit.singular : unit.plural;
   const range = g.first_number === g.last_number ? `${g.first_number}` : `${g.first_number}–${g.last_number}`;
   return `${g.count} new ${noun} (${range})`;

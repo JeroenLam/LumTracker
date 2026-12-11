@@ -115,7 +115,7 @@ describe("library page", () => {
     renderApp("/library");
     await screen.findByRole("link", { name: "Title 1" });
     const opts = within(screen.getByLabelText("Media type")).getAllByRole("option");
-    expect(opts.map((o) => o.textContent)).toEqual(["All types", "Anime", "Manga"]);
+    expect(opts.map((o) => o.textContent)).toEqual(["All types", "Anime", "Manga", "Movies", "Series"]);
   });
 
   it("debounces the text filter into the URL and the request", async () => {
@@ -277,5 +277,37 @@ describe("quick edits", () => {
     await waitFor(() =>
       expect(api.calls.find((c) => c.key === "PATCH /api/library/1")?.body).toEqual({ status: "dropped" }),
     );
+  });
+});
+
+describe("movies and series", () => {
+  const movie = { media_type: "movie", unit_count: 1, title: "The Matrix" };
+
+  it("shows a movie as watched / not watched and a series with its episodes", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/library": page([
+        entry(1, { progress: 0, status: "planning" }, movie),
+        entry(2, { progress: 1, status: "completed" }, { ...movie, title: "Heat" }),
+        entry(3, { progress: 4 }, { media_type: "series", unit_count: null, title: "Severance" }),
+      ]),
+      "GET /api/library/stats": stats,
+    });
+    renderApp("/library");
+    await screen.findByRole("link", { name: "The Matrix" });
+    expect(screen.getAllByTestId("progress").map((e) => e.textContent)).toEqual(["Not watched", "Watched", "4 episodes"]);
+  });
+
+  it("marks a movie watched with one click and disables the button afterwards", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/library": page([entry(1, { progress: 0, status: "planning" }, movie), entry(2, { progress: 1 }, { ...movie, title: "Heat" })]),
+      "GET /api/library/stats": stats,
+      "PATCH /api/library/1": { status: 200, body: entry(1, { progress: 1 }, movie) },
+    });
+    renderApp("/library");
+    await userEvent.click(await screen.findByRole("button", { name: "Mark The Matrix as watched" }));
+    await waitFor(() => expect(api.calls.find((c) => c.key === "PATCH /api/library/1")?.body).toEqual({ progress: 1 }));
+    expect(screen.getByRole("button", { name: "Mark Heat as watched" })).toBeDisabled();
   });
 });
