@@ -12,6 +12,7 @@ from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.models import MediaFormat, MediaType, User
 from lumtracker.search.service import ProviderReport, ProviderStatus, SearchItem, SearchService
+from lumtracker.sources.service import disabled_providers
 
 router = APIRouter(prefix="/api/search", tags=["search"])
 
@@ -91,6 +92,8 @@ class SearchOut(BaseModel):
     query: str
     results: list[ResultOut]
     providers: list[ProviderOut]
+    #: Explains an empty result that is not an error (every source turned off); else null.
+    message: str | None = None
 
 
 @router.get("", response_model=SearchOut)
@@ -101,14 +104,39 @@ async def search(
     q: Annotated[str, Query(min_length=1, max_length=200, description="Free-text query")],
     type: Annotated[MediaType | None, Query(description="Restrict to one media type")] = None,  # noqa: A002
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    providers: Annotated[
+        str | None,
+        Query(description="Comma-separated provider names to restrict this request to"),
+    ] = None,
 ) -> SearchOut:
-    """Search all enabled providers in parallel; one failing provider never fails the search."""
+    """Search the user's enabled providers in parallel; one failing provider never fails it.
+
+    Providers the user turned off (Settings, Sources) are skipped and listed with status
+    ``disabled``. ``providers`` narrows a single request further (unknown names: 422); it
+    can never re-enable a source the user turned off.
+    """
     if not q.strip():
         raise HTTPException(status_code=422, detail="Query must not be blank")
-    service = SearchService(request.app.state.providers, request.app.state.settings.aggregation)
-    report = await service.search(session, user.id, q.strip(), type, limit=limit)
+    registry = request.app.state.providers
+    only: frozenset[str] | None = None
+    if providers is not None:
+        only = frozenset(n.strip().lower() for n in providers.split(",") if n.strip())
+        unknown = sorted(only - set(registry.names()))
+        if unknown or not only:
+            raise HTTPException(422, f"Unknown providers: {', '.join(unknown) or '(none given)'}")
+    service = SearchService(registry, request.app.state.settings.aggregation)
+    report = await service.search(
+        session,
+        user.id,
+        q.strip(),
+        type,
+        limit=limit,
+        disabled=await disabled_providers(session, user.id),
+        only=only,
+    )
     return SearchOut(
         query=q.strip(),
         results=[ResultOut.of(i) for i in report.items],
         providers=[ProviderOut.of(p) for p in report.providers],
+        message=report.message,
     )

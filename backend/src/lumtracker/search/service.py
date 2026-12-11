@@ -27,6 +27,8 @@ class ProviderStatus(StrEnum):
     OK = "ok"
     FAILED = "failed"
     TIMED_OUT = "timed_out"
+    #: The user turned this source off (settings); it was not asked.
+    DISABLED = "disabled"
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,19 @@ class SearchReport:
 
     items: list[SearchItem] = field(default_factory=list)
     providers: list[ProviderReport] = field(default_factory=list)
+    #: Set when nothing could be asked, e.g. every source is turned off.
+    message: str | None = None
+
+
+def disabled_report(provider: MetadataProvider) -> ProviderReport:
+    """Report for a source the user turned off: skipped, neither failed nor slow."""
+    return ProviderReport(provider.name, provider.display_name, ProviderStatus.DISABLED)
+
+
+def all_disabled_message(media_type: MediaType | None) -> str:
+    """Explain an empty result caused by the user's own source choices."""
+    scope = f"for {media_type.value}" if media_type else "for this search"
+    return f"All sources {scope} are turned off. Turn one on in Settings to search."
 
 
 class SearchService:
@@ -103,10 +118,20 @@ class SearchService:
         media_type: MediaType | None = None,
         *,
         limit: int = 20,
+        disabled: frozenset[str] = frozenset(),
+        only: frozenset[str] | None = None,
     ) -> SearchReport:
-        """Search all enabled providers (for ``media_type``, or every type they serve)."""
-        providers = self._registry.enabled(media_type)
-        priority = {p.name: i for i, p in enumerate(providers)}
+        """Search all enabled providers (for ``media_type``, or every type they serve).
+
+        ``disabled`` are the user's turned-off sources: skipped and reported as ``disabled``.
+        ``only`` restricts this one request to the named providers (those not turned off).
+        """
+        candidates = self._registry.enabled(media_type)
+        priority = {p.name: i for i, p in enumerate(candidates)}
+        if only is not None:
+            candidates = [p for p in candidates if p.name in only]
+        providers = [p for p in candidates if p.name not in disabled]
+        skipped = [disabled_report(p) for p in candidates if p.name in disabled]
         calls = [
             (p, t)
             for p in providers
@@ -125,6 +150,9 @@ class SearchService:
                 by_type[t].append((rank, priority[p.name], hit))
         for p in providers:
             report.providers.append(summarise(p, per_provider[p.name]))
+        report.providers.extend(skipped)
+        if skipped and not providers:
+            report.message = all_disabled_message(media_type)
 
         for t in sorted(by_type, key=lambda m: m.value):
             ranked = [h for _, _, h in sorted(by_type[t], key=lambda x: (x[0], x[1]))]

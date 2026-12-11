@@ -1206,6 +1206,17 @@
           "kind": {
             "$ref": "#/components/schemas/DiscoverKind"
           },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
           "providers": {
             "items": {
               "$ref": "#/components/schemas/ProviderOut"
@@ -3432,7 +3443,8 @@
         "enum": [
           "ok",
           "failed",
-          "timed_out"
+          "timed_out",
+          "disabled"
         ],
         "title": "ProviderStatus",
         "type": "string"
@@ -3952,6 +3964,17 @@
       "SearchOut": {
         "description": "Search response: results plus per-provider status.",
         "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
           "providers": {
             "items": {
               "$ref": "#/components/schemas/ProviderOut"
@@ -4069,6 +4092,55 @@
           "url"
         ],
         "title": "SourceOut",
+        "type": "object"
+      },
+      "SourcePreferenceIn": {
+        "description": "Body of ``PUT /api/sources/{provider}``.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "SourcePreferenceIn",
+        "type": "object"
+      },
+      "SourceTestOut": {
+        "description": "Outcome of a connection test.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "media_type": {
+            "$ref": "#/components/schemas/MediaType"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "latency_ms",
+          "error",
+          "media_type"
+        ],
+        "title": "SourceTestOut",
         "type": "object"
       },
       "StatActivityOut": {
@@ -4839,6 +4911,83 @@
           "last_login_at"
         ],
         "title": "UserOut",
+        "type": "object"
+      },
+      "UserSourceOut": {
+        "description": "One metadata provider as seen by the signed-in user.",
+        "properties": {
+          "disabled_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disabled Reason"
+          },
+          "discovery": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Discovery",
+            "type": "array"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "effective_enabled": {
+            "title": "Effective Enabled",
+            "type": "boolean"
+          },
+          "globally_enabled": {
+            "title": "Globally Enabled",
+            "type": "boolean"
+          },
+          "has_recommendations": {
+            "title": "Has Recommendations",
+            "type": "boolean"
+          },
+          "has_schedule": {
+            "title": "Has Schedule",
+            "type": "boolean"
+          },
+          "has_units": {
+            "title": "Has Units",
+            "type": "boolean"
+          },
+          "media_types": {
+            "items": {
+              "$ref": "#/components/schemas/MediaType"
+            },
+            "title": "Media Types",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "user_enabled": {
+            "title": "User Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "display_name",
+          "media_types",
+          "has_units",
+          "has_schedule",
+          "has_recommendations",
+          "discovery",
+          "globally_enabled",
+          "disabled_reason",
+          "user_enabled",
+          "effective_enabled"
+        ],
+        "title": "UserSourceOut",
         "type": "object"
       },
       "UserStatsOut": {
@@ -7565,7 +7714,7 @@
     },
     "/api/search": {
       "get": {
-        "description": "Search all enabled providers in parallel; one failing provider never fails the search.",
+        "description": "Search the user's enabled providers in parallel; one failing provider never fails it.\n\nProviders the user turned off (Settings, Sources) are skipped and listed with status\n``disabled``. ``providers`` narrows a single request further (unknown names: 422); it\ncan never re-enable a source the user turned off.",
         "operationId": "search_api_search_get",
         "parameters": [
           {
@@ -7610,6 +7759,24 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "description": "Comma-separated provider names to restrict this request to",
+            "in": "query",
+            "name": "providers",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated provider names to restrict this request to",
+              "title": "Providers"
+            }
           }
         ],
         "responses": {
@@ -7637,6 +7804,146 @@
         "summary": "Search",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/api/sources": {
+      "get": {
+        "description": "Every registered provider with the caller's on/off choice (default on).",
+        "operationId": "list_sources_api_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserSourceOut"
+                  },
+                  "title": "Response List Sources Api Sources Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Sources",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/sources/{provider}": {
+      "put": {
+        "description": "Turn a source on or off for the caller only.\n\n404 for an unknown provider; 409 for one the server has switched off (or that is\nmissing its API key): the global setting always wins, so there is nothing to toggle.",
+        "operationId": "set_source_api_sources__provider__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "title": "Provider",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourcePreferenceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSourceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Source",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/sources/{provider}/test": {
+      "post": {
+        "description": "Run one tiny live search (limit 1) within the provider timeout.\n\nWorks whatever the caller's own on/off choice is, so a source can be checked before it\nis switched back on. Rate limited to one test per provider every few seconds per user\n(429 with ``Retry-After``). Errors never contain credentials.",
+        "operationId": "test_source_api_sources__provider__test_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Media type to probe (default: first served)",
+            "in": "query",
+            "name": "media_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MediaType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Media type to probe (default: first served)",
+              "title": "Media Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceTestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Test Source",
+        "tags": [
+          "sources"
         ]
       }
     },

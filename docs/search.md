@@ -13,6 +13,10 @@ provider is asked once per type it serves. `limit` is 1-50 (default 20).
   is slow only changes its own entry in `providers`; the search itself still returns 200.
 * `providers[]` reports `status` (`ok`, `failed`, `timed_out`), `count` and, when not ok, an
   `error` message. Unexpected provider bugs are reported as `failed`, never as a 500.
+* Sources the user turned off ([sources.md](sources.md)) are skipped, not asked, and listed with
+  `status: "disabled"`; when that leaves nothing to ask, `results` is empty and `message`
+  explains why (still `200`). The optional `providers=a,b` parameter restricts one request to
+  those providers, intersected with the user's choice (unknown names: `422`).
 * Results are de-duplicated with the aggregation matcher (title similarity guarded by year
   and format), at most one hit per provider per result. When the database already knows that
   two hits are the same `Media` (through cross-references stored by earlier materialisation),

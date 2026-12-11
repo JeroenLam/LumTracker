@@ -27,7 +27,7 @@ export function Shell() {
           <span className="text-lg font-bold text-brand-600 dark:text-brand-500">LumTracker</span>
           <nav aria-label="Main" className="hidden gap-1 sm:flex">
             {items.map((item) => (
-              <NavLink key={item.to} to={item.to} className={link}>
+              <NavLink key={item.to} to={item.to} end={item.end} className={link}>
                 {item.label}
               </NavLink>
             ))}
@@ -68,7 +68,7 @@ export function Shell() {
         className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-slate-200 bg-white p-2 sm:hidden dark:border-slate-800 dark:bg-slate-950"
       >
         {items.map((item) => (
-          <NavLink key={item.to} to={item.to} className={link}>
+          <NavLink key={item.to} to={item.to} end={item.end} className={link}>
             {item.label}
           </NavLink>
         ))}

@@ -38,7 +38,9 @@ A provider without the capability keeps working for search and details; it is no
 The response has `kind`, `season`/`year` (seasonal), `because` (`{media_id, title, media_type}` for
 `because`), `results` (the same shape as search results, with `sources`, `media_id`,
 `in_library`) and `providers` (one `ok`/`failed`/`timed_out` entry per provider that was asked,
-exactly like [search](search.md)). Status codes: `404` unknown entry/media for `because`, `422`
+exactly like [search](search.md); sources the user turned off in
+[Settings](sources.md) are skipped and listed as `disabled`, and `message` explains an empty list
+when every capable source is off). Status codes: `404` unknown entry/media for `because`, `422`
 for missing/combined/misplaced parameters.
 
 ## What is filtered out

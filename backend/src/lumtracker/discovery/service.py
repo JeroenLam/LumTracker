@@ -45,6 +45,8 @@ from lumtracker.search.service import (
     ProviderStatus,
     SearchItem,
     SearchService,
+    all_disabled_message,
+    disabled_report,
     merge_known,
     summarise,
 )
@@ -75,6 +77,8 @@ class DiscoverReport:
     items: list[SearchItem] = field(default_factory=list)
     providers: list[ProviderReport] = field(default_factory=list)
     because: BecauseSource | None = None
+    #: Set when nothing could be asked because the user turned every capable source off.
+    message: str | None = None
 
 
 class DiscoveryCache:
@@ -128,13 +132,21 @@ class DiscoveryService:
         season: Season | None = None,
         year: int | None = None,
         limit: int = 20,
+        disabled: frozenset[str] = frozenset(),
     ) -> DiscoverReport:
-        """A seasonal/trending/popular list without anything the user already tracks."""
+        """A seasonal/trending/popular list without anything the user already tracks.
+
+        ``disabled`` are the user's turned-off sources: not asked, reported as ``disabled``.
+        """
         fetch_limit = _fetch_limit(limit)
         calls: list[tuple[MetadataProvider, MediaType, Fetch, tuple[object, ...]]] = []
+        skipped: dict[str, MetadataProvider] = {}
         for provider in self._registry.enabled(media_type):
             for mtype in _types(provider, media_type):
                 if not provider.can_discover(kind, mtype):
+                    continue
+                if provider.name in disabled:
+                    skipped[provider.name] = provider
                     continue
                 key = ("list", provider.name, kind.value, mtype.value, season, year, fetch_limit)
 
@@ -144,7 +156,7 @@ class DiscoveryService:
                     return p.discover(kind, t, season=season, year=year, limit=fetch_limit)
 
                 calls.append((provider, mtype, fetch, key))
-        return await self._run(session, user_id, calls, limit)
+        return await self._run(session, user_id, calls, limit, skipped=list(skipped.values()))
 
     async def because(
         self,
@@ -154,6 +166,7 @@ class DiscoveryService:
         entry_id: int | None = None,
         media_id: int | None = None,
         limit: int = 20,
+        disabled: frozenset[str] = frozenset(),
     ) -> DiscoverReport:
         """Recommendations similar to one work, given a library entry id or a media id.
 
@@ -163,12 +176,16 @@ class DiscoveryService:
         refs = await self._external_ids(session, source)
         fetch_limit = _fetch_limit(limit)
         calls: list[tuple[MetadataProvider, MediaType, Fetch, tuple[object, ...]]] = []
+        skipped: list[MetadataProvider] = []
         for provider in self._registry.enabled(source.media_type):
             if not provider.capabilities.has_recommendations:
                 continue
             external_id = refs.get(canonical_namespace(provider.name))
             if external_id is None:
                 continue  # the work is unknown to this provider; nothing to ask
+            if provider.name in disabled:
+                skipped.append(provider)
+                continue
             key = ("because", provider.name, source.media_type.value, external_id, fetch_limit)
 
             def fetch(
@@ -177,7 +194,9 @@ class DiscoveryService:
                 return p.recommendations(ref, source.media_type, limit=fetch_limit)
 
             calls.append((provider, source.media_type, fetch, key))
-        report = await self._run(session, user_id, calls, limit, exclude={source.media_id})
+        report = await self._run(
+            session, user_id, calls, limit, exclude={source.media_id}, skipped=skipped
+        )
         report.because = source
         return report
 
@@ -212,6 +231,7 @@ class DiscoveryService:
         limit: int,
         *,
         exclude: Iterable[int] = (),
+        skipped: list[MetadataProvider] | None = None,
     ) -> DiscoverReport:
         providers = list(dict.fromkeys(p for p, _, _, _ in calls))
         priority = {p.name: i for i, p in enumerate(self._registry.enabled())}
@@ -225,6 +245,10 @@ class DiscoveryService:
             for rank, hit in enumerate(hits):
                 by_type[t].append((rank, priority[p.name], hit))
         report.providers = [summarise(p, per_provider[p.name]) for p in providers]
+        if skipped:
+            report.providers.extend(disabled_report(p) for p in skipped)
+            if not providers:
+                report.message = all_disabled_message(None)
 
         items: list[SearchItem] = []
         for t in sorted(by_type, key=lambda m: m.value):

@@ -13,10 +13,10 @@ export function SearchResults({ q, type }: { q: string; type: string | null }) {
   if (search.isPending) return <Spinner label="Searching" />;
   if (search.isError) return <ErrorMessage error={search.error} />;
 
-  const { results, providers } = search.data;
+  const { results, providers, message } = search.data;
   return (
     <div className="flex flex-col gap-4">
-      <ProviderStrip providers={providers} />
+      <ProviderStrip providers={providers} message={message} />
       {results.length === 0 ? (
         <p className="text-slate-500">No results for &ldquo;{q}&rdquo;.</p>
       ) : (

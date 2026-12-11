@@ -9,6 +9,6 @@ to try next. See [discovery](discovery.md) for the API.
 * Cards, the status picker and **Add** are the search feature's (`ResultCard`, `AddToLibrary`),
   so adding works the same way; an added card flips to "In library" and disappears from the
   list on the next refresh.
-* A provider strip shows which sources failed or timed out, as on the search page.
+* A provider strip shows which sources failed or timed out, as on the search page (including "N sources turned off - manage").
 * The media page has a **Similar works** block (`SimilarWorks`) fed by `kind=because&media_id=`;
   it stays hidden when nothing is suggested.

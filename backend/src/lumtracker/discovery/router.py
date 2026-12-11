@@ -22,6 +22,7 @@ from lumtracker.discovery.service import (
 from lumtracker.models import MediaType, User
 from lumtracker.providers import DiscoveryKind, Season, season_of
 from lumtracker.search.router import ProviderOut, ResultOut
+from lumtracker.sources.service import disabled_providers
 
 router = APIRouter(prefix="/api/discover", tags=["discover"])
 
@@ -57,6 +58,8 @@ class DiscoverOut(BaseModel):
     because: BecauseOut | None
     results: list[ResultOut]
     providers: list[ProviderOut]
+    #: Explains an empty list that is not an error (every capable source turned off).
+    message: str | None = None
 
     @classmethod
     def of(
@@ -69,6 +72,7 @@ class DiscoverOut(BaseModel):
             because=BecauseOut.of(report.because) if report.because else None,
             results=[ResultOut.of(i) for i in report.items],
             providers=[ProviderOut.of(p) for p in report.providers],
+            message=report.message,
         )
 
 
@@ -95,13 +99,14 @@ async def discover(
     if getattr(state, "discovery_cache", None) is None:
         state.discovery_cache = DiscoveryCache(state.settings.aggregation.discovery_cache_seconds)
     service = DiscoveryService(state.providers, state.settings.aggregation, state.discovery_cache)
+    off = await disabled_providers(session, user.id)
 
     if kind is DiscoverKind.BECAUSE:
         if (entry_id is None) == (media_id is None):
             raise HTTPException(422, "Give exactly one of entry_id or media_id for kind=because")
         try:
             report = await service.because(
-                session, user.id, entry_id=entry_id, media_id=media_id, limit=limit
+                session, user.id, entry_id=entry_id, media_id=media_id, limit=limit, disabled=off
             )
         except SourceNotFound:
             raise HTTPException(404, "No such library entry or media") from None
@@ -117,6 +122,6 @@ async def discover(
     elif season is not None or year is not None:
         raise HTTPException(422, "season and year are only used with kind=seasonal")
     report = await service.discover(
-        session, user.id, list_kind, type, season=season, year=year, limit=limit
+        session, user.id, list_kind, type, season=season, year=year, limit=limit, disabled=off
     )
     return DiscoverOut.of(kind, report, season, year)

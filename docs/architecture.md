@@ -200,6 +200,11 @@ Per-user statistics and yearly recap; see [stats.md](stats.md).
 Seasonal charts, trending/popular lists and "because you liked X" recommendations from the
 providers, minus what the user already tracks; see [discovery.md](discovery.md).
 
+## Sources
+
+Per-user on/off switches for metadata providers and a connection test, honoured by search and
+discovery only; see [sources.md](sources.md).
+
 ## Franchises
 
 Related works grouped into franchises on read; see [franchise.md](franchise.md).

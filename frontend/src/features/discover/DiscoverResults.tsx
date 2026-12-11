@@ -12,7 +12,7 @@ export function DiscoverResults({ params, label }: { params: DiscoverParams; lab
   if (discover.isPending) return <Spinner label="Loading suggestions" />;
   if (discover.isError) return <ErrorMessage error={discover.error} />;
 
-  const { results, providers, because } = discover.data;
+  const { results, providers, because, message } = discover.data;
   return (
     <div className="flex flex-col gap-4">
       {because && (
@@ -20,7 +20,7 @@ export function DiscoverResults({ params, label }: { params: DiscoverParams; lab
           Because you liked <strong>{because.title}</strong>
         </p>
       )}
-      <ProviderStrip providers={providers} />
+      <ProviderStrip providers={providers} message={message} />
       {results.length === 0 ? (
         <p className="text-slate-500">Nothing new to suggest right now.</p>
       ) : (

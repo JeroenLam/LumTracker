@@ -9,7 +9,10 @@ works and add them to their library.
 * Tabs are "All" plus one per entry in `MEDIA_TYPES` (`src/config/mediaTypes.ts`); a new
   media type needs only that config entry.
 * A strip under the box shows each provider's outcome (`ok` with count, `failed`,
-  `timed out`) with a notice when results may be incomplete; see [search](search.md).
+  `timed out`) with a notice when results may be incomplete; see [search](search.md). Sources
+  the user turned off are not listed there; the strip says "N sources turned off - manage"
+  with a link to [Settings](ui-settings.md) and shows the server's `message` when nothing could
+  be asked.
 * Each result card has a status picker and **Add**. Results with a `media_id` are added by id,
   others by `provider` + `external_id` + `media_type` of the first source. On success the
   card flips to "In library" (search cache updated, `["library"]` queries invalidated). A
