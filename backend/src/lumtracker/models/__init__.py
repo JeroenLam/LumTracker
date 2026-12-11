@@ -29,6 +29,7 @@ from lumtracker.models.media import (
     Tag,
 )
 from lumtracker.models.meta import AppMeta
+from lumtracker.models.scheduler import JobState
 
 __all__ = [
     "ApiKey",
@@ -40,6 +41,7 @@ __all__ = [
     "ExternalId",
     "Genre",
     "ImageKind",
+    "JobState",
     "LibraryEntry",
     "LibraryStatus",
     "Media",
