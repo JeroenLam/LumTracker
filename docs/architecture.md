@@ -80,3 +80,85 @@ SQLite in `<data_dir>/lumtracker.db`, accessed through SQLAlchemy 2.x (async, `a
 
 The test `test_models_match_migrations` fails whenever models and migrations drift apart, so a
 forgotten migration is caught in CI. Migrations run automatically on startup.
+
+## Domain model
+
+The model is **media-type agnostic**. Anime, manga, movies and series are all `Media` rows
+that differ only in `media_type` and in the kind of `MediaUnit` they contain. The enum columns
+are plain `VARCHAR` with **no `CHECK` constraint**, so supporting a new type or format is a
+Python enum change plus a provider, never a schema migration (see
+`test_no_check_constraint_on_enum_columns`).
+
+```mermaid
+erDiagram
+    USER ||--o{ LIBRARY_ENTRY : tracks
+    MEDIA ||--o{ LIBRARY_ENTRY : "tracked as"
+    LIBRARY_ENTRY ||--o{ UNIT_PROGRESS : has
+    MEDIA_UNIT ||--o{ UNIT_PROGRESS : "marked on"
+    MEDIA ||--o{ MEDIA_UNIT : contains
+    MEDIA ||--o{ MEDIA_TITLE : "titles/aliases"
+    MEDIA ||--o{ EXTERNAL_ID : "known at providers as"
+    MEDIA ||--o{ MEDIA_IMAGE : artwork
+    MEDIA }o--o{ GENRE : media_genre
+    MEDIA ||--o{ MEDIA_TAG : has
+    TAG ||--o{ MEDIA_TAG : labels
+    MEDIA ||--o{ MEDIA_CREDIT : credits
+    CREATOR ||--o{ MEDIA_CREDIT : credited
+    MEDIA ||--o{ MEDIA_RELATION : "source of"
+    MEDIA ||--o{ MEDIA_RELATION : "target of"
+
+    MEDIA {
+        int id PK
+        string media_type "anime|manga|movie|series"
+        string format
+        string release_status
+        string title "display title"
+        int unit_count
+        int volume_count
+    }
+    MEDIA_UNIT {
+        int id PK
+        string kind "episode|chapter|volume|movie"
+        int season_number "0 = n/a"
+        float number "12.5 for extras"
+    }
+    EXTERNAL_ID {
+        string provider "anilist|mal|tmdb|plex..."
+        string external_id
+    }
+    LIBRARY_ENTRY {
+        int user_id FK
+        string status
+        int score "0-100"
+        int progress
+        int repeat_count
+    }
+    UNIT_PROGRESS {
+        string source "manual|import|jellyfin|plex"
+        datetime completed_at
+    }
+    MEDIA_RELATION {
+        string relation_type "sequel|adaptation|..."
+    }
+```
+
+### Design decisions
+
+| Decision | Why |
+|---|---|
+| `ExternalId` is `(provider, external_id)` with a free-form `provider` string | One item maps to many sources; new providers and integrations (Sonarr, Plex, ...) need no schema change. The pair is unique, so a remote work resolves to exactly one local item; a local item has at most one id per provider. |
+| `MediaUnit.number` is a float; `season_number` defaults to `0` instead of NULL | Specials and extras (`12.5`); and SQLite treats NULLs as distinct, which would defeat the unique constraint. |
+| Score stored as an integer 0-100 | One canonical scale; the UI/API converts to 5-star, 10-point, etc. |
+| `LibraryEntry.progress` *and* `UnitProgress` | `progress` is the cheap, always-available counter (what you'd show in a list). `UnitProgress` records exactly which units were consumed and by whom, which Jellyfin/Plex sync needs. |
+| `LibraryEntry.user_id` from day one; minimal `User` table | Multi-user readiness. Credentials are added by the auth issue (#12). |
+| `ON DELETE CASCADE` at the database level | Deleting a media/user removes dependants without loading them. Relies on `PRAGMA foreign_keys=ON`. |
+| `MediaRelation` is directed, with `adaptation`/`source` types | Links anime to their source manga. Self-relations are rejected by a `CHECK`. |
+| `Media.units` and `.relations` use `lazy="raise"` | They can be large and async sessions cannot lazy-load. Load them explicitly with `selectinload`. Small collections (titles, ids, genres, ...) load eagerly. |
+| `UTCDateTime` column type | SQLite drops timezone info; this rejects naive datetimes and always returns aware UTC. |
+
+### Adding a media type
+
+1. Add the member to `MediaType` (and any new `MediaFormat`/`UnitKind` members).
+2. Write a `MetadataProvider` that emits it.
+
+No migration is needed. Anything that *does* change columns follows the migration workflow above.
