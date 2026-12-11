@@ -1,0 +1,8 @@
+[
+  {"id": 1101, "seriesId": 11, "seasonNumber": 0, "episodeNumber": 1, "title": "Special", "hasFile": false, "monitored": false},
+  {"id": 1102, "seriesId": 11, "seasonNumber": 1, "episodeNumber": 1, "title": "Good News About Hell", "airDateUtc": "2022-02-18T08:00:00Z", "hasFile": true, "monitored": true},
+  {"id": 1103, "seriesId": 11, "seasonNumber": 1, "episodeNumber": 2, "title": "Half Loop", "airDateUtc": "2022-02-18T08:00:00Z", "hasFile": true, "monitored": true},
+  {"id": 1104, "seriesId": 11, "seasonNumber": 1, "episodeNumber": 3, "title": "In Perpetuity", "airDateUtc": "2022-02-25T08:00:00Z", "hasFile": false, "monitored": true},
+  {"id": 1105, "seriesId": 11, "seasonNumber": 1, "episodeNumber": 4, "title": "The You You Are", "airDateUtc": "2022-03-04T08:00:00Z", "hasFile": false, "monitored": true},
+  {"id": 1106, "seriesId": 11, "seasonNumber": 1, "episodeNumber": 5, "title": "The Grim Barbarity of Optics and Design", "airDateUtc": "2022-03-11T08:00:00Z", "hasFile": false, "monitored": false}
+]

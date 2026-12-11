@@ -1,0 +1,11 @@
+{
+  "page": 1,
+  "pageSize": 100,
+  "sortKey": "timeleft",
+  "sortDirection": "ascending",
+  "totalRecords": 2,
+  "records": [
+    {"id": 901, "seriesId": 11, "episodeId": 1104, "title": "Severance.S01E03.1080p", "status": "downloading", "size": 2147483648, "sizeleft": 1073741824, "trackedDownloadState": "downloading"},
+    {"id": 902, "seriesId": 99, "episodeId": 9901, "title": "Another.Show.S01E01", "status": "queued", "size": 100, "sizeleft": 100, "trackedDownloadState": "downloading"}
+  ]
+}

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Sonarr and Radarr integrations: import the library (matched by TVDB/TMDB/IMDb id, unmatched
+  items reported), add and monitor tracked series, anime and movies from LumTracker
+  (idempotent, conflict policy aware), and show download availability, per-episode state and an
+  "Open in Sonarr/Radarr" link on the media page. See `docs/integrations/`.
 - Movies and series: TMDB provider (API key via `providers.tmdb.api_key`, v3 key or v4
   token), `movie`/`series` tabs, filters and calendar entries, single-unit "Watched" tracking
   for films and season-grouped episodes for series, without any database migration.

@@ -1,0 +1,18 @@
+[
+  {
+    "title": "Breaking Bad",
+    "sortTitle": "breaking bad",
+    "status": "ended",
+    "overview": "A chemistry teacher turns to making methamphetamine.",
+    "year": 2008,
+    "images": [{"coverType": "poster", "remoteUrl": "https://artworks.thetvdb.com/banners/posters/81189-10.jpg"}],
+    "seasons": [{"seasonNumber": 1, "monitored": true}, {"seasonNumber": 2, "monitored": true}],
+    "ended": true,
+    "tvdbId": 81189,
+    "tmdbId": 1396,
+    "imdbId": "tt0903747",
+    "titleSlug": "breaking-bad",
+    "seriesType": "standard",
+    "id": 0
+  }
+]
