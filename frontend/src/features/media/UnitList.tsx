@@ -49,15 +49,23 @@ export function UnitList({ media, entryId, completedIds }: Props) {
           key={g.key}
           group={g}
           verb={type.verb}
+          single={type.single === true}
           trackable={entryId !== null}
           busy={mark.isPending}
           completedIds={completedIds}
           onToggle={(u, completed) => mark.mutate({ unit_ids: [u.id], completed })}
           onUpTo={(u) =>
             mark.mutate(
-              // Numbers may restart per season, so season groups mark by id.
+              // Numbers restart per season, so season groups mark by id.
               g.season > 0
-                ? { unit_ids: g.units.filter((x) => x.number <= u.number).map((x) => x.id), completed: true }
+                ? {
+                    // Everything in earlier seasons of the same kind, then this season up to here.
+                    unit_ids: groups
+                      .filter((o) => o.kind === g.kind && o.season > 0 && o.season <= g.season)
+                      .flatMap((o) => (o === g ? o.units.filter((x) => x.number <= u.number) : o.units))
+                      .map((x) => x.id),
+                    completed: true,
+                  }
                 : { through_number: u.number, kind: u.kind, completed: true },
             )
           }
@@ -69,12 +77,14 @@ export function UnitList({ media, entryId, completedIds }: Props) {
 
 function groupTitle(g: UnitGroup): string {
   const kind = g.kind.charAt(0).toUpperCase() + g.kind.slice(1) + "s";
+  if (g.kind === "movie") return "Movie";
   return g.season > 0 ? `${kind}, season ${g.season}` : kind;
 }
 
 interface GroupProps {
   group: UnitGroup;
   verb: string;
+  single: boolean;
   trackable: boolean;
   busy: boolean;
   completedIds: ReadonlySet<number>;
@@ -82,7 +92,7 @@ interface GroupProps {
   onUpTo: (u: Unit) => void;
 }
 
-function Group({ group, verb, trackable, busy, completedIds, onToggle, onUpTo }: GroupProps) {
+function Group({ group, verb, single, trackable, busy, completedIds, onToggle, onUpTo }: GroupProps) {
   const [shown, setShown] = useState(PAGE);
   const done = group.units.filter((u) => completedIds.has(u.id)).length;
   const visible = group.units.slice(0, shown);
@@ -127,7 +137,7 @@ function Group({ group, verb, trackable, busy, completedIds, onToggle, onUpTo }:
                   {u.released_at.slice(0, 10)}
                 </time>
               )}
-              {trackable && !checked && (
+              {trackable && !checked && !single && (
                 <button
                   type="button"
                   disabled={busy}

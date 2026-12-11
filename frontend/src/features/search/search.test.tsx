@@ -76,7 +76,7 @@ describe("search page", () => {
     expect(url).toContain("type=manga");
 
     const group = screen.getByRole("group", { name: "Media type" });
-    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["All", "Anime", "Manga"]);
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["All", "Anime", "Manga", "Movies", "Series"]);
     expect(within(group).getByRole("button", { name: "Manga" })).toHaveAttribute("aria-pressed", "true");
 
     await userEvent.click(within(group).getByRole("button", { name: "Anime" }));

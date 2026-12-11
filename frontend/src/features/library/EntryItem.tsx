@@ -64,10 +64,10 @@ export function EntryItem({ entry, view, onUpdate }: Props) {
         type="button"
         disabled={max}
         onClick={() => onUpdate(entry.id, { progress: entry.progress + 1 })}
-        aria-label={`Add one ${type.unit.singular} to ${title}`}
+        aria-label={type.single ? `Mark ${title} as watched` : `Add one ${type.unit.singular} to ${title}`}
         className="rounded-md bg-brand-600 px-2.5 py-1 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40"
       >
-        +1
+        {type.single ? "Watched" : "+1"}
       </button>
       <select
         aria-label={`Score for ${title}`}

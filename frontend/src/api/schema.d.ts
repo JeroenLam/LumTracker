@@ -999,7 +999,7 @@ export interface components {
          * @description Role a creator played on a media item.
          * @enum {string}
          */
-        CreditRole: "studio" | "producer" | "publisher" | "author" | "artist" | "director";
+        CreditRole: "studio" | "producer" | "publisher" | "author" | "artist" | "director" | "writer" | "actor" | "creator";
         /**
          * EntryDetail
          * @description An entry plus the ids of the individual units marked consumed.
@@ -1387,7 +1387,7 @@ export interface components {
         };
         /**
          * MediaType
-         * @description Top-level kind of media. ``MOVIE``/``SERIES`` are reserved for the TMDB work (#23).
+         * @description Top-level kind of media. ``MOVIE`` and ``SERIES`` are served by the TMDB provider.
          * @enum {string}
          */
         MediaType: "anime" | "manga" | "movie" | "series";

@@ -15,7 +15,7 @@ Living document. Decisions are tracked in the [roadmap epic](https://github.com/
 ## Principles
 
 1. **Self-contained**: one container, one volume (`/data`).
-2. **Media-type agnostic**: anime/manga today; movies/series later by adding a provider and an enum value.
+2. **Media-type agnostic**: anime, manga, movies and series, added by a provider and an enum value (see [movies-series.md](movies-series.md)).
 3. **Pluggable sources**: all external data comes through the `MetadataProvider` interface.
 
 ## Backend layout & configuration
@@ -189,6 +189,11 @@ See [calendar.md](calendar.md).
 
 MAL XML, AniList and native JSON backups with a dry-run preview and background import
 jobs; see [import-export.md](import-export.md).
+
+## Movies and series
+
+TMDB-backed `movie` and `series` types with no schema change; see
+[movies-series.md](movies-series.md) and [providers/tmdb.md](providers/tmdb.md).
 
 ## Frontend
 

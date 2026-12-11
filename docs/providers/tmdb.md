@@ -1,0 +1,58 @@
+# TMDB (The Movie Database)
+
+Provider `tmdb` serves `movie` and `series` through the [TMDB v3 API](https://developer.themoviedb.org/reference).
+Module: `lumtracker.providers.sources.tmdb`. It needs an API key and is reported as disabled,
+with the reason, until one is configured (`GET /api/providers`).
+
+## Configuration
+
+```toml
+[providers.tmdb]
+api_key = "..."          # v3 API key (32 hex chars) or v4 read access token (JWT)
+language = "en-US"       # optional, metadata language
+include_adult = false    # optional, adult titles in search results
+```
+
+```sh
+LUMTRACKER_PROVIDERS__TMDB__API_KEY=...
+```
+
+* A v3 key is sent as the `api_key` query parameter, a v4 token as `Authorization: Bearer`.
+  The style is detected from the shape (a JWT has two dots).
+* The key is held as a `SecretStr`, kept out of cache keys, and scrubbed from every log line and
+  error message by the shared HTTP client (the `httpx` logger is silenced as well). It is never
+  returned by the API.
+* HTTP 401 becomes a `ProviderConfigError` ("TMDB rejected the API key"), 404 `NotFound`, 429
+  `RateLimited` after retries (with `Retry-After`), 5xx/network `ProviderUnavailable`.
+
+## Mapping
+
+| TMDB | LumTracker |
+|---|---|
+| movie | `media_type=movie`, `format=movie`, `unit_count=1`, one unit of kind `movie` (number 1) with release date and runtime |
+| tv | `media_type=series`, `format=tv`, one `episode` unit per regular episode, `season_number` = TMDB season, `number` = episode in season |
+| `Released` / `Ended` | `finished` |
+| `Returning Series` | `releasing` |
+| `Canceled` | `cancelled` |
+| `Planned`, `In Production`, `Post Production`, `Rumored`, `Pilot` | `not_yet_released` |
+| `release_date` / `air_date` | `start_date` and `MediaUnit.released_at` (midnight UTC) |
+| `vote_average` (0-10) | `average_score` (0-100); unrated works have none |
+| poster / backdrop | `poster` / `backdrop` images, base URL and sizes from `/configuration` (cached 24 h, defaults if unavailable) |
+| crew/cast/created_by/companies | credits: director, writer, creator, top 10 actors, up to 3 studios |
+| `imdb_id`, `external_ids.tvdb_id` | `cross_references` `imdb` / `tvdb`, stored as `ExternalId` rows for Sonarr/Radarr/Jellyfin/Plex matching |
+
+Notes:
+
+* `unit_count` of a series is only set once it is `Ended` or `Canceled`; while it is running the total
+  is unknown (as for airing anime with no announced count), so finishing the known episodes does not
+  complete the entry.
+* Specials (TMDB season 0) are not tracked; `season_number 0` keeps its meaning of "no seasons".
+* TMDB movie and tv ids overlap; `ExternalId` is unique per media type, so both can coexist.
+* Seasons are fetched with `append_to_response=season/N` in chunks of 20 per request; details and
+  units share one cached details request. Rate limit 30 requests/second, cache 30 minutes.
+
+## Tests
+
+The sandbox cannot reach TMDB, so `tests/fixtures/tmdb/*` are hand-written to match the documented
+response shapes, not recordings. Re-record them when you have network access. The shared provider
+contract runs against them, plus pagination, missing fields, 401, 429 and secrecy tests.

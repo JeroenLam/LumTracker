@@ -177,6 +177,38 @@ describe("calendar view", () => {
   });
 });
 
+describe("movies and series in the calendar", () => {
+  it("labels seasons and films and offers them in the type filter", async () => {
+    mockApi({
+      "GET /api/calendar": {
+        status: 200,
+        body: {
+          start: "2030-01-06",
+          end: "2030-01-14",
+          items: [
+            item(1, "2030-01-08T10:00:00Z", { season_number: 2, number: 3, title: "Pilot" }, { media_type: "series" }),
+            item(2, "2030-01-09T10:00:00Z", { kind: "movie", number: 1 }, { media_type: "movie", title: "Film" }),
+          ],
+        },
+      },
+      "GET /api/feed/new": {
+        status: 200,
+        body: {
+          groups: [{ media: item(2, "x", {}, { media_type: "movie" }).media, kind: "movie", count: 1, first_number: 1, last_number: 1, announced_at: "2030-01-09T09:00:00Z" }],
+          total_units: 1,
+          latest: "2030-01-09T09:00:00Z",
+        },
+      },
+    });
+    renderView();
+    expect(await screen.findByText("S2 Episode 3: Pilot")).toBeInTheDocument();
+    expect(screen.getByText("Movie")).toBeInTheDocument();
+    expect(screen.getByText("New release")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Movies" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Series" })).toBeInTheDocument();
+  });
+});
+
 describe("new since last visit feed", () => {
   afterEach(() => window.localStorage.clear());
   const calendar = { "GET /api/calendar": { status: 200, body: { start: "", end: "", items: [] } } };
