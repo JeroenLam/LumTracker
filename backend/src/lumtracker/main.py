@@ -9,6 +9,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from lumtracker import __version__
+from lumtracker.aggregation.images import ImageCache
+from lumtracker.aggregation.service import AggregationService
 from lumtracker.api import router
 from lumtracker.config import Settings, get_settings
 from lumtracker.db import (
@@ -38,11 +40,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.session_factory = create_session_factory(engine)
     load_builtin_providers()
     app.state.providers = ProviderRegistry(settings.providers)
+    images = ImageCache(settings.data_dir / "images") if settings.aggregation.cache_images else None
+    app.state.images = images
+    app.state.aggregation = AggregationService(
+        app.state.providers, settings.aggregation, images=images
+    )
     logger.info("Database ready (%s)", engine.url.render_as_string())
     try:
         yield
     finally:
         await app.state.providers.aclose()
+        if images is not None:
+            await images.aclose()
         await engine.dispose()
 
 

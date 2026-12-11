@@ -157,13 +157,17 @@ async def test_titles_and_uniqueness(session: AsyncSession) -> None:
 async def test_external_ids_map_one_to_one_per_provider(session: AsyncSession) -> None:
     a, b = make_anime("A"), make_anime("B")
     a.external_ids = [
-        ExternalId(provider="anilist", external_id="154587"),
-        ExternalId(provider="mal", external_id="52991"),
+        ExternalId(media_type=MediaType.ANIME, provider="anilist", external_id="154587"),
+        ExternalId(media_type=MediaType.ANIME, provider="mal", external_id="52991"),
     ]
     session.add_all([a, b])
     await session.commit()
     # The same remote work cannot map to two local items.
-    session.add(ExternalId(media_id=b.id, provider="anilist", external_id="154587"))
+    session.add(
+        ExternalId(
+            media_id=b.id, media_type=MediaType.ANIME, provider="anilist", external_id="154587"
+        )
+    )
     with pytest.raises(IntegrityError):
         await session.flush()
 
@@ -171,8 +175,8 @@ async def test_external_ids_map_one_to_one_per_provider(session: AsyncSession) -
 async def test_media_cannot_have_two_ids_for_one_provider(session: AsyncSession) -> None:
     media = make_anime()
     media.external_ids = [
-        ExternalId(provider="anilist", external_id="1"),
-        ExternalId(provider="anilist", external_id="2"),
+        ExternalId(media_type=MediaType.ANIME, provider="anilist", external_id="1"),
+        ExternalId(media_type=MediaType.ANIME, provider="anilist", external_id="2"),
     ]
     session.add(media)
     with pytest.raises(IntegrityError):
@@ -181,7 +185,7 @@ async def test_media_cannot_have_two_ids_for_one_provider(session: AsyncSession)
 
 async def test_lookup_media_by_external_id(session: AsyncSession) -> None:
     media = make_anime()
-    media.external_ids = [ExternalId(provider="tmdb", external_id="42")]
+    media.external_ids = [ExternalId(media_type=MediaType.ANIME, provider="tmdb", external_id="42")]
     session.add(media)
     await session.commit()
     found = await session.scalar(
@@ -411,7 +415,9 @@ async def test_deleting_media_cascades_everywhere(session: AsyncSession) -> None
     assert media is not None
     other = Media(media_type=MediaType.MANGA, title="Other")
     media.titles = [MediaTitle(kind=TitleKind.NATIVE, title="葬送のフリーレン")]
-    media.external_ids = [ExternalId(provider="anilist", external_id="1")]
+    media.external_ids = [
+        ExternalId(media_type=MediaType.ANIME, provider="anilist", external_id="1")
+    ]
     media.genres = [Genre(name="Fantasy")]
     media.images = [MediaImage(kind=ImageKind.COVER, url="u")]
     media.credits = [
@@ -490,3 +496,25 @@ def test_utc_datetime_none_passthrough() -> None:
     t = UTCDateTime()
     assert t.process_bind_param(None, None) is None  # type: ignore[arg-type]
     assert t.process_result_value(None, None) is None  # type: ignore[arg-type]
+
+
+async def test_same_external_id_may_exist_for_different_media_types(session: AsyncSession) -> None:
+    """MAL anime #1 and MAL manga #1 are different works."""
+    anime = make_anime("Cowboy Bebop")
+    manga = Media(media_type=MediaType.MANGA, title="Monster")
+    anime.external_ids = [ExternalId(media_type=MediaType.ANIME, provider="mal", external_id="1")]
+    manga.external_ids = [ExternalId(media_type=MediaType.MANGA, provider="mal", external_id="1")]
+    session.add_all([anime, manga])
+    await session.commit()  # must not violate the uniqueness constraint
+
+
+async def test_same_external_id_and_type_still_collides(session: AsyncSession) -> None:
+    a, b = make_anime("A"), make_anime("B")
+    a.external_ids = [ExternalId(media_type=MediaType.ANIME, provider="mal", external_id="1")]
+    session.add_all([a, b])
+    await session.commit()
+    session.add(
+        ExternalId(media_id=b.id, media_type=MediaType.ANIME, provider="mal", external_id="1")
+    )
+    with pytest.raises(IntegrityError):
+        await session.flush()

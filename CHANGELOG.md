@@ -15,10 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Media-type-agnostic domain model (media, units, library entries, progress).
 - CI: lint, strict typing, tests with a 90% coverage floor on Python 3.12/3.13, wheel
   packaging check, Docker image smoke test, and a single `CI passed` gate.
+- Metadata provider framework: provider interface, registry, shared HTTP client with retry,
+  rate limiting and caching, reusable contract tests.
+- AniList, MangaDex and Jikan (MyAnimeList) providers.
+- Metadata aggregation: cross-provider matching, field-level merge, status-based refresh
+  policy and an SSRF-hardened local image cache.
 - Dependabot for Actions, backend dependencies, Docker and (later) npm.
 
 ### Changed
 
+- External ids are now unique per `(provider, media_type, id)`; MAL anime and manga ids overlap.
 - Releases now run the full CI workflow first and only publish if it passes.
 
 [Unreleased]: https://github.com/JeroenLam/LumTracker/compare/HEAD...HEAD

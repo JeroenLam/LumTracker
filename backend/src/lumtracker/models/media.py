@@ -70,6 +70,7 @@ class Media(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     metadata_refreshed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
+    units_refreshed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
 
     titles: Mapped[list[MediaTitle]] = relationship(
         back_populates="media", cascade="all, delete-orphan", passive_deletes=True, lazy="selectin"
@@ -129,14 +130,19 @@ class ExternalId(Base):
 
     __tablename__ = "external_id"
     __table_args__ = (
-        # An external work maps to exactly one local item ...
-        UniqueConstraint("provider", "external_id", name="uq_external_id_provider_ref"),
+        # An external work maps to exactly one local item. Ids are only unique *per media
+        # type* at some providers (MAL anime 1 vs manga 1, TMDB movie vs tv), hence media_type.
+        UniqueConstraint(
+            "provider", "media_type", "external_id", name="uq_external_id_provider_ref"
+        ),
         # ... and a local item has at most one id per provider.
         UniqueConstraint("media_id", "provider", name="uq_external_id_media_provider"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     media_id: Mapped[int] = mapped_column(cascade_fk("media.id"), index=True)
+    #: Denormalised from ``Media.media_type`` so the uniqueness rule above can be enforced.
+    media_type: Mapped[MediaType] = mapped_column(str_enum(MediaType))
     provider: Mapped[str] = mapped_column(String(32))  # free-form: 'anilist', 'tmdb', 'plex', ...
     external_id: Mapped[str] = mapped_column(String(128))
     url: Mapped[str | None] = mapped_column(String(1024), default=None)
