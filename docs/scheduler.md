@@ -11,6 +11,7 @@ Redis, broker or worker container. The code lives in `lumtracker.scheduler`.
 | `refresh_airing` | 30 min | For every item in *any* library that is releasing, on hiatus or not yet released: `AggregationService.refresh`, then announce new units. |
 | `detect_new_units` | 15 min | Database-only sweep: announces units that on-demand refreshes (for example a user opening a page) stored since the last sweep. |
 | `refresh_stale` | 24 h | Refreshes tracked finished/cancelled items once the (30 day) metadata TTL expires. |
+| `run_integrations` | 1 min | Ticks every minute and runs the [integration](integrations.md#scheduling) instances whose own interval has elapsed. Instance failures are recorded in the instance sync log, not as errors of this job. |
 
 What counts as stale is decided by the [refresh policy](aggregation.md#staleness), not by the
 job interval: a releasing series gets its episode list refetched at most hourly and its

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Integration framework: `Integration` connector interface with auto-loaded registry and contract
+  tests, instances with direction and conflict policy (LumTracker/remote/newest wins), encrypted
+  credential storage (Fernet, key from `LUMTRACKER_SECRET_KEY` or a generated key file), sync
+  engine with per-instance locking, per-item error isolation and a sync log, scheduler job,
+  `IntegrationSyncFinished` event, admin API and a public secret-authenticated webhook endpoint.
+- Integrations settings page (`/settings/integrations`, administrators only).
 - Release calendar (`GET /api/calendar`) and new-units feed (`GET /api/feed/new`).
 - Calendar UI: timezone-aware week view and a "new since last visit" feed.
 - Release pipeline publishing multi-arch (amd64/arm64) Docker images to GHCR.

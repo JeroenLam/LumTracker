@@ -7,7 +7,9 @@ protect it. A test enumerates every registered route and fails if an unmarked on
 anonymous callers.
 
 Public endpoints: `GET /api/health`, `GET /api/version`, `GET /api/auth/status`,
-`POST /api/auth/setup`, `POST /api/auth/login`, and the static SPA shell.
+`POST /api/auth/setup`, `POST /api/auth/login`, `POST /api/integrations/webhook/{instance_id}`
+(authenticated by its own per-instance secret, see [integrations.md](integrations.md#webhooks)),
+and the static SPA shell.
 
 ## Modes
 
