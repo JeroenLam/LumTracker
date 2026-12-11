@@ -39,7 +39,9 @@ function Detail({ media }: { media: MediaDetail }) {
   const completed = new Set(entry.data?.completed_unit_ids ?? []);
   const cover = media.images.find((i) => i.kind === "cover" || i.kind === "poster");
   const banner = media.images.find((i) => i.kind === "banner" || i.kind === "backdrop");
-  const aliases = [...new Set(media.titles.map((t) => t.title))].filter((t) => t !== media.title);
+  const aliases = [...new Set([media.original_title, ...media.titles.map((t) => t.title)])].filter(
+    (t) => t !== media.title,
+  );
   const credits = Object.entries(
     media.credits.reduce<Record<string, string[]>>((acc, c) => {
       (acc[c.role] ??= []).push(c.name);
@@ -84,7 +86,7 @@ function Detail({ media }: { media: MediaDetail }) {
           )}
           {aliases.length > 0 && (
             <div>
-              <h2 className="sr-only">Alternative titles</h2>
+              <h2 className="text-xs font-medium uppercase tracking-wide text-slate-500">Also known as</h2>
               <ul aria-label="Alternative titles" className="space-y-0.5 text-sm text-slate-600 dark:text-slate-400">
                 {aliases.map((t) => (
                   <li key={t}>{t}</li>

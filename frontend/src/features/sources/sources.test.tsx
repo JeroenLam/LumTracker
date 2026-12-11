@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import type { Source } from "./api";
 import { mockApi, renderApp, status, user } from "@/test/utils";
 
-const auth = { "GET /api/auth/status": status({ authenticated: true, user }) };
+const auth = {
+  "GET /api/auth/status": status({ authenticated: true, user }),
+  "GET /api/me/preferences": { status: 200, body: { title_language: "english" } },
+};
 
 function source(over: Partial<Source> = {}): Source {
   return {
@@ -58,6 +61,7 @@ describe("settings > sources", () => {
     const plain = { ...user, is_admin: false };
     mockApi({
       "GET /api/auth/status": status({ authenticated: true, user: plain }),
+      "GET /api/me/preferences": { status: 200, body: { title_language: "english" } },
       "GET /api/sources": { status: 200, body: [] },
     });
     renderApp("/settings");

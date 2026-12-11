@@ -11,6 +11,7 @@ function result(over: Partial<SearchResult> = {}): SearchResult {
   return {
     media_type: "anime",
     title: "Frieren",
+    original_title: "Frieren",
     format: "tv",
     year: 2023,
     cover_url: "https://img.example/f.jpg",

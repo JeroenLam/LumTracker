@@ -21,6 +21,7 @@ function item(id: number, released_at: string, over: Partial<CalendarItem> = {},
     media: {
       id: 100 + id,
       title: `Show ${id}`,
+      original_title: `Show ${id}`,
       media_type: "anime",
       format: null,
       release_status: "releasing",
