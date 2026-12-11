@@ -9,7 +9,7 @@ Living document. Decisions are tracked in the [roadmap epic](https://github.com/
 | Backend | Python 3.12+, FastAPI |
 | Storage | SQLite (WAL) in `/data`, SQLAlchemy 2 + Alembic |
 | Frontend | React + TypeScript + Vite, served by the backend |
-| Jobs | In-process scheduler |
+| Jobs | In-process scheduler (APScheduler), see [scheduler.md](scheduler.md) |
 | Packaging | One Docker image, no external services |
 
 ## Principles
@@ -171,3 +171,8 @@ Every route requires authentication unless marked `@public`; see [auth.md](auth.
 
 `GET /api/search`, `GET /api/media/{id}` and adding to the library by provider reference are
 described in [search.md](search.md).
+
+## Background jobs and events
+
+Refresh jobs and the internal event bus (`new_unit_available`) run inside the web process; see
+[scheduler.md](scheduler.md).

@@ -20,6 +20,7 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -265,6 +266,14 @@ class MediaUnit(Base):
     title: Mapped[str | None] = mapped_column(String(512), default=None)
     released_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
     duration_minutes: Mapped[int | None] = mapped_column(Integer, default=None)
+    #: When this unit was first stored. Used to tell "appeared after tracking began" from
+    #: back catalogue.
+    first_seen_at: Mapped[datetime] = mapped_column(
+        UTCDateTime, default=utcnow, server_default=func.now()
+    )
+    #: When the ``new_unit_available`` question was settled for this unit (event emitted, or
+    #: deliberately skipped for back catalogue). ``NULL`` means "not yet looked at".
+    announced_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
 
     media: Mapped[Media] = relationship(back_populates="units")
 

@@ -401,7 +401,9 @@ class AggregationService:
         if per_provider_units or not any(
             p.capabilities.has_units for p in self._registry.enabled(media_type)
         ):
-            await self._upsert_units(session, media, units)
+            await self._upsert_units(
+                session, media, units, now=now, baseline=media.units_refreshed_at is None
+            )
             media.units_refreshed_at = now
         await self._cache_images(media)
         await session.flush()
@@ -418,8 +420,15 @@ class AggregationService:
     ) -> MaterializeResult:
         per_provider, warnings = await self._fetch_units(media.media_type, known)
         if per_provider:
-            await self._upsert_units(session, media, merge_units(per_provider, self.priorities))
-            media.units_refreshed_at = self._clock()
+            now = self._clock()
+            await self._upsert_units(
+                session,
+                media,
+                merge_units(per_provider, self.priorities),
+                now=now,
+                baseline=media.units_refreshed_at is None,
+            )
+            media.units_refreshed_at = now
         await session.flush()
         return MaterializeResult(
             media, refreshed=bool(per_provider), sources=sorted(per_provider), warnings=warnings
@@ -652,9 +661,20 @@ class AggregationService:
                 existing.add((target_id, rel.relation_type))
 
     @staticmethod
-    async def _upsert_units(session: AsyncSession, media: Media, units: Sequence[UnitInfo]) -> None:
+    async def _upsert_units(
+        session: AsyncSession,
+        media: Media,
+        units: Sequence[UnitInfo],
+        *,
+        now: datetime,
+        baseline: bool = False,
+    ) -> None:
         """Insert or update units by ``(kind, season, number)``. Units are never deleted:
-        a provider dropping an episode must not erase the user's progress on it."""
+        a provider dropping an episode must not erase the user's progress on it.
+
+        ``baseline`` is set for the first unit fetch of an item: its existing catalogue is
+        stamped as announced so that importing a series never fires ``new_unit_available``.
+        """
         current = {
             (u.kind, u.season_number, u.number): u
             for u in (
@@ -673,6 +693,8 @@ class AggregationService:
                         title=dto.title,
                         released_at=dto.released_at,
                         duration_minutes=dto.duration_minutes,
+                        first_seen_at=now,
+                        announced_at=now if baseline else None,
                     )
                 )
             else:

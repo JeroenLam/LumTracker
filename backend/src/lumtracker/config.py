@@ -122,6 +122,21 @@ class AggregationSettings(BaseModel):
     cache_images: bool = True
 
 
+class SchedulerSettings(BaseModel):
+    """In-process background jobs (``[scheduler]`` in config.toml)."""
+
+    #: Run jobs automatically. Disable to only allow manual runs via the admin API.
+    enabled: bool = True
+    #: Delay before the first run of a job that is due at startup, seconds.
+    startup_delay_seconds: float = Field(default=30.0, ge=0)
+    #: Refresh library items that are releasing/on hiatus/upcoming (per the refresh policy).
+    refresh_airing_interval_minutes: float = Field(default=30.0, gt=0)
+    #: Announce units found by on-demand refreshes (database only, no provider calls).
+    detect_new_units_interval_minutes: float = Field(default=15.0, gt=0)
+    #: Refresh stale metadata of finished/cancelled library items.
+    refresh_stale_interval_hours: float = Field(default=24.0, gt=0)
+
+
 class Settings(BaseSettings):
     """LumTracker runtime configuration."""
 
@@ -135,6 +150,7 @@ class Settings(BaseSettings):
     providers: dict[str, ProviderConfig] = Field(default_factory=dict)
     aggregation: AggregationSettings = Field(default_factory=AggregationSettings)
     auth: AuthSettings = Field(default_factory=AuthSettings)
+    scheduler: SchedulerSettings = Field(default_factory=SchedulerSettings)
     log_level: str = "INFO"
     log_json: bool = False
     host: str = "0.0.0.0"
