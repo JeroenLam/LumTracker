@@ -33,6 +33,7 @@ Open <http://localhost:8000> and create the admin account. Data lives in `./data
 | [FAQ](docs/faq.md) | common problems |
 | [Providers](docs/providers.md), [Integrations](docs/integrations.md) | sources and connected services |
 | [Contributing](docs/contributing.md) | development, adding a provider or integration |
+| [Integration tutorial](docs/tutorial-adding-an-integration.md) | build a Jellyfin connector step by step |
 | [Architecture](docs/architecture.md) | design notes |
 
 ## Repository layout

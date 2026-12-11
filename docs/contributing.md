@@ -29,7 +29,7 @@ typed client, and a backend test fails if they are stale.
 | I want to... | Read |
 |---|---|
 | add a metadata source | [providers.md](providers.md) |
-| add a connector for another service | [writing-an-integration.md](writing-an-integration.md) |
+| add a connector for another service | [step-by-step tutorial](tutorial-adding-an-integration.md), then the [reference](writing-an-integration.md) |
 | add a media type | [movies-series.md](movies-series.md): a config entry in the frontend and a provider; media types are plain strings, so no migration |
 | understand the layout | [architecture.md](architecture.md) |
 | add an API endpoint | [auth.md](auth.md#adding-an-endpoint) (endpoints are protected by default) |
