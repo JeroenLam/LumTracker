@@ -1,0 +1,45 @@
+{
+  "result": "ok",
+  "response": "collection",
+  "data": [
+    {
+      "id": "x1",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": "1",
+        "title": null,
+        "translatedLanguage": "en",
+        "publishAt": "2020-01-02T10:00:00+00:00",
+        "pages": 20
+      }
+    },
+    {
+      "id": "x2",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": "1",
+        "title": "The Black Swordsman",
+        "translatedLanguage": "en",
+        "publishAt": "2020-01-01T10:00:00+00:00",
+        "pages": 20
+      }
+    },
+    {
+      "id": "x3",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": "2",
+        "title": "",
+        "translatedLanguage": "en",
+        "publishAt": "2020-02-01T10:00:00+00:00",
+        "pages": 20
+      }
+    }
+  ],
+  "limit": 500,
+  "offset": 0,
+  "total": 6
+}

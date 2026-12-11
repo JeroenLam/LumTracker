@@ -1,0 +1,43 @@
+{
+  "result": "ok",
+  "response": "collection",
+  "data": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "type": "manga",
+      "attributes": {
+        "title": {
+          "zh": "斗破苍穹"
+        },
+        "altTitles": [],
+        "description": {},
+        "originalLanguage": "zh",
+        "status": "hiatus",
+        "contentRating": "safe",
+        "links": null,
+        "tags": []
+      },
+      "relationships": []
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "type": "manga",
+      "attributes": {
+        "title": {},
+        "altTitles": [
+          {
+            "es": "Sin titulo"
+          }
+        ],
+        "originalLanguage": "ja",
+        "status": "cancelled",
+        "contentRating": "safe",
+        "tags": []
+      },
+      "relationships": []
+    }
+  ],
+  "limit": 20,
+  "offset": 0,
+  "total": 2
+}

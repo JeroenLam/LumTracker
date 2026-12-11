@@ -1,0 +1,54 @@
+{
+  "result": "ok",
+  "response": "entity",
+  "data": {
+    "id": "32d76d19-8a05-4db0-9fc2-e0b0648fe9d0",
+    "type": "manga",
+    "attributes": {
+      "title": {
+        "ko-ro": "Na Honjaman Rebel-eop"
+      },
+      "altTitles": [
+        {
+          "en": "Solo Leveling"
+        },
+        {
+          "ko": "나 혼자만 레벨업"
+        }
+      ],
+      "description": {
+        "ko": "설명"
+      },
+      "originalLanguage": "ko",
+      "lastVolume": "",
+      "lastChapter": "200.5",
+      "status": "completed",
+      "contentRating": "erotica",
+      "links": {
+        "al": "105398",
+        "mal": "https://myanimelist.net/manga/121496"
+      },
+      "tags": [
+        {
+          "id": "t5",
+          "type": "tag",
+          "attributes": {
+            "name": {
+              "en": "Isekai"
+            },
+            "group": "theme"
+          }
+        }
+      ]
+    },
+    "relationships": [
+      {
+        "id": "a3",
+        "type": "author",
+        "attributes": {
+          "name": "Chugong"
+        }
+      }
+    ]
+  }
+}

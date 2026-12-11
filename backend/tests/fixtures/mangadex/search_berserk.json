@@ -1,0 +1,169 @@
+{
+  "result": "ok",
+  "response": "collection",
+  "data": [
+    {
+      "id": "801513ba-a712-498c-8f57-cae55b38cc92",
+      "type": "manga",
+      "attributes": {
+        "title": {
+          "en": "Berserk"
+        },
+        "altTitles": [
+          {
+            "ja": "ベルセルク"
+          },
+          {
+            "ja-ro": "Beruseruku"
+          },
+          {
+            "fr": "Berserk (FR)"
+          }
+        ],
+        "description": {
+          "en": "Guts, a former mercenary now known as the \"Black Swordsman,\" is out for revenge.\n\n**Warning:** dark themes. See [the wiki](https://example.org/wiki).\n\n---\n- Official Links: [Raw](https://example.org)"
+        },
+        "originalLanguage": "ja",
+        "lastVolume": "42",
+        "lastChapter": "374",
+        "status": "ongoing",
+        "year": 1989,
+        "contentRating": "suggestive",
+        "links": {
+          "al": "30002",
+          "mal": "2",
+          "kt": "8",
+          "ap": "berserk",
+          "mu": "88",
+          "raw": "https://example.org/raw",
+          "engtl": "https://example.org/tl"
+        },
+        "tags": [
+          {
+            "id": "t1",
+            "type": "tag",
+            "attributes": {
+              "name": {
+                "en": "Action"
+              },
+              "group": "genre"
+            }
+          },
+          {
+            "id": "t2",
+            "type": "tag",
+            "attributes": {
+              "name": {
+                "en": "Fantasy"
+              },
+              "group": "genre"
+            }
+          },
+          {
+            "id": "t3",
+            "type": "tag",
+            "attributes": {
+              "name": {
+                "en": "Gore"
+              },
+              "group": "content"
+            }
+          },
+          {
+            "id": "t4",
+            "type": "tag",
+            "attributes": {
+              "name": {
+                "en": "Demons"
+              },
+              "group": "theme"
+            }
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "id": "a1",
+          "type": "author",
+          "attributes": {
+            "name": "Miura Kentarou"
+          }
+        },
+        {
+          "id": "a1",
+          "type": "artist",
+          "attributes": {
+            "name": "Miura Kentarou"
+          }
+        },
+        {
+          "id": "a2",
+          "type": "artist",
+          "attributes": {
+            "name": "Studio Gaga"
+          }
+        },
+        {
+          "id": "c1",
+          "type": "cover_art",
+          "attributes": {
+            "fileName": "1f7e0e5d.jpg"
+          }
+        }
+      ]
+    },
+    {
+      "id": "32d76d19-8a05-4db0-9fc2-e0b0648fe9d0",
+      "type": "manga",
+      "attributes": {
+        "title": {
+          "ko-ro": "Na Honjaman Rebel-eop"
+        },
+        "altTitles": [
+          {
+            "en": "Solo Leveling"
+          },
+          {
+            "ko": "나 혼자만 레벨업"
+          }
+        ],
+        "description": {
+          "ko": "설명"
+        },
+        "originalLanguage": "ko",
+        "lastVolume": "",
+        "lastChapter": "200.5",
+        "status": "completed",
+        "contentRating": "erotica",
+        "links": {
+          "al": "105398",
+          "mal": "https://myanimelist.net/manga/121496"
+        },
+        "tags": [
+          {
+            "id": "t5",
+            "type": "tag",
+            "attributes": {
+              "name": {
+                "en": "Isekai"
+              },
+              "group": "theme"
+            }
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "id": "a3",
+          "type": "author",
+          "attributes": {
+            "name": "Chugong"
+          }
+        }
+      ]
+    }
+  ],
+  "limit": 20,
+  "offset": 0,
+  "total": 2
+}
