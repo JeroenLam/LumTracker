@@ -37,9 +37,14 @@ results. Exhausted retries surface as `RateLimited` / `ProviderUnavailable`.
 | `search` | `Page(perPage: limit) { media(search, type, sort: SEARCH_MATCH) }` |
 | `get` | `Media(id, type)` with titles, tags, studios, staff, relations, external links |
 | `get_units` | anime: `Media.airingSchedule` (paginated, 50 per page) |
+| `discover` | `Page(perPage) { media(type, sort, isAdult: false [, season, seasonYear]) }`; `seasonal` and `popular` sort `POPULARITY_DESC`, `trending` sorts `TRENDING_DESC`. Seasonal is anime only (defaults to the current season). |
+| `recommendations` | `Media(id, type) { recommendations(sort: RATING_DESC) { nodes { rating mediaRecommendation } } }`; net-negative ratings and removed works are dropped |
 
 An unknown id (HTTP 404 or `data.Media == null`) is `NotFound`; a response with `errors` and
 no data is a `ProviderError`.
+
+Discovery results are mapped exactly like search hits; see [discovery](../discovery.md).
+Adult works are excluded from the lists.
 
 ## Mapping
 
@@ -79,3 +84,5 @@ numbers are added without a date. Manga returns `[]`.
   few or no dated episodes, only undated fillers up to `episodes`.
 * Episode titles are not available.
 * Titles are not language-tagged beyond the fixed romaji/english/native scheme.
+* The discovery fixtures (`discover_*.json`, `recommendations_*.json`) are hand-written from the
+  documented GraphQL schema, not recorded: the development sandbox has no network access.

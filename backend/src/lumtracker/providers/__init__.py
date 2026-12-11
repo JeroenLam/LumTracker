@@ -2,6 +2,7 @@
 
 from lumtracker.providers.base import MetadataProvider, ProviderCapabilities
 from lumtracker.providers.client import ProviderHttpClient, RateLimiter, TTLCache
+from lumtracker.providers.discovery import DiscoveryKind, Season, season_of
 from lumtracker.providers.dto import (
     CreditDTO,
     ImageDTO,
@@ -19,6 +20,7 @@ from lumtracker.providers.errors import (
     ProviderUnavailable,
     RateLimited,
     UnsupportedMediaType,
+    UnsupportedOperation,
 )
 from lumtracker.providers.registry import (
     ProviderRegistry,
@@ -29,6 +31,7 @@ from lumtracker.providers.registry import (
 
 __all__ = [
     "CreditDTO",
+    "DiscoveryKind",
     "ImageDTO",
     "MediaDetails",
     "MetadataProvider",
@@ -43,12 +46,15 @@ __all__ = [
     "RateLimiter",
     "RelationDTO",
     "SearchResult",
+    "Season",
     "TTLCache",
     "TagDTO",
     "TitleDTO",
     "UnitInfo",
     "UnsupportedMediaType",
+    "UnsupportedOperation",
     "load_builtin_providers",
     "register_provider",
+    "season_of",
     "registered_provider_classes",
 ]

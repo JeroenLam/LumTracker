@@ -8,8 +8,9 @@ from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
 from lumtracker.models.enums import MediaType
+from lumtracker.providers.discovery import DiscoveryKind, Season
 from lumtracker.providers.dto import MediaDetails, SearchResult, UnitInfo
-from lumtracker.providers.errors import UnsupportedMediaType
+from lumtracker.providers.errors import UnsupportedMediaType, UnsupportedOperation
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,11 @@ class ProviderCapabilities:
     requires_api_key: bool = False
     #: Option names the provider understands (documented in the settings UI).
     options: tuple[str, ...] = field(default=())
+    #: Lists :meth:`MetadataProvider.discover` can produce (empty: no discovery). Declaring any
+    #: kind requires overriding ``discover``; the registry checks this at registration time.
+    discovery: frozenset[DiscoveryKind] = frozenset()
+    #: :meth:`MetadataProvider.recommendations` is implemented ("similar works").
+    has_recommendations: bool = False
 
 
 class MetadataProvider(ABC):
@@ -76,6 +82,44 @@ class MetadataProvider(ABC):
     async def get_units(self, external_id: str, media_type: MediaType) -> list[UnitInfo]:
         """Fetch episodes/chapters/volumes. Default: none (``capabilities.has_units`` is False)."""
         return []
+
+    def can_discover(self, kind: DiscoveryKind, media_type: MediaType) -> bool:
+        """Whether :meth:`discover` serves ``kind`` for ``media_type``.
+
+        Defaults to "declared kind and supported media type"; override when a kind only makes
+        sense for some types (seasonal charts exist for anime only).
+        """
+        return kind in self.capabilities.discovery and self.supports(media_type)
+
+    async def discover(
+        self,
+        kind: DiscoveryKind,
+        media_type: MediaType,
+        *,
+        season: Season | None = None,
+        year: int | None = None,
+        limit: int = 20,
+    ) -> list[SearchResult]:
+        """A seasonal/trending/popular list, best first. Optional (``capabilities.discovery``).
+
+        ``season`` and ``year`` only matter for ``SEASONAL`` (default: the current season).
+        Raise :class:`UnsupportedOperation` for combinations :meth:`can_discover` rejects.
+        """
+        raise UnsupportedOperation(
+            f"{self.display_name} does not offer {kind.value} lists", provider=self.name
+        )
+
+    async def recommendations(
+        self, external_id: str, media_type: MediaType, *, limit: int = 20
+    ) -> list[SearchResult]:
+        """Works people who liked ``external_id`` also liked, best first.
+
+        Optional (``capabilities.has_recommendations``). An unknown id raises
+        :class:`NotFound`; a work without recommendations returns ``[]``.
+        """
+        raise UnsupportedOperation(
+            f"{self.display_name} does not offer recommendations", provider=self.name
+        )
 
     async def aclose(self) -> None:
         """Release resources (HTTP clients, ...). Called on shutdown."""

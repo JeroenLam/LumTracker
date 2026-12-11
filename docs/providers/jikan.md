@@ -52,6 +52,22 @@ retries 429/5xx with backoff. Successful GETs are cached for 24 hours (Jikan cac
 long itself). Persistent 429 becomes `RateLimited`; persistent 5xx/network failures (Jikan
 outages are common) become `ProviderUnavailable`; a 200 body without `data` is a `ProviderError`.
 
+## Discovery
+
+Capabilities: all three list kinds plus recommendations. Lists and recommendations are cached for
+one hour (details stay 24 hours), since charts change daily.
+
+| Method | Endpoint |
+|---|---|
+| `discover(seasonal)` | `/seasons/now`, or `/seasons/{year}/{season}` when both are given. Anime only. |
+| `discover(trending)` | `/top/anime?filter=airing` / `/top/manga?filter=publishing` |
+| `discover(popular)` | `/top/{anime,manga}?filter=bypopularity` |
+| `recommendations` | `/{anime,manga}/{id}/recommendations`, most votes first |
+
+`limit` is capped at 25 (Jikan's maximum), `sfw` is honoured, and repeated ids (seasonal pages list
+long-running shows twice) are collapsed. Recommendation entries only carry id, title, url and
+cover, so they have no year or format.
+
 ## Mapping
 
 | Jikan | LumTracker |
@@ -92,4 +108,5 @@ The synopsis loses its trailing `[Written by MAL Rewrite]` marker.
 
 The JSON under `backend/tests/fixtures/jikan/` is **hand-written** following Jikan v4's
 documented response shapes, **not recorded** from the live API (the development sandbox could
-not reach `api.jikan.moe`). Re-record them against the live API when possible.
+not reach `api.jikan.moe`). Re-record them against the live API when possible. This includes the
+discovery fixtures (`seasons_now.json`, `top_manga.json`, `recommendations_52991.json`).

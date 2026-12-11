@@ -17,6 +17,8 @@ Subclass `lumtracker.providers.MetadataProvider` and implement:
 | `get(external_id, media_type)` | Full `MediaDetails`. Unknown id -> `NotFound`. |
 | `get_units(external_id, media_type)` | Episodes/chapters/volumes -> `list[UnitInfo]`. Optional; set `has_units=True` if you implement it. |
 | `aclose()` | Close HTTP clients. |
+| `discover(kind, media_type, *, season, year, limit)` | Optional. Seasonal / trending / popular list -> `list[SearchResult]`. Declare the kinds in `capabilities.discovery`. |
+| `recommendations(external_id, media_type, *, limit)` | Optional. "Similar works" -> `list[SearchResult]`. Set `capabilities.has_recommendations`. |
 
 Rules:
 
@@ -29,6 +31,29 @@ Rules:
   onto the enums in `lumtracker.models.enums` (use `OTHER`/`None` rather than guessing).
 * Fill `cross_references` (`{"mal": "52991"}`) whenever the API reveals ids at other
   providers; it is what makes cross-provider matching reliable.
+
+## Optional: discovery
+
+A provider may also feed the Discover page (see [discovery](discovery.md)). Both operations are
+optional and default to raising `UnsupportedOperation`:
+
+```python
+capabilities = ProviderCapabilities(
+    media_types=frozenset({MediaType.ANIME}),
+    discovery=frozenset({DiscoveryKind.TRENDING, DiscoveryKind.POPULAR}),  # lists you can build
+    has_recommendations=True,
+)
+
+async def discover(self, kind, media_type, *, season=None, year=None, limit=20): ...
+async def recommendations(self, external_id, media_type, *, limit=20): ...
+```
+
+Override `can_discover(kind, media_type)` when a list only exists for some media types (seasons are
+anime only). `register_provider` checks that capability flags and overrides agree (a flag without an
+implementation, or an implementation without a flag, raises `ValueError`), the same rule the
+integrations follow with their `supports_*` flags. Providers without the capability keep working;
+they are just never asked. Results are plain `SearchResult`s: the service handles library
+exclusion, de-duplication and caching.
 
 ## Use the shared HTTP client
 

@@ -1,0 +1,11 @@
+{
+  "page": 1,
+  "total_pages": 400,
+  "total_results": 8000,
+  "results": [
+    {"id": 95396, "original_name": "Severance", "name": "Severance", "overview": "Mark leads a team of office workers.",
+     "poster_path": "/lFf6LLrQjYldcZItzOkGmMMigP7.jpg", "first_air_date": "2022-02-17", "origin_country": ["US"], "popularity": 120.4},
+    {"id": 1399, "original_name": "Game of Thrones", "name": "Game of Thrones", "overview": "Nine noble families.",
+     "poster_path": null, "first_air_date": "2011-04-17", "origin_country": ["US"], "popularity": 99.0}
+  ]
+}

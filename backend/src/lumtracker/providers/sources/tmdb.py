@@ -41,6 +41,7 @@ from lumtracker.models.enums import (
 )
 from lumtracker.providers.base import MetadataProvider, ProviderCapabilities
 from lumtracker.providers.client import ProviderHttpClient, RateLimiter, TTLCache
+from lumtracker.providers.discovery import DiscoveryKind, Season
 from lumtracker.providers.dto import (
     CreditDTO,
     ImageDTO,
@@ -49,7 +50,12 @@ from lumtracker.providers.dto import (
     TitleDTO,
     UnitInfo,
 )
-from lumtracker.providers.errors import NotFound, ProviderConfigError, ProviderError
+from lumtracker.providers.errors import (
+    NotFound,
+    ProviderConfigError,
+    ProviderError,
+    UnsupportedOperation,
+)
 from lumtracker.providers.registry import register_provider
 
 BASE_URL = "https://api.themoviedb.org/3"
@@ -153,6 +159,9 @@ class TMDBProvider(MetadataProvider):
         has_schedule=True,
         requires_api_key=True,
         options=("api_key", "language", "include_adult"),
+        # No seasonal chart: TMDB has trending and popular lists only.
+        discovery=frozenset({DiscoveryKind.TRENDING, DiscoveryKind.POPULAR}),
+        has_recommendations=True,
     )
 
     def __init__(
@@ -297,6 +306,51 @@ class TMDBProvider(MetadataProvider):
             cover_url=f"{base}{poster}{cover}" if cover else None,
             description=_text(item.get("overview")),
             url=f"{WEB_URL}/{_slug(media_type)}/{raw_id}",
+        )
+
+    # -- discovery -------------------------------------------------------------------
+
+    async def _listing(self, url: str, media_type: MediaType, limit: int) -> list[SearchResult]:
+        """One page of a TMDB list endpoint (20 hits) mapped like search hits."""
+        base, images = await self._image_config()
+        poster = self._size(images, "poster_sizes", "w342")
+        payload = self._payload(
+            await self._http.get_json(url, params={"language": self._language, "page": 1})
+        )
+        results: list[SearchResult] = []
+        for item in _as_list(payload.get("results")):
+            hit = self._search_result(_as_mapping(item), media_type, base, poster)
+            if hit is not None and not any(r.external_id == hit.external_id for r in results):
+                results.append(hit)
+            if len(results) >= limit:
+                break
+        return results
+
+    async def discover(
+        self,
+        kind: DiscoveryKind,
+        media_type: MediaType,
+        *,
+        season: Season | None = None,
+        year: int | None = None,
+        limit: int = 20,
+    ) -> list[SearchResult]:
+        if not self.can_discover(kind, media_type):
+            self.require_support(media_type)
+            raise UnsupportedOperation(
+                f"TMDB has no {kind.value} list for {media_type.value}", provider=self.name
+            )
+        slug = _slug(media_type)
+        url = f"/trending/{slug}/week" if kind is DiscoveryKind.TRENDING else f"/{slug}/popular"
+        return await self._listing(url, media_type, limit)
+
+    async def recommendations(
+        self, external_id: str, media_type: MediaType, *, limit: int = 20
+    ) -> list[SearchResult]:
+        self.require_support(media_type)
+        tmdb_id = self._check_id(external_id)
+        return await self._listing(
+            f"/{_slug(media_type)}/{tmdb_id}/recommendations", media_type, limit
         )
 
     # -- details ---------------------------------------------------------------------

@@ -39,3 +39,7 @@ class ProviderConfigError(ProviderError):
 
 class UnsupportedMediaType(ProviderError):  # noqa: N818
     """The provider does not serve the requested media type."""
+
+
+class UnsupportedOperation(ProviderError):
+    """The provider does not offer the requested optional operation (e.g. discovery)."""
