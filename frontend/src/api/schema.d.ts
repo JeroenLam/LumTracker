@@ -288,6 +288,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Discover
+         * @description Works to look at next, minus everything already in the library or its franchises.
+         *
+         *     ``seasonal`` / ``trending`` / ``popular`` ask every provider that offers the list;
+         *     ``because`` needs ``entry_id`` or ``media_id`` and asks providers for recommendations
+         *     similar to that work. A failing provider only degrades its own entry in ``providers``.
+         */
+        get: operations["discover_api_discover_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export": {
         parameters: {
             query?: never;
@@ -1216,6 +1240,17 @@ export interface components {
             source: components["schemas"]["ProgressSource"];
         };
         /**
+         * BecauseOut
+         * @description The work recommendations were computed from.
+         */
+        BecauseOut: {
+            /** Media Id */
+            media_id: number;
+            media_type: components["schemas"]["MediaType"];
+            /** Title */
+            title: string;
+        };
+        /**
          * CalendarItem
          * @description One unit releasing in the requested range.
          */
@@ -1476,6 +1511,27 @@ export interface components {
          * @enum {string}
          */
         CreditRole: "studio" | "producer" | "publisher" | "author" | "artist" | "director" | "writer" | "actor" | "creator";
+        /**
+         * DiscoverKind
+         * @description What to list: a provider list, or recommendations similar to one work.
+         * @enum {string}
+         */
+        DiscoverKind: "seasonal" | "trending" | "popular" | "because";
+        /**
+         * DiscoverOut
+         * @description Discovery response: results (never in the library) plus per-provider status.
+         */
+        DiscoverOut: {
+            because: components["schemas"]["BecauseOut"] | null;
+            kind: components["schemas"]["DiscoverKind"];
+            /** Providers */
+            providers: components["schemas"]["ProviderOut"][];
+            /** Results */
+            results: components["schemas"]["ResultOut"][];
+            season: components["schemas"]["Season"] | null;
+            /** Year */
+            year: number | null;
+        };
         /**
          * EntryDetail
          * @description An entry plus the ids of the individual units marked consumed.
@@ -2367,6 +2423,12 @@ export interface components {
             results: components["schemas"]["ResultOut"][];
         };
         /**
+         * Season
+         * @description Meteorological season used by anime charts.
+         * @enum {string}
+         */
+        Season: "winter" | "spring" | "summer" | "fall";
+        /**
          * SetupIn
          * @description First-run setup body.
          */
@@ -3216,6 +3278,49 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    discover_api_discover_get: {
+        parameters: {
+            query: {
+                /** @description Which list to build */
+                kind: components["schemas"]["DiscoverKind"];
+                /** @description Restrict to one media type */
+                type?: components["schemas"]["MediaType"] | null;
+                /** @description Seasonal only; default: current */
+                season?: components["schemas"]["Season"] | null;
+                /** @description Seasonal only */
+                year?: number | null;
+                /** @description Because: your library entry */
+                entry_id?: number | null;
+                /** @description Because: a media id */
+                media_id?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

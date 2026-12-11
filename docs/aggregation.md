@@ -49,6 +49,7 @@ Groups: `title`, `description`, `status`, `format`, `dates`, `season`, `counts`,
 fuzzy_matching = true
 match_threshold = 0.9
 provider_timeout = 30          # seconds per provider call (including its retries)
+discovery_cache_seconds = 900   # reuse provider discovery lists this long (0 = off), see discovery.md
 cache_images = true
 
 [aggregation.field_priority]
