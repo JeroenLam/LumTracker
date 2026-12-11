@@ -204,6 +204,8 @@ credentials, a sync engine with conflict policies, a sync log and a webhook rece
 [writing-an-integration.md](writing-an-integration.md) (extending it). Shipped connectors:
 [Sonarr](integrations/sonarr.md) and [Radarr](integrations/radarr.md) (shared Servarr code in
 `integrations/connectors/_arr.py`).
+[Jellyfin](integrations/jellyfin.md) and [Plex](integrations/plex.md) (shared matching and
+watch-state logic in `integrations/mediaserver.py`).
 
 ## Frontend
 

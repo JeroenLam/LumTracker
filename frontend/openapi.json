@@ -5186,7 +5186,7 @@
     },
     "/api/integrations/webhook/{instance_id}": {
       "post": {
-        "description": "Receive an event from a remote system.\n\nAuthenticated by the instance's webhook secret (``X-Webhook-Secret`` header, or\n``?token=``). Every failure (unknown instance, disabled instance, webhook off, wrong or\nmissing secret) is the same ``401``. The sync runs in the background.",
+        "description": "Receive an event from a remote system.\n\nAuthenticated by the instance's webhook secret (``X-Webhook-Secret`` header, or\n``?token=``). The body is JSON, or ``multipart/form-data`` with a JSON ``payload`` field\n(what Plex sends). Every failure (unknown instance, disabled instance, webhook off, wrong or\nmissing secret) is the same ``401``. The sync runs in the background.",
         "operationId": "receive_webhook_api_integrations_webhook__instance_id__post",
         "parameters": [
           {

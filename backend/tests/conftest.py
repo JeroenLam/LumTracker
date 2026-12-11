@@ -35,6 +35,10 @@ def _cheap_password_hashing() -> Iterator[None]:
     passwords.set_hasher(PasswordHasher())
 
 
+# Fixtures shared by the Jellyfin/Plex connector tests (registered here, the supported place,
+# so pytest rewrites its asserts and does not warn).
+pytest_plugins = ["mediaserver_helpers"]
+
 PASSWORD = "correct horse battery staple"
 
 
