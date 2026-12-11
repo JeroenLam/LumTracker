@@ -13,8 +13,13 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  ci:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+
   image:
     name: Build and push image
+    needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: write
