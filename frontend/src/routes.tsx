@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router-dom";
 import { Navigate } from "react-router-dom";
 import { RequireAuth } from "@/auth/RequireAuth";
+import { MediaPage } from "@/features/media/MediaPage";
 import { Shell } from "@/layout/Shell";
 import { LibraryPage } from "@/pages/LibraryPage";
 import { LoginPage } from "@/pages/LoginPage";
@@ -19,6 +20,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <Navigate to="/library" replace /> },
           { path: "library", element: <LibraryPage /> },
           { path: "search", element: <SearchPage /> },
+          { path: "media/:id", element: <MediaPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },
