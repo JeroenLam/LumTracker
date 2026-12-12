@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumtracker.auth.deps import current_user
@@ -13,6 +13,7 @@ from lumtracker.db import get_session
 from lumtracker.models import User
 from lumtracker.preferences import service
 from lumtracker.titles import TitleLanguage
+from lumtracker.watch.regions import normalize_region
 
 router = APIRouter(prefix="/api/me", tags=["preferences"])
 
@@ -26,18 +27,40 @@ class PreferencesOut(BaseModel):
     #: Which title of a work is shown: ``english`` (default; falls back to romaji, then the
     #: stored title), ``romaji``, ``native`` or ``default`` (the provider's own main title).
     title_language: TitleLanguage
+    #: Country (ISO 3166-1 alpha-2, uppercase) "where to watch" is shown for; ``null`` until
+    #: the user picks one.
+    watch_region: str | None = None
 
 
 class PreferencesPatch(BaseModel):
     """Fields to change; omitted fields keep their value. Unknown values are rejected (422)."""
 
     title_language: TitleLanguage | None = Field(default=None)
+    #: A known region code (any case); ``null`` clears the choice, omit to keep it.
+    watch_region: str | None = Field(default=None)
+
+    @field_validator("watch_region")
+    @classmethod
+    def _known_region(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        region = normalize_region(value)
+        if region is None:
+            raise ValueError("unknown region; use an ISO 3166-1 alpha-2 code such as US")
+        return region
+
+
+async def _out(session: AsyncSession, user: User) -> PreferencesOut:
+    return PreferencesOut(
+        title_language=await service.get_title_language(session, user.id),
+        watch_region=await service.get_watch_region(session, user.id),
+    )
 
 
 @router.get("/preferences", response_model=PreferencesOut)
 async def get_preferences(session: DbSession, user: CurrentUser) -> PreferencesOut:
     """The caller's preferences (defaults for anything never set)."""
-    return PreferencesOut(title_language=await service.get_title_language(session, user.id))
+    return await _out(session, user)
 
 
 @router.patch("/preferences", response_model=PreferencesOut)
@@ -47,5 +70,7 @@ async def patch_preferences(
     """Change the caller's preferences; only the fields sent are touched."""
     if body.title_language is not None:
         await service.set_title_language(session, user.id, body.title_language)
-        await session.commit()
-    return PreferencesOut(title_language=await service.get_title_language(session, user.id))
+    if "watch_region" in body.model_fields_set:
+        await service.set_watch_region(session, user.id, body.watch_region)
+    await session.commit()
+    return await _out(session, user)

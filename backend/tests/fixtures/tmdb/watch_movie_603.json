@@ -1,0 +1,36 @@
+{
+  "id": 603,
+  "results": {
+    "US": {
+      "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=US",
+      "flatrate": [
+        {"logo_path": "/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", "provider_id": 1899, "provider_name": "Max", "display_priority": 1},
+        {"logo_path": "/t2yyOv40HZeVlLjYsCsPHnWLk4W.jpg", "provider_id": 8, "provider_name": "Netflix", "display_priority": 0}
+      ],
+      "ads": [
+        {"logo_path": "/aGLRZ0q4nHRrXjn2YrCzmEEyvbT.jpg", "provider_id": 73, "provider_name": "Tubi TV", "display_priority": 3}
+      ],
+      "free": [
+        {"logo_path": "/6TXKjeYAtxk3vXkx3vOQjQRXNXI.jpg", "provider_id": 538, "provider_name": "Plex", "display_priority": 5}
+      ],
+      "rent": [
+        {"logo_path": "/9A1JSVmSxsyaBK4SUFsYVqbAYfW.jpg", "provider_id": 2, "provider_name": "Apple TV", "display_priority": 2},
+        {"logo_path": "/9A1JSVmSxsyaBK4SUFsYVqbAYfW.jpg", "provider_id": 2, "provider_name": "Apple TV (duplicate)", "display_priority": 2}
+      ],
+      "buy": [
+        {"logo_path": "/9A1JSVmSxsyaBK4SUFsYVqbAYfW.jpg", "provider_id": 2, "provider_name": "Apple TV", "display_priority": 2},
+        {"provider_id": 3, "provider_name": "Google Play Movies", "display_priority": 4},
+        {"logo_path": "/x.jpg", "provider_name": "No id"}
+      ]
+    },
+    "DE": {
+      "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=DE",
+      "flatrate": [
+        {"logo_path": "/t2yyOv40HZeVlLjYsCsPHnWLk4W.jpg", "provider_id": 8, "provider_name": "Netflix", "display_priority": 0}
+      ]
+    },
+    "FR": {
+      "link": "http://insecure.example/watch"
+    }
+  }
+}

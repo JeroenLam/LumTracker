@@ -9,8 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumtracker.models import Media, MediaTitle, UserPreference
 from lumtracker.titles import DEFAULT_TITLE_LANGUAGE, TitleLanguage, display_title
+from lumtracker.watch.regions import REGIONS
 
 TITLE_LANGUAGE_KEY = "title_language"
+WATCH_REGION_KEY = "watch_region"
 _CHUNK = 500
 
 
@@ -38,6 +40,29 @@ async def set_title_language(
         row.value = language.value
     await session.flush()
     return language
+
+
+async def get_watch_region(session: AsyncSession, user_id: int) -> str | None:
+    """The user's streaming region (uppercase ISO code); ``None`` when never chosen."""
+    value = await session.scalar(
+        select(UserPreference.value).where(
+            UserPreference.user_id == user_id, UserPreference.key == WATCH_REGION_KEY
+        )
+    )
+    return value if value in REGIONS else None  # a stale code reads as "not set"
+
+
+async def set_watch_region(session: AsyncSession, user_id: int, region: str | None) -> None:
+    """Store the region, or clear it with ``None`` (the caller commits)."""
+    row = await session.get(UserPreference, (user_id, WATCH_REGION_KEY))
+    if region is None:
+        if row is not None:
+            await session.delete(row)
+    elif row is None:
+        session.add(UserPreference(user_id=user_id, key=WATCH_REGION_KEY, value=region))
+    else:
+        row.value = region
+    await session.flush()
 
 
 async def localized_titles(

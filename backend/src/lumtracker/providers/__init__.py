@@ -28,6 +28,7 @@ from lumtracker.providers.registry import (
     register_provider,
     registered_provider_classes,
 )
+from lumtracker.providers.watch import WatchAvailability, WatchProvider
 
 __all__ = [
     "CreditDTO",
@@ -51,6 +52,8 @@ __all__ = [
     "TagDTO",
     "TitleDTO",
     "UnitInfo",
+    "WatchAvailability",
+    "WatchProvider",
     "UnsupportedMediaType",
     "UnsupportedOperation",
     "load_builtin_providers",

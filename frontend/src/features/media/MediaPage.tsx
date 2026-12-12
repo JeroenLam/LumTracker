@@ -9,6 +9,8 @@ import { MediaIntegrations } from "@/features/integrations/MediaIntegrations";
 import { GroupsPanel } from "@/features/groups/GroupsPanel";
 import { FranchisePanel } from "@/features/franchise/FranchisePanel";
 import { SimilarWorks } from "@/features/discover/SimilarWorks";
+import { WhereToWatch } from "@/features/streaming/WhereToWatch";
+import { hasTmdbId } from "@/features/streaming/hasTmdbId";
 import { LibraryPanel } from "./LibraryPanel";
 import { UnitList } from "./UnitList";
 
@@ -127,6 +129,8 @@ function Detail({ media }: { media: MediaDetail }) {
       {(media.units.length > 0 || !!media.unit_count) && (
         <UnitList media={media} entryId={media.library_entry_id} completedIds={completed} seasonScores={seasonScores} />
       )}
+
+      {hasTmdbId(media) && <WhereToWatch mediaId={media.id} />}
 
       {media.description && (
         <section aria-labelledby="desc-heading" className="space-y-1">
