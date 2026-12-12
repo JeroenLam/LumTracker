@@ -40,6 +40,7 @@ function setOnline(value: boolean) {
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem("lumtracker.library.group", "none"); // plain list, not the default grouped view
   resetQueueCache();
 });
 afterEach(() => {

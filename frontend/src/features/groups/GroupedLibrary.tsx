@@ -22,7 +22,7 @@ export function GroupedLibrary({
     <ul aria-label="Library entries and groups" className={className}>
       {items.map((item) =>
         item.kind === "group" ? (
-          <GroupCard key={`g${item.group.id}`} group={item.group} view={view} />
+          <GroupCard key={`g${item.group.id}`} group={item.group} view={view} readOnly={readOnly} onUpdate={onUpdate} />
         ) : (
           <EntryItem key={`e${item.entry.id}`} entry={item.entry} view={view} readOnly={readOnly} onUpdate={onUpdate} />
         ),

@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ErrorMessage } from "@/components/ErrorMessage";
+import { useUpdateEntry } from "@/features/library/api";
+import { useOnline } from "@/pwa/useOnline";
 import { mediaType } from "@/config/mediaTypes";
 import {
   moved,
   useAddMember,
   useEntrySearch,
   useGroups,
-  useRemoveMember,
   useReorder,
   useSetLabel,
   useSuggest,
@@ -15,6 +16,7 @@ import {
   type Group,
   type GroupMember,
 } from "./api";
+import { MemberControls } from "./MemberControls";
 import { SuggestList } from "./SuggestList";
 import { field, secondary, small } from "./ui";
 
@@ -90,7 +92,8 @@ function MemberPicker({ group }: { group: Group }) {
 /** Edit a group: order, labels, cover, rename and membership. */
 export function GroupManager({ group }: { group: Group }) {
   const reorder = useReorder(group.id);
-  const remove = useRemoveMember(group.id);
+  const updateEntry = useUpdateEntry();
+  const online = useOnline();
   const update = useUpdateGroup(group.id);
   const suggest = useSuggest();
   const add = useAddMember(group.id);
@@ -99,7 +102,7 @@ export function GroupManager({ group }: { group: Group }) {
   const ids = group.members.map((m) => m.entry.id);
   const first = group.members[0];
   const move = (from: number, to: number) => reorder.mutate(moved(ids, from, to));
-  const error = reorder.error ?? remove.error ?? update.error ?? suggest.error ?? add.error;
+  const error = reorder.error ?? update.error ?? suggest.error ?? add.error ?? updateEntry.error;
 
   return (
     <div className="space-y-4">
@@ -162,14 +165,14 @@ export function GroupManager({ group }: { group: Group }) {
               >
                 Cover
               </button>
-              <button
-                type="button"
-                aria-label={`Remove ${m.entry.media.title} from the group`}
-                onClick={() => remove.mutate(m.entry.id)}
-                className={small}
-              >
-                Remove
-              </button>
+            </div>
+            <div className="basis-full pl-8">
+              <MemberControls
+                groupId={group.id}
+                entry={m.entry}
+                readOnly={!online}
+                onUpdate={(id, patch) => updateEntry.mutate({ id, patch })}
+              />
             </div>
           </li>
         ))}

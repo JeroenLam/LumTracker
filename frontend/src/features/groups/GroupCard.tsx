@@ -1,14 +1,24 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { mediaType } from "@/config/mediaTypes";
-import { formatProgress } from "@/features/library/progress";
-import { statusLabel } from "@/features/library/statuses";
+import type { EntryPatch } from "@/features/library/api";
 import type { Group } from "./api";
+import { MemberControls } from "./MemberControls";
 import { GroupProgress } from "./ProgressBar";
 import type { ViewMode } from "@/features/library/useViewMode";
 
 /** A group collapsed into one library card; expands to its members with their labels. */
-export function GroupCard({ group, view }: { group: Group; view: ViewMode }) {
+export function GroupCard({
+  group,
+  view,
+  readOnly = false,
+  onUpdate,
+}: {
+  group: Group;
+  view: ViewMode;
+  readOnly?: boolean;
+  onUpdate: (id: number, patch: EntryPatch) => void;
+}) {
   const [open, setOpen] = useState(false);
   const panelId = `group-${group.id}-members`;
   const hidden = group.member_count - group.members.length;
@@ -54,22 +64,19 @@ export function GroupCard({ group, view }: { group: Group; view: ViewMode }) {
     <ol
       id={panelId}
       aria-label={`Members of ${group.name}`}
-      className="col-span-full space-y-1 border-t border-slate-200 pt-2 text-sm dark:border-slate-800"
+      className="col-span-full space-y-2 border-t border-slate-200 pt-2 text-sm dark:border-slate-800"
     >
       {group.members.map((m) => (
-        <li
-          key={m.entry.id}
-          className={view === "grid" ? "flex flex-col" : "flex flex-wrap items-baseline gap-x-2"}
-        >
-          <span className="min-w-14 text-xs font-medium uppercase tracking-wide text-slate-500">
-            {m.label ?? mediaType(m.entry.media.media_type).label}
-          </span>
-          <Link to={`/media/${m.entry.media.id}`} className="hover:text-brand-600 dark:hover:text-brand-500">
-            {m.entry.media.title}
-          </Link>
-          <span className={view === "grid" ? "text-slate-500" : "ml-auto text-slate-500"}>
-            {statusLabel(m.entry.status)} · {formatProgress(m.entry)}
-          </span>
+        <li key={m.entry.id} className="flex flex-col gap-1 rounded-md border border-slate-100 p-2 dark:border-slate-800">
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="min-w-14 text-xs font-medium uppercase tracking-wide text-slate-500">
+              {m.label ?? mediaType(m.entry.media.media_type).label}
+            </span>
+            <Link to={`/media/${m.entry.media.id}`} className="font-medium hover:text-brand-600 dark:hover:text-brand-500">
+              {m.entry.media.title}
+            </Link>
+          </div>
+          <MemberControls groupId={group.id} entry={m.entry} readOnly={readOnly} onUpdate={onUpdate} />
         </li>
       ))}
       {hidden > 0 && <li className="text-xs text-slate-500">{hidden} more not matching the filters</li>}
@@ -91,7 +98,9 @@ export function GroupCard({ group, view }: { group: Group; view: ViewMode }) {
   return (
     <li
       aria-label={`Group ${group.name}`}
-      className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+      className={`flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 ${
+        open ? "col-span-2" : ""
+      }`}
     >
       <div className="relative aspect-[2/3] w-full">
         {cover}

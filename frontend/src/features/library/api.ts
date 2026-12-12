@@ -10,6 +10,41 @@ export type EntryPatch = Schema["EntryFields"];
 type Page = Schema["Page"];
 
 const KEY = ["library"] as const;
+const GROUPS_KEY = ["library", "groups"] as const;
+
+type Snapshot = [readonly unknown[], unknown][];
+
+interface GroupLike {
+  members: { entry: Entry }[];
+  completed_units?: number;
+}
+
+const isGroup = (v: unknown): v is GroupLike => typeof v === "object" && v !== null && Array.isArray((v as GroupLike).members);
+
+/** Apply an entry change inside any cached group shape (a group, a list of groups, a grouped page). */
+function patchGroupData(data: unknown, id: number, change: Partial<Entry>): unknown {
+  if (isGroup(data)) {
+    const hit = data.members.find((m) => m.entry.id === id);
+    if (!hit) return data;
+    const before = hit.entry;
+    const after = { ...before, ...change } as Entry;
+    const count = after.media.unit_count;
+    const done = (e: Entry) => (count ? Math.min(e.progress, count) : 0);
+    return {
+      ...data,
+      members: data.members.map((m) => (m.entry.id === id ? { ...m, entry: after } : m)),
+      completed_units: Math.max(0, (data.completed_units ?? 0) + done(after) - done(before)),
+    };
+  }
+  if (Array.isArray(data)) return data.map((d) => patchGroupData(d, id, change));
+  if (typeof data === "object" && data !== null) {
+    const o = data as { items?: unknown[]; kind?: string; group?: unknown; entry?: Entry };
+    if (o.kind === "group") return { ...o, group: patchGroupData(o.group, id, change) };
+    if (o.kind === "entry") return o.entry?.id === id ? { ...o, entry: { ...o.entry, ...change } } : o;
+    if (Array.isArray(o.items)) return { ...o, items: o.items.map((d) => patchGroupData(d, id, change)) };
+  }
+  return data;
+}
 
 export function useLibraryList(p: LibraryParams) {
   const query = {
@@ -100,10 +135,15 @@ export function useUpdateEntry() {
             }
           : page,
       );
-      return { snapshot };
+      // Group cards, the group page and aggregate totals follow the same edit.
+      await qc.cancelQueries({ queryKey: GROUPS_KEY });
+      const groupSnapshot: Snapshot = qc.getQueriesData({ queryKey: GROUPS_KEY });
+      qc.setQueriesData({ queryKey: GROUPS_KEY }, (data: unknown) => patchGroupData(data, id, definedOnly(patch)));
+      return { snapshot, groupSnapshot };
     },
     onError: (_err, _vars, ctx) => {
       ctx?.snapshot.forEach(([key, data]) => qc.setQueryData(key, data));
+      ctx?.groupSnapshot.forEach(([key, data]) => qc.setQueryData(key, data));
     },
     // A queued change is refreshed by the sync after reconnect, not now (it would revert the value).
     onSettled: (data) => (data === null ? undefined : qc.invalidateQueries({ queryKey: KEY })),
@@ -114,6 +154,19 @@ function findEntry(qc: ReturnType<typeof useQueryClient>, id: number): Entry | u
   for (const [, page] of qc.getQueriesData<Page>({ queryKey: [...KEY, "list"] })) {
     const hit = page?.items.find((e) => e.id === id);
     if (hit) return hit;
+  }
+  for (const [, data] of qc.getQueriesData<unknown>({ queryKey: GROUPS_KEY })) {
+    let found: Entry | undefined;
+    const scan = (v: unknown): void => {
+      if (found || typeof v !== "object" || v === null) return;
+      if (isGroup(v)) found = v.members.find((m) => m.entry.id === id)?.entry;
+      else if ((v as { kind?: string }).kind === "entry") {
+        const e = (v as { entry: Entry }).entry;
+        if (e.id === id) found = e;
+      } else Object.values(v).forEach(scan);
+    };
+    scan(data);
+    if (found) return found;
   }
   return undefined;
 }
