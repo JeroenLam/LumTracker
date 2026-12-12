@@ -191,3 +191,21 @@ def test_franchise_listing_carries_seasons(auth_client: TestClient) -> None:
     entries = [x for g in r.json()["items"] for x in g["entries"]]
     assert [x["id"] for x in entries] == [e["id"]]
     assert [s["season_number"] for s in entries[0]["seasons"]] == [1, 2]
+
+
+def test_group_members_carry_season_rows(auth_client: TestClient) -> None:
+    """Series in a group expose their per-season rows, in the group and grouped library views."""
+    series = add(auth_client, seed_series(auth_client, (1, 2), per=3))
+    group = auth_client.post(
+        "/api/groups", json={"name": "Dark", "members": [{"entry_id": series["id"]}]}
+    ).json()
+    members = auth_client.get(f"/api/groups/{group['id']}").json()["members"]
+    assert [s["season_number"] for s in members[0]["entry"]["seasons"]] == [1, 2]
+    grouped = auth_client.get("/api/groups/library").json()["items"]
+    inside = grouped[0]["group"]["members"][0]["entry"]
+    assert by_season(inside)[1]["unit_count"] == 3
+    # An entry outside any group keeps its rows in the grouped listing too.
+    loose = add(auth_client, seed_series(auth_client, (1,), per=2))
+    items = auth_client.get("/api/groups/library").json()["items"]
+    entry_items = [i["entry"] for i in items if "entry" in i]
+    assert any(e["id"] == loose["id"] and e["seasons"] for e in entry_items)

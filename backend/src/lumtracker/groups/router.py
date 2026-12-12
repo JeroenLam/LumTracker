@@ -14,7 +14,7 @@ from lumtracker.db import get_session
 from lumtracker.groups import service
 from lumtracker.groups.service import GroupError
 from lumtracker.library import service as library_service
-from lumtracker.library.router import EntryOut
+from lumtracker.library.router import EntryOut, attach_seasons
 from lumtracker.library.service import LibraryFilter, SortKey
 from lumtracker.models import LibraryEntry, LibraryGroup, LibraryStatus, Media, MediaType, User
 from lumtracker.preferences.deps import TitlePreference
@@ -168,7 +168,7 @@ async def _group_out(
     if cover_entry is None and members:
         cover_entry = members[0][1]
     shown = [(m, e) for m, e in members if only is None or e.id in only]
-    return GroupOut(
+    out = GroupOut(
         id=group.id,
         name=group.name,
         cover_media_id=group.cover_media_id,
@@ -185,6 +185,9 @@ async def _group_out(
         created_at=group.created_at,
         updated_at=group.updated_at,
     )
+    # Season rows for series members (one batched lookup per group).
+    await attach_seasons(session, [m.entry for m in out.members])
+    return out
 
 
 async def _owned(session: AsyncSession, user: User, group_id: int) -> LibraryGroup:
@@ -254,6 +257,7 @@ async def grouped_library(
             items.append(GroupedGroupItem(group=out))
         else:
             items.append(GroupedEntryItem(entry=EntryOut.of(slot, language)))
+    await attach_seasons(session, [i.entry for i in items if isinstance(i, GroupedEntryItem)])
     return GroupedPage(items=items, total=len(slots), limit=limit, offset=offset)
 
 
