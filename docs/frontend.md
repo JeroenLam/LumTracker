@@ -66,6 +66,11 @@ breaking. Set `single: true` for a one-unit type (films): progress renders as
 4. Test with `mockApi` and `renderApp` (see `src/auth/auth.test.tsx`); unmocked requests
    fail the test instead of reaching the network.
 
+## Home
+
+The landing page (`/` redirects to `/home`, first in the navigation): continue cards with a one-tap
++1, new releases, coming up and planned picks, from `GET /api/home`. See [home](home.md).
+
 ## Library
 
 Every entry (grid card and list row) shows a thin progress bar under the progress text: completed

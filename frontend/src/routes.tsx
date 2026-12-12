@@ -8,6 +8,7 @@ import { Shell } from "@/layout/Shell";
 import { AutomationPage } from "@/pages/AutomationPage";
 import { CalendarPage } from "@/pages/CalendarPage";
 import { DiscoverPage } from "@/pages/DiscoverPage";
+import { HomePage } from "@/pages/HomePage";
 import { ImportExportPage } from "@/pages/ImportExportPage";
 import { IntegrationsPage } from "@/pages/IntegrationsPage";
 import { LibraryPage } from "@/pages/LibraryPage";
@@ -26,7 +27,8 @@ export const routes: RouteObject[] = [
       {
         element: <Shell />,
         children: [
-          { index: true, element: <Navigate to="/library" replace /> },
+          { index: true, element: <Navigate to="/home" replace /> },
+          { path: "home", element: <HomePage /> },
           { path: "library", element: <LibraryPage /> },
           { path: "search", element: <SearchPage /> },
           { path: "discover", element: <DiscoverPage /> },

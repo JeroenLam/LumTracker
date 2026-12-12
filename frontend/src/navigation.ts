@@ -9,6 +9,7 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
+  { to: "/home", label: "Home" },
   { to: "/library", label: "Library" },
   { to: "/groups", label: "Groups" },
   { to: "/search", label: "Search" },

@@ -535,6 +535,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Home
+         * @description The signed-in user's home page: continue, new since last visit, coming up, planned.
+         */
+        get: operations["get_home_api_home_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/import/backup": {
         parameters: {
             query?: never;
@@ -1794,6 +1814,18 @@ export interface components {
             name: string;
         };
         /**
+         * ContinueItem
+         * @description One entry to pick up again.
+         */
+        ContinueItem: {
+            /** Behind */
+            behind: number;
+            entry: components["schemas"]["EntryOut"];
+            /** Next Progress */
+            next_progress: number;
+            next_unit: components["schemas"]["NextUnitOut"] | null;
+        };
+        /**
          * Counters
          * @description Live progress counters of an import.
          */
@@ -2229,6 +2261,21 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HomeOut
+         * @description Everything the home page shows, in one response.
+         */
+        HomeOut: {
+            /** Continue */
+            continue: components["schemas"]["ContinueItem"][];
+            /** Entry Count */
+            entry_count: number;
+            new_since: components["schemas"]["FeedOut"];
+            /** Planned */
+            planned: components["schemas"]["EntryOut"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["CalendarItem"][];
         };
         /**
          * ImageKind
@@ -2684,6 +2731,26 @@ export interface components {
             season_number: number;
             /** Unit Number */
             unit_number: number;
+        };
+        /**
+         * NextUnitOut
+         * @description The unit to consume next.
+         */
+        NextUnitOut: {
+            kind: components["schemas"]["UnitKind"];
+            /** Number */
+            number: number;
+            /** Released At */
+            released_at: string | null;
+            /**
+             * Season Number
+             * @description 0 when the media has no seasons
+             */
+            season_number: number;
+            /** Title */
+            title: string | null;
+            /** Unit Id */
+            unit_id: number;
         };
         /**
          * OrderBody
@@ -4445,6 +4512,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    get_home_api_home_get: {
+        parameters: {
+            query?: {
+                /** @description Most entries in `continue` */
+                limit?: number;
+                /** @description Units announced after this instant (default 7 days) */
+                since?: string | null;
+                planned_limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
