@@ -29,6 +29,8 @@ export interface LibraryParams {
   group: boolean;
   /** Show the user's own groups as collapsed cards (`group=custom`; excludes `group`). */
   groups: boolean;
+  /** Leave completed entries out (`hide=completed|none` in the URL, else the saved choice). */
+  hideCompleted: boolean;
   /** 1-based. */
   page: number;
 }
@@ -38,12 +40,14 @@ export interface SavedParams {
   mode: GroupMode;
   sort: SortKey;
   dir: "asc" | "desc" | "";
+  hideCompleted: boolean;
 }
 
 export const DEFAULT_SAVED: SavedParams = {
   mode: DEFAULT_GROUP_MODE,
   sort: DEFAULT_SORT,
   dir: "",
+  hideCompleted: false,
 };
 
 /** `saved` supplies grouping, sort and direction when the URL has no (valid) value for them. */
@@ -57,6 +61,7 @@ export function parseParams(
   const type = sp.get("type") ?? "";
   const sort = sp.get("sort") ?? "";
   const dir = sp.get("dir");
+  const hide = sp.get("hide");
   const urlSort = SORTS.some((o) => o.id === sort) ? (sort as SortKey) : null;
   const page = Number.parseInt(sp.get("page") ?? "1", 10);
   return {
@@ -77,6 +82,12 @@ export function parseParams(
     mode,
     group: mode === "franchise",
     groups: mode === "custom",
+    hideCompleted:
+      hide === "completed"
+        ? true
+        : hide === "none"
+          ? false
+          : saved.hideCompleted,
     page: Number.isFinite(page) && page > 0 ? page : 1,
   };
 }
@@ -96,6 +107,8 @@ export function toSearchParams(
     sp.set("dir", p.dir);
   const mode: GroupMode = p.groups ? "custom" : p.group ? "franchise" : "none";
   if (mode !== saved.mode) sp.set("group", mode);
+  if (p.hideCompleted !== saved.hideCompleted)
+    sp.set("hide", p.hideCompleted ? "completed" : "none");
   if (p.page > 1) sp.set("page", String(p.page));
   return sp;
 }

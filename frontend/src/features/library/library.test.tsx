@@ -293,6 +293,60 @@ describe("library page", () => {
     expect(readPrefs()).toMatchObject({ sort: "score", dir: "asc" });
   });
 
+  it("hides completed entries, remembers it in the cookie and lets the URL override", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/library": page([entry(1)]),
+      "GET /api/library/stats": stats,
+    });
+    const { router, unmount } = renderApp("/library?group=none");
+    await screen.findByRole("link", { name: "Title 1" });
+    const toggle = screen.getByRole("button", { name: "Hide completed" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(queryOf(api.calls, api.fetchMock).has("hide_completed")).toBe(false);
+    await userEvent.click(toggle);
+    await waitFor(() =>
+      expect(queryOf(api.calls, api.fetchMock).get("hide_completed")).toBe(
+        "true",
+      ),
+    );
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(readPrefs().hideCompleted).toBe(true);
+    // The saved choice keeps the URL clean.
+    expect(new URLSearchParams(router.state.location.search).has("hide")).toBe(
+      false,
+    );
+    unmount();
+
+    // A later visit starts with it on; an explicit URL value wins for that view only.
+    const second = renderApp("/library?group=none");
+    await screen.findByRole("link", { name: "Title 1" });
+    expect(
+      screen.getByRole("button", { name: "Hide completed" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    second.unmount();
+    renderApp("/library?group=none&hide=none");
+    await screen.findByRole("link", { name: "Title 1" });
+    expect(
+      screen.getByRole("button", { name: "Hide completed" }),
+    ).toHaveAttribute("aria-pressed", "false");
+    expect(readPrefs().hideCompleted).toBe(true);
+  });
+
+  it("does not send hide_completed while a status tab is selected", async () => {
+    writePrefs({ hideCompleted: true });
+    const api = mockApi({
+      ...auth,
+      "GET /api/library": page([entry(1)]),
+      "GET /api/library/stats": stats,
+    });
+    renderApp("/library?group=none&status=completed");
+    await screen.findByRole("link", { name: "Title 1" });
+    const q = queryOf(api.calls, api.fetchMock);
+    expect(q.get("status")).toBe("completed");
+    expect(q.has("hide_completed")).toBe(false);
+  });
+
   it("ignores a corrupt library cookie", async () => {
     document.cookie = "lumtracker_library=%7Bnot-json; Path=/";
     mockApi({

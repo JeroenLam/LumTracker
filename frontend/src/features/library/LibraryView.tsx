@@ -25,6 +25,7 @@ import {
 } from "./params";
 import { SORTS, STATUSES } from "./statuses";
 import { useGroupMode } from "./useGroupMode";
+import { useHideCompleted } from "./useHideCompleted";
 import { useSortPref } from "./useSortPref";
 import { useViewMode, type ViewMode } from "./useViewMode";
 
@@ -104,7 +105,12 @@ export function LibraryView() {
   const [sp, setSp] = useSearchParams();
   const [savedMode, saveMode] = useGroupMode();
   const [savedSort, saveSort] = useSortPref();
-  const saved: SavedParams = { mode: savedMode, ...savedSort };
+  const [savedHide, saveHide] = useHideCompleted();
+  const saved: SavedParams = {
+    mode: savedMode,
+    ...savedSort,
+    hideCompleted: savedHide,
+  };
   const params = parseParams(sp, saved);
   const [view, setView] = useViewMode();
   const flat = useLibraryList(params);
@@ -124,6 +130,10 @@ export function LibraryView() {
       // Sort order and direction are remembered across visits, like the grouping and view.
       now = { ...saved, sort: next.sort, dir: next.dir };
       saveSort({ sort: next.sort, dir: next.dir });
+    }
+    if ("hideCompleted" in change) {
+      now = { ...now, hideCompleted: next.hideCompleted };
+      saveHide(next.hideCompleted);
     }
     setSp(toSearchParams(next, now), { replace });
   };
@@ -302,6 +312,19 @@ export function LibraryView() {
           className={`${field} ${params.groups ? "!bg-brand-600 !text-white" : ""}`}
         >
           My groups
+        </button>
+        <button
+          type="button"
+          aria-pressed={params.hideCompleted}
+          title={
+            params.status === "completed"
+              ? "Not applied while the Completed tab is selected"
+              : "Leave completed entries out of the library"
+          }
+          onClick={() => patch({ hideCompleted: !params.hideCompleted })}
+          className={`${field} ${params.hideCompleted ? "!bg-brand-600 !text-white" : ""}`}
+        >
+          Hide completed
         </button>
         <div className="ml-auto">
           <ViewToggle view={view} onChange={setView} />

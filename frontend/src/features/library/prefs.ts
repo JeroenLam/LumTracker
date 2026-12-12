@@ -21,6 +21,8 @@ export interface LibraryPrefs {
   sort: SortKey;
   /** Explicit direction; empty means the default for the sort key. */
   dir: SortDir;
+  /** Leave completed entries out of the library listings. */
+  hideCompleted: boolean;
 }
 
 export const DEFAULT_PREFS: LibraryPrefs = {
@@ -28,6 +30,7 @@ export const DEFAULT_PREFS: LibraryPrefs = {
   group: DEFAULT_GROUP_MODE,
   sort: DEFAULT_SORT,
   dir: "",
+  hideCompleted: false,
 };
 
 function cookieValue(): string | null {
@@ -51,6 +54,7 @@ export function readPrefs(): LibraryPrefs {
       group: GROUP_MODES.find((m) => m === data.group) ?? DEFAULT_PREFS.group,
       sort: SORTS.find((s) => s.id === data.sort)?.id ?? DEFAULT_PREFS.sort,
       dir: data.dir === "asc" || data.dir === "desc" ? data.dir : "",
+      hideCompleted: data.hideCompleted === true,
     };
   } catch {
     return DEFAULT_PREFS;

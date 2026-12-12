@@ -22,7 +22,7 @@ on media already in the database.
 
 ## Listing
 
-`media_type`, `status`, `genre` (case-insensitive), `q` (matches the display title and every
+`media_type`, `status`, `hide_completed` (leave completed entries out; ignored when `status` is set), `genre` (case-insensitive), `q` (matches the display title and every
 alternative title; `%` and `_` are literal), `sort` (`title|updated|added|score|progress`),
 `descending` (defaults to ascending for `title`, descending otherwise), `limit` (1–200,
 default 50) and `offset`. Unscored entries always sort last, and ties break on id so paging

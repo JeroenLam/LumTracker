@@ -138,6 +138,9 @@ async def list_library_franchises(
     language: TitlePreference,
     media_type: MediaType | None = None,
     status: LibraryStatus | None = None,
+    hide_completed: Annotated[
+        bool, Query(description="Leave out completed entries (ignored when status is set)")
+    ] = False,
     genre: Annotated[str | None, Query(max_length=64)] = None,
     q: Annotated[str | None, Query(max_length=200, description="Title search")] = None,
     sort: SortKey = SortKey.UPDATED,
@@ -154,7 +157,9 @@ async def list_library_franchises(
     """
     desc = descending if descending is not None else sort != SortKey.TITLE
     entries, _ = await library_service.list_entries(
-        session, user.id, LibraryFilter(media_type, status, genre, q, sort, desc, None, 0, language)
+        session,
+        user.id,
+        LibraryFilter(media_type, status, genre, q, sort, desc, None, 0, language, hide_completed),
     )
     groups = await service.group_entries(session, entries)
     page = groups[offset : offset + limit]

@@ -80,6 +80,8 @@ class LibraryFilter:
     offset: int = 0
     #: The user's title language: ``sort=title`` orders by the title shown in that language.
     title_language: TitleLanguage = TitleLanguage.DEFAULT
+    #: Leave out completed entries. Ignored when ``status`` is set (an explicit status wins).
+    hide_completed: bool = False
 
 
 def _today() -> date:
@@ -100,6 +102,8 @@ def _filtered(user_id: int, f: LibraryFilter) -> Select[Any]:
         stmt = stmt.where(Media.media_type == f.media_type)
     if f.status is not None:
         stmt = stmt.where(LibraryEntry.status == f.status)
+    elif f.hide_completed:
+        stmt = stmt.where(LibraryEntry.status != LibraryStatus.COMPLETED)
     if f.genre:
         stmt = stmt.where(Media.genres.any(func.lower(Genre.name) == f.genre.lower()))
     if f.query and f.query.strip():

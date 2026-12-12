@@ -7227,6 +7227,18 @@
             }
           },
           {
+            "description": "Leave out completed entries (ignored when status is set)",
+            "in": "query",
+            "name": "hide_completed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Leave out completed entries (ignored when status is set)",
+              "title": "Hide Completed",
+              "type": "boolean"
+            }
+          },
+          {
             "in": "query",
             "name": "genre",
             "required": false,
@@ -8655,6 +8667,18 @@
             }
           },
           {
+            "description": "Leave out completed entries (ignored when status is set)",
+            "in": "query",
+            "name": "hide_completed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Leave out completed entries (ignored when status is set)",
+              "title": "Hide Completed",
+              "type": "boolean"
+            }
+          },
+          {
             "in": "query",
             "name": "genre",
             "required": false,
@@ -8842,6 +8866,18 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "description": "Leave out completed entries (ignored when status is set)",
+            "in": "query",
+            "name": "hide_completed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Leave out completed entries (ignored when status is set)",
+              "title": "Hide Completed",
+              "type": "boolean"
             }
           },
           {

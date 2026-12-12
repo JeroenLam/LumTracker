@@ -321,6 +321,29 @@ def test_list_filters(auth_client: TestClient, seed: Seed) -> None:
     assert titles(auth_client, media_type="anime", status="dropped") == []
 
 
+def test_hide_completed_on_every_listing(auth_client: TestClient, seed: Seed) -> None:
+    populate(auth_client, seed)
+    assert sorted(titles(auth_client, hide_completed="true")) == [
+        "Akira",
+        "Clannad",
+        "Dandadan 100%",
+    ]
+    page = auth_client.get("/api/library", params={"hide_completed": "true"}).json()
+    assert page["total"] == 3  # the count follows the filter
+    # An explicit status wins, so the Completed tab is never empty by accident.
+    assert titles(auth_client, hide_completed="true", status="completed") == ["Bleach"]
+    assert len(titles(auth_client, hide_completed="false")) == 4
+    # The grouped listings accept the same switch.
+    grouped = auth_client.get("/api/groups/library", params={"hide_completed": "true"}).json()
+    names = {i["entry"]["media"]["title"] for i in grouped["items"] if "entry" in i}
+    assert "Bleach" not in names and len(names) == 3
+    franchises = auth_client.get("/api/library/franchises", params={"hide_completed": "true"})
+    assert franchises.status_code == 200
+    assert "Bleach" not in {
+        e["media"]["title"] for g in franchises.json()["items"] for e in g["entries"]
+    }
+
+
 def test_list_sorting_and_nulls_last(auth_client: TestClient, seed: Seed) -> None:
     populate(auth_client, seed)
     assert titles(auth_client, sort="title") == ["Akira", "Bleach", "Clannad", "Dandadan 100%"]

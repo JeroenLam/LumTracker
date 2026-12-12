@@ -4303,6 +4303,8 @@ export interface operations {
             query?: {
                 media_type?: components["schemas"]["MediaType"] | null;
                 status?: components["schemas"]["LibraryStatus"] | null;
+                /** @description Leave out completed entries (ignored when status is set) */
+                hide_completed?: boolean;
                 genre?: string | null;
                 /** @description Title search */
                 q?: string | null;
@@ -5159,6 +5161,8 @@ export interface operations {
             query?: {
                 media_type?: components["schemas"]["MediaType"] | null;
                 status?: components["schemas"]["LibraryStatus"] | null;
+                /** @description Leave out completed entries (ignored when status is set) */
+                hide_completed?: boolean;
                 genre?: string | null;
                 /** @description Title search */
                 q?: string | null;
@@ -5231,6 +5235,8 @@ export interface operations {
             query?: {
                 media_type?: components["schemas"]["MediaType"] | null;
                 status?: components["schemas"]["LibraryStatus"] | null;
+                /** @description Leave out completed entries (ignored when status is set) */
+                hide_completed?: boolean;
                 genre?: string | null;
                 /** @description Title search */
                 q?: string | null;

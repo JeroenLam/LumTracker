@@ -79,6 +79,7 @@ export function useLibraryList(p: LibraryParams) {
   const query = {
     media_type: (p.type || undefined) as Schema["MediaType"] | undefined,
     status: p.status || undefined,
+    hide_completed: p.hideCompleted && !p.status ? true : undefined,
     genre: p.genre || undefined,
     q: p.q || undefined,
     sort: p.sort,
@@ -102,6 +103,7 @@ export function useLibraryFranchises(p: LibraryParams) {
   const query = {
     media_type: (p.type || undefined) as Schema["MediaType"] | undefined,
     status: p.status || undefined,
+    hide_completed: p.hideCompleted && !p.status ? true : undefined,
     genre: p.genre || undefined,
     q: p.q || undefined,
     sort: p.sort,

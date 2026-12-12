@@ -414,6 +414,9 @@ async def list_library(
     language: TitlePreference,
     media_type: MediaType | None = None,
     status: LibraryStatus | None = None,
+    hide_completed: Annotated[
+        bool, Query(description="Leave out completed entries (ignored when status is set)")
+    ] = False,
     genre: Annotated[str | None, Query(max_length=64)] = None,
     q: Annotated[str | None, Query(max_length=200, description="Title search")] = None,
     sort: SortKey = SortKey.UPDATED,
@@ -430,7 +433,18 @@ async def list_library(
     entries, total = await service.list_entries(
         session,
         user.id,
-        LibraryFilter(media_type, status, genre, q, sort, desc, limit, offset, language),
+        LibraryFilter(
+            media_type,
+            status,
+            genre,
+            q,
+            sort,
+            desc,
+            limit,
+            offset,
+            language,
+            hide_completed,
+        ),
     )
     items = [EntryOut.of(e, language) for e in entries]
     await attach_derived(session, items)

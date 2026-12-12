@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Library *Hide completed* toggle, remembered in the library cookie (`hide_completed` query parameter on the library, franchise and grouped-library listings; `?hide=completed|none` overrides it for one view).
+
 - Group page: a *Hide completed* button hides completed entries (`?hide=completed` in the URL); numbering and reordering still refer to the full group.
 
 - MyAnimeList list imports fetch missing items through the official `mal` provider when it is configured and fall back to Jikan only when it is not.

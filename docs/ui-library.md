@@ -36,10 +36,12 @@ signed-in user's entries from `GET /api/library`.
 
 ## Saved library settings
 
-Four settings are remembered across visits in one cookie, `lumtracker_library` (JSON, one year,
+Five settings are remembered across visits in one cookie, `lumtracker_library` (JSON, one year,
 `SameSite=Lax`, `Secure` over HTTPS, readable by the page only because the app needs it; it holds no
 credentials): the **grid/list** view, the **grouping** (my groups, franchise or none), the **sort
-key** and the **sort direction**. A value in the URL (`?sort=title`, `?group=none`, `?dir=asc`) wins
+key**, the **sort direction** and **hide completed** (leave completed entries out of every library
+listing; it is not applied while the *Completed* status tab is selected, and `?hide=completed` /
+`?hide=none` override it for one view). A value in the URL (`?sort=title`, `?group=none`, `?dir=asc`) wins
 for that one view and is not saved, so shared and bookmarked links keep working; changing the
 control saves it and drops it from the URL. Filters (status, type, search, genre) and the page
 number stay in the URL only. A missing or corrupt cookie falls back to the defaults (grid, my
