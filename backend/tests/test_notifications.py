@@ -93,6 +93,21 @@ def test_format_numbers(numbers: tuple[float, ...], expected: str) -> None:
     assert format_numbers(numbers) == expected
 
 
+def test_labels_include_the_season_when_there_is_one() -> None:
+    import dataclasses
+
+    plain = event(numbers=(5.0, 6.0, 7.0))
+    assert render("$labels", plain) == "5-7"  # no season info: same as $numbers
+    seasonal = dataclasses.replace(plain, season_numbers=(2, 2, 2))
+    assert render("$labels", seasonal) == "S2E5-7"
+    assert render("$numbers", seasonal) == "5-7"  # unchanged
+    mixed = dataclasses.replace(event(numbers=(8.0, 1.0, 2.0)), season_numbers=(1, 2, 2))
+    assert render("$labels", mixed) == "S1E8, S2E1-2"
+    flat = dataclasses.replace(plain, season_numbers=(0, 0, 0))
+    assert render("$labels", flat) == "5-7"
+    assert build_request(channel(), seasonal, "T", "M")["json"]["unit_seasons"] == [2, 2, 2]
+
+
 def test_templates_substitute_and_tolerate_unknowns() -> None:
     e = event(numbers=(5.0, 6.0, 7.0))
     assert render("$title: $kinds $numbers ($count)", e) == "Frieren: episodes 5-7 (3)"
@@ -134,6 +149,7 @@ def test_webhook_payload() -> None:
         "media": {"id": 7, "type": "anime", "title": "Frieren"},
         "unit_kind": "episode",
         "unit_numbers": [5.0, 6.0],
+        "unit_seasons": [],
         "detected_at": "2026-01-01T00:00:00+00:00",
     }
 

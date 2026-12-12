@@ -61,13 +61,17 @@ used for matching. Partial dates are ignored.
               "status": "current", "score": 90, "progress": 7, "progress_volumes": null,
               "repeat_count": 0, "started_on": null, "completed_on": null, "notes": null,
               "completed_units": [{"kind": "episode", "season_number": 0, "number": 1,
-                                   "source": "manual", "completed_at": "..."}]}]}
+                                   "source": "manual", "completed_at": "..."}],
+              "season_scores": [{"season_number": 1, "score": 80}]}]}
 ```
 
 Backups also carry a `groups` array (see [groups.md](groups.md#backup-and-restore)).
 Documents with a newer `version` are refused. Restoring is exact: values that are `null` in
 the backup clear the field. Consumed units are matched by `(kind, season, number)`; units the
-local media does not have are skipped with a warning.
+local media does not have are skipped with a warning. `season_scores` (optional, absent in
+older backups, which still import) holds the per-season scores: a restore with `overwrite`
+makes the entry's season scores exactly the backup's, `merge-newer-progress` only adds seasons
+that have no score yet, and `skip` leaves existing entries alone.
 
 ### Limits
 

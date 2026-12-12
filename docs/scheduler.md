@@ -61,6 +61,7 @@ unsubscribe = app.state.events.subscribe(NewUnitAvailable, notify)
 | `kind` | `UnitKind` of the new units (`episode`, `chapter`, ...) |
 | `unit_ids` | `MediaUnit.id`s, ordered by season then number |
 | `numbers` | Parallel to `unit_ids` |
+| `season_numbers` | Parallel to `unit_ids`; `0` for units outside a season (may be empty for producers that do not know) |
 | `detected_at` | When the scheduler decided the units were news |
 
 One event is emitted per media item and unit kind per detection, so several chapters found

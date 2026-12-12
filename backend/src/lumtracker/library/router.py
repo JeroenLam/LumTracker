@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Annotated, Any, Self
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,6 +39,7 @@ _ERROR_STATUS = {
     "unit_not_found": 404,
     "already_in_library": 409,
     "target_in_library": 409,
+    "season_not_found": 404,
 }
 
 
@@ -117,10 +118,25 @@ class EntryOut(BaseModel):
         )
 
 
+class SeasonScoreOut(BaseModel):
+    """The user's own score of one season (0 = specials), on the canonical 0-100 scale."""
+
+    season_number: int
+    score: int
+
+
+class SeasonScoreIn(BaseModel):
+    """Body of ``PUT /{entry_id}/seasons/{season_number}/score``."""
+
+    score: int = Field(ge=0, le=100, description="0-100")
+
+
 class EntryDetail(EntryOut):
-    """An entry plus the ids of the individual units marked consumed."""
+    """An entry plus the ids of the individual units marked consumed and its season scores."""
 
     completed_unit_ids: list[int]
+    #: Per-season scores, independent of the overall ``score``.
+    season_scores: list[SeasonScoreOut] = Field(default_factory=list)
 
 
 class Page(BaseModel):
@@ -274,7 +290,13 @@ async def _detail(
     session: AsyncSession, entry: LibraryEntry, language: TitleLanguage
 ) -> EntryDetail:
     ids = await service.unit_progress_ids(session, entry)
-    return EntryDetail(**EntryOut.of(entry, language).model_dump(), completed_unit_ids=ids)
+    scores = [
+        SeasonScoreOut(season_number=r.season_number, score=r.score)
+        for r in await service.season_scores(session, entry)
+    ]
+    return EntryDetail(
+        **EntryOut.of(entry, language).model_dump(), completed_unit_ids=ids, season_scores=scores
+    )
 
 
 async def _owned(session: AsyncSession, user: User, entry_id: int) -> LibraryEntry:
@@ -423,6 +445,37 @@ async def update_entry(
 async def remove_entry(entry_id: int, session: DbSession, user: CurrentUser) -> Response:
     """Remove an item from the library (the media itself is kept)."""
     await service.delete_entry(session, await _owned(session, user, entry_id))
+    await session.commit()
+    return Response(status_code=204)
+
+
+@router.put("/{entry_id}/seasons/{season_number}/score", response_model=EntryDetail)
+async def set_season_score(
+    entry_id: int,
+    season_number: Annotated[int, Path(ge=0)],
+    body: SeasonScoreIn,
+    session: DbSession,
+    user: CurrentUser,
+    language: TitlePreference,
+) -> EntryDetail:
+    """Rate one season (0 = specials); the overall entry score is untouched."""
+    entry = await _owned(session, user, entry_id)
+    try:
+        await service.set_season_score(session, entry, season_number, body.score)
+    except LibraryError as exc:
+        await session.rollback()
+        raise _http(exc) from exc
+    await session.commit()
+    return await _detail(session, entry, language)
+
+
+@router.delete("/{entry_id}/seasons/{season_number}/score", status_code=204)
+async def clear_season_score(
+    entry_id: int, season_number: Annotated[int, Path(ge=0)], session: DbSession, user: CurrentUser
+) -> Response:
+    """Remove the score of one season (idempotent)."""
+    entry = await _owned(session, user, entry_id)
+    await service.clear_season_score(session, entry, season_number)
     await session.commit()
     return Response(status_code=204)
 

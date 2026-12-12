@@ -61,6 +61,32 @@ def format_numbers(numbers: tuple[float, ...]) -> str:
     return ", ".join(fmt(n) for n in ordered)
 
 
+def format_labels(numbers: tuple[float, ...], seasons: tuple[int, ...]) -> str:
+    """Unit labels with their season: ``S2E1-3``, ``S1E8, S2E1-2``; plain numbers otherwise.
+
+    Falls back to :func:`format_numbers` when no unit belongs to a season (anime, manga, films).
+    """
+    if not any(seasons) or len(seasons) != len(numbers):
+        return format_numbers(numbers)
+    by_season: dict[int, list[float]] = {}
+    for season, number in zip(seasons, numbers, strict=True):
+        by_season.setdefault(season, []).append(number)
+    parts: list[str] = []
+    for season, nums in sorted(by_season.items()):
+        runs: list[list[float]] = []
+        for n in sorted(nums):
+            if runs and n - runs[-1][-1] == 1:
+                runs[-1].append(n)
+            else:
+                runs.append([n])
+        for run in runs:
+            span = format_numbers((run[0],)) + (
+                f"-{format_numbers((run[-1],))}" if len(run) > 1 else ""
+            )
+            parts.append(f"S{season}E{span}")
+    return ", ".join(parts)
+
+
 def template_values(event: NewUnitAvailable) -> dict[str, str]:
     """Variables available to title/message templates (``$title``, ``$numbers``, ...)."""
     count = len(event.numbers)
@@ -71,6 +97,7 @@ def template_values(event: NewUnitAvailable) -> dict[str, str]:
         "kinds": kind if count == 1 else f"{kind}s",
         "count": str(count),
         "numbers": format_numbers(event.numbers),
+        "labels": format_labels(event.numbers, event.season_numbers),
         "first": format_numbers(event.numbers[:1]),
         "last": format_numbers(event.numbers[-1:]),
         "media_type": event.media_type.value,
@@ -118,6 +145,7 @@ def build_request(
         "media": {"id": event.media_id, "type": event.media_type.value, "title": event.title},
         "unit_kind": event.kind.value,
         "unit_numbers": list(event.numbers),
+        "unit_seasons": list(event.season_numbers),
         "detected_at": event.detected_at.isoformat(),
     }
     return {"url": url, "json": payload}

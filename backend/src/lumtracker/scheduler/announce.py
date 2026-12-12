@@ -68,6 +68,7 @@ async def announce_pending(
             unit_ids=tuple(u.id for u in units),
             numbers=tuple(u.number for u in units),
             detected_at=now,
+            season_numbers=tuple(u.season_number for u in units),
         )
         for kind, group in groupby(news, key=lambda u: u.kind)
         for units in [list(group)]

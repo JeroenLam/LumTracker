@@ -146,7 +146,8 @@ class NotificationChannel(BaseModel):
 
     ``type`` picks the wire format: ``webhook`` posts a JSON document, ``discord`` a Discord
     webhook message, ``ntfy`` a plain-text ntfy publish. Templates may use ``$title``,
-    ``$kind``, ``$kinds``, ``$count``, ``$numbers``, ``$first``, ``$last`` and ``$media_type``.
+    ``$kind``, ``$kinds``, ``$count``, ``$numbers``, ``$labels`` (season-aware: ``S2E1-3``),
+    ``$first``, ``$last`` and ``$media_type``.
     """
 
     name: str = Field(pattern=r"^[A-Za-z0-9_.-]{1,64}$")
@@ -161,7 +162,7 @@ class NotificationChannel(BaseModel):
     #: channel. See ``docs/automation.md``.
     rules_only: bool = False
     title_template: str = "$title"
-    message_template: str = "New $kinds: $numbers"
+    message_template: str = "New $kinds: $labels"
 
     @field_validator("media_types")
     @classmethod

@@ -34,3 +34,34 @@ export function isUnreleased(unit: Unit, now: number = Date.now()): boolean {
   return unit.released_at !== null && new Date(unit.released_at).getTime() > now;
 }
 
+
+/** True when the group's kind is split into real seasons (some unit has `season_number > 0`). */
+export function isSeasonal(units: readonly Unit[], kind: Unit["kind"]): boolean {
+  return units.some((u) => u.kind === kind && u.season_number > 0);
+}
+
+const pad = (n: number) => (Number.isInteger(n) ? String(n).padStart(2, "0") : String(n));
+
+/** "S02E05" (season 0 = specials: "S00E01"). */
+export function episodeCode(season: number, number: number): string {
+  return `S${pad(season)}E${pad(number)}`;
+}
+
+/** "Season 2", or "Specials" for season 0. */
+export function seasonName(season: number): string {
+  return season === 0 ? "Specials" : `Season ${season}`;
+}
+
+export interface SeasonFacts {
+  /** Year of the earliest known release date in the group, if any. */
+  year: number | null;
+  count: number;
+}
+
+/** What the units alone say about a season: its first-release year and unit count. */
+export function seasonFacts(units: readonly Unit[]): SeasonFacts {
+  const years = units
+    .map((u) => (u.released_at ? new Date(u.released_at).getUTCFullYear() : NaN))
+    .filter((y) => !Number.isNaN(y));
+  return { year: years.length ? Math.min(...years) : null, count: units.length };
+}

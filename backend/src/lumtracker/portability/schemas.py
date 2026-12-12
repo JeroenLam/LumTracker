@@ -78,6 +78,8 @@ class ImportItem:
     #: A faithful restore: ``None`` values clear existing data (backups). Other sources never
     #: erase data they simply do not have.
     exact: bool = False
+    #: Per-season scores as ``(season_number, score)`` (backups only); ``None`` = not carried.
+    season_scores: tuple[tuple[int, int], ...] | None = None
     warnings: list[str] = field(default_factory=list)
 
 
@@ -149,6 +151,13 @@ class BackupUnit(BaseModel):
     completed_at: datetime | None = None
 
 
+class BackupSeasonScore(BaseModel):
+    """The user's score of one season (0 = specials)."""
+
+    season_number: int = Field(ge=0)
+    score: int = Field(ge=0, le=100)
+
+
 class BackupEntry(BaseModel):
     """One library entry."""
 
@@ -162,6 +171,8 @@ class BackupEntry(BaseModel):
     completed_on: date | None = None
     notes: str | None = None
     completed_units: list[BackupUnit] = Field(default_factory=list)
+    #: Absent in backups made before per-season scores existed.
+    season_scores: list[BackupSeasonScore] = Field(default_factory=list)
 
 
 class BackupGroupMember(BaseModel):

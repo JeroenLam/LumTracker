@@ -22,7 +22,7 @@ from lumtracker.models.integrations import (
     SyncDirection,
     SyncLog,
 )
-from lumtracker.models.library import LibraryEntry, UnitProgress, User
+from lumtracker.models.library import LibraryEntry, LibrarySeasonScore, UnitProgress, User
 from lumtracker.models.media import (
     Creator,
     ExternalId,
@@ -60,6 +60,7 @@ __all__ = [
     "LibraryEntry",
     "LibraryGroup",
     "LibraryGroupMember",
+    "LibrarySeasonScore",
     "LibraryStatus",
     "Media",
     "MediaCredit",

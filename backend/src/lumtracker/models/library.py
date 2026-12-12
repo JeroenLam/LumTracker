@@ -95,3 +95,21 @@ class UnitProgress(Base):
 
     entry: Mapped[LibraryEntry] = relationship(back_populates="unit_progress")
     unit: Mapped[MediaUnit] = relationship()
+
+
+class LibrarySeasonScore(Base):
+    """A user's own rating of one season of a series, independent of the overall entry score."""
+
+    __tablename__ = "library_season_score"
+    __table_args__ = (
+        UniqueConstraint("entry_id", "season_number", name="uq_library_season_score_entry_season"),
+        CheckConstraint("score >= 0 AND score <= 100", name="season_score_range"),
+        CheckConstraint("season_number >= 0", name="season_number_nonneg"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entry_id: Mapped[int] = mapped_column(cascade_fk("library_entry.id"))
+    season_number: Mapped[int] = mapped_column(Integer)  # 0 = specials
+    score: Mapped[int] = mapped_column(Integer)  # canonical 0-100 scale
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)

@@ -36,6 +36,9 @@ class NewUnitAvailable:
     unit_ids: tuple[int, ...]
     numbers: tuple[float, ...]
     detected_at: datetime
+    #: Season of each unit, parallel to ``numbers`` (0 = no season / specials). May be empty
+    #: for producers that do not know it.
+    season_numbers: tuple[int, ...] = ()
 
 
 class EventBus:

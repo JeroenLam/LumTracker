@@ -200,12 +200,14 @@ class AutomationService:
         self, action: str, rule: AutomationRule, event: NewUnitAvailable, unit_ids: list[int]
     ) -> tuple[str, str | None]:
         """Perform one action; returns ``(status, detail)`` and never raises."""
-        pairs = zip(event.unit_ids, event.numbers, strict=True)
-        subset = [(u, n) for u, n in pairs if u in unit_ids]
+        seasons = event.season_numbers or (0,) * len(event.unit_ids)
+        rows = zip(event.unit_ids, event.numbers, seasons, strict=True)
+        subset = [(u, n, s) for u, n, s in rows if u in unit_ids]
         narrowed = dataclasses.replace(
             event,
-            unit_ids=tuple(u for u, _ in subset),
-            numbers=tuple(n for _, n in subset),
+            unit_ids=tuple(u for u, _, _ in subset),
+            numbers=tuple(n for _, n, _ in subset),
+            season_numbers=tuple(s for _, _, s in subset) if event.season_numbers else (),
         )
         try:
             if action == "notify":
