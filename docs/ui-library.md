@@ -23,3 +23,6 @@ signed-in user's entries from `GET /api/library`.
   `GET /api/library/franchises` ([franchise.md](franchise.md)). Entries are shown in one
   section per franchise, in watch/read order, with "N of M in your library"; pagination counts
   franchises. Filters, sort and view mode still apply.
+* **Group**: a toggle (URL `group=custom`, exclusive with the franchise toggle) shows your own
+  [groups](groups.md) as collapsed cards with an aggregate progress bar, expandable to labelled
+  members; entries in no group look as usual. Backed by `GET /api/groups/library`.

@@ -15,6 +15,8 @@ export interface LibraryParams {
   dir: "asc" | "desc" | "";
   /** Group entries by franchise (`group=franchise` in the URL). */
   group: boolean;
+  /** Show the user's own groups as collapsed cards (`group=custom`; excludes `group`). */
+  groups: boolean;
   /** 1-based. */
   page: number;
 }
@@ -33,6 +35,7 @@ export function parseParams(sp: URLSearchParams): LibraryParams {
     sort: SORTS.some((s) => s.id === sort) ? (sort as SortKey) : DEFAULT_SORT,
     dir: dir === "asc" || dir === "desc" ? dir : "",
     group: sp.get("group") === "franchise",
+    groups: sp.get("group") === "custom",
     page: Number.isFinite(page) && page > 0 ? page : 1,
   };
 }
@@ -46,7 +49,8 @@ export function toSearchParams(p: LibraryParams): URLSearchParams {
   if (p.genre) sp.set("genre", p.genre);
   if (p.sort !== DEFAULT_SORT) sp.set("sort", p.sort);
   if (p.dir) sp.set("dir", p.dir);
-  if (p.group) sp.set("group", "franchise");
+  if (p.groups) sp.set("group", "custom");
+  else if (p.group) sp.set("group", "franchise");
   if (p.page > 1) sp.set("page", String(p.page));
   return sp;
 }

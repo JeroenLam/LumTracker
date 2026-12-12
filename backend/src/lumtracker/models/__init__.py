@@ -15,6 +15,7 @@ from lumtracker.models.enums import (
     TitleKind,
     UnitKind,
 )
+from lumtracker.models.groups import LibraryGroup, LibraryGroupMember
 from lumtracker.models.integrations import (
     ConflictPolicy,
     IntegrationInstance,
@@ -57,6 +58,8 @@ __all__ = [
     "IntegrationInstance",
     "JobState",
     "LibraryEntry",
+    "LibraryGroup",
+    "LibraryGroupMember",
     "LibraryStatus",
     "Media",
     "MediaCredit",

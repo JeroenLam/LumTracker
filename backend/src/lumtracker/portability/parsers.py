@@ -32,6 +32,7 @@ from lumtracker.portability.schemas import (
     ExternalRef,
     ImportItem,
     ImportSource,
+    ParsedGroup,
     ParsedImport,
     RejectedItem,
     UnitMark,
@@ -430,4 +431,18 @@ def parse_backup(data: bytes) -> ParsedImport:
         raise ImportParseError(f"invalid backup at {where}: {first['msg']}") from exc
     parsed = ParsedImport(ImportSource.BACKUP)
     parsed.items = [backup_item(i, e) for i, e in enumerate(backup.entries)]
+    count = len(backup.entries)
+    for g, group in enumerate(backup.groups):
+        indexes = [m.entry_index for m in group.members]
+        if group.cover_entry_index is not None:
+            indexes.append(group.cover_entry_index)
+        if any(i >= count for i in indexes):
+            raise ImportParseError(f"invalid backup at groups.{g}: refers to a missing entry")
+        parsed.groups.append(
+            ParsedGroup(
+                group.name,
+                tuple((m.entry_index, m.label) for m in group.members),
+                group.cover_entry_index,
+            )
+        )
     return parsed

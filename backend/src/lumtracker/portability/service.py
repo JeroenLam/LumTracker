@@ -8,6 +8,7 @@ are materialised through :class:`AggregationService` with bounded concurrency.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from collections import defaultdict
 from collections.abc import Iterator, Sequence
@@ -19,9 +20,11 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from lumtracker.aggregation.service import AggregationService
+from lumtracker.groups import service as groups_service
 from lumtracker.library.service import PROGRESS_KINDS
 from lumtracker.models import (
     LibraryEntry,
+    LibraryGroup,
     MediaType,
     MediaUnit,
     ProgressSource,
@@ -46,6 +49,8 @@ from lumtracker.portability.schemas import (
     BackupDocument,
     BackupEntry,
     BackupExternalId,
+    BackupGroup,
+    BackupGroupMember,
     BackupMedia,
     BackupUnit,
     CommitReport,
@@ -59,6 +64,7 @@ from lumtracker.portability.schemas import (
     ImportSource,
     MatchedOut,
     Outcome,
+    ParsedGroup,
     ParsedImport,
     ProblemOut,
     RefOut,
@@ -132,9 +138,31 @@ async def export_backup(session: AsyncSession, user_id: int) -> BackupDocument:
                 completed_at=progress.completed_at,
             )
         )
+    index_of = {e.id: i for i, e in enumerate(entries)}
+    media_of = {e.id: e.media_id for e in entries}
+    groups = (
+        await session.scalars(
+            select(LibraryGroup).where(LibraryGroup.user_id == user_id).order_by(LibraryGroup.id)
+        )
+    ).unique()
+    backup_groups: list[BackupGroup] = []
+    for group in groups:
+        members = [m for m in group.members if m.entry_id in index_of]
+        cover = next((m for m in members if media_of[m.entry_id] == group.cover_media_id), None)
+        backup_groups.append(
+            BackupGroup(
+                name=group.name,
+                cover_entry_index=index_of[cover.entry_id] if cover else None,
+                members=[
+                    BackupGroupMember(entry_index=index_of[m.entry_id], label=m.label)
+                    for m in members
+                ],
+            )
+        )
     return BackupDocument(
         version=BACKUP_VERSION,
         exported_at=utcnow(),
+        groups=backup_groups,
         entries=[
             BackupEntry(
                 media=BackupMedia(
@@ -163,6 +191,50 @@ async def export_backup(session: AsyncSession, user_id: int) -> BackupDocument:
     )
 
 
+async def restore_groups(
+    session: AsyncSession,
+    user_id: int,
+    groups: Sequence[ParsedGroup],
+    media_by_index: dict[int, int],
+    warnings: list[str],
+) -> int:
+    """Recreate the groups of a backup; returns how many were created or extended.
+
+    A group is matched to an existing one of the same name, so restoring twice changes nothing.
+    Members whose entry could not be restored, or that already sit in a group, are skipped
+    with a warning.
+    """
+    entries = await load_entries(session, user_id, set(media_by_index.values()))
+    existing = {g.name: g for g in await groups_service.list_groups(session, user_id)}
+    taken = await groups_service.membership(session, user_id)
+    restored = 0
+    for parsed in groups:
+        group = existing.get(parsed.name)
+        changed = group is None
+        if group is None:
+            group = await groups_service.create_group(session, user_id, parsed.name)
+            existing[parsed.name] = group
+        for index, label in parsed.members:
+            entry = entries.get(media_by_index.get(index, -1))
+            if entry is None:
+                warnings.append(f"group {parsed.name!r}: a member was not restored and is skipped")
+            elif entry.id in taken:
+                if taken[entry.id].group_id != group.id:
+                    warnings.append(
+                        f"group {parsed.name!r}: {entry.media.title!r} is already in another group"
+                    )
+            else:
+                await groups_service.add_member(session, user_id, group, entry.id, label)
+                taken[entry.id] = group.members[-1]
+                changed = True
+        cover = media_by_index.get(parsed.cover_index) if parsed.cover_index is not None else None
+        if cover is not None and group.cover_media_id is None:
+            with contextlib.suppress(groups_service.GroupError):
+                await groups_service.set_cover(session, group, cover)
+        restored += changed
+    return restored
+
+
 # --- helpers ---------------------------------------------------------------------------------
 
 
@@ -187,6 +259,8 @@ class _Outcome:
     kind: Outcome
     reason: str = ""
     warnings: list[str] = field(default_factory=list)
+    #: The local media the entry resolved to (when it did).
+    media_id: int | None = None
 
 
 def merge_parsed(source: ImportSource, parts: Sequence[ParsedImport]) -> ParsedImport:
@@ -356,6 +430,7 @@ class PortabilityService:
         problems: list[ProblemOut] = []
         warnings = list(parsed.warnings)
         created = updated = 0
+        media_by_index: dict[int, int] = {}
         for rejected in parsed.rejected:
             counters.record("unmatched")
             problems.append(
@@ -386,6 +461,8 @@ class PortabilityService:
                 async with locks[(item.media_type, item.refs[0] if item.refs else None)]:
                     outcome = await self._process(user_id, item, res, options.on_conflict)
                 counters.record(outcome.kind)
+                if outcome.media_id is not None:
+                    media_by_index[item.index] = outcome.media_id
                 warnings.extend(f"{item.title}: {w}" for w in [*item.warnings, *outcome.warnings])
                 if outcome.kind == "created":
                     created += 1
@@ -398,6 +475,13 @@ class PortabilityService:
 
         await asyncio.gather(*(worker() for _ in range(self._concurrency)))
         problems.sort(key=lambda p: p.index)
+        restored = 0
+        if parsed.groups:
+            async with self._factory() as session:
+                restored = await restore_groups(
+                    session, user_id, parsed.groups, media_by_index, warnings
+                )
+                await session.commit()
         return CommitReport(
             source=parsed.source,
             total=parsed.total,
@@ -408,6 +492,7 @@ class PortabilityService:
             failed=counters.failed,
             problems=problems,
             warnings=_cap(warnings),
+            groups_restored=restored,
         )
 
     async def _process(
@@ -472,19 +557,19 @@ class PortabilityService:
             session.add(entry)
             await session.flush()
             notes.extend(await self._sync_units(session, entry, item, replace=False))
-            return _Outcome("created", warnings=notes)
+            return _Outcome("created", warnings=notes, media_id=media_id)
         if policy is ConflictPolicy.SKIP:
-            return _Outcome("skipped", "already in your library", notes)
+            return _Outcome("skipped", "already in your library", notes, media_id)
         overwrite = policy is ConflictPolicy.OVERWRITE
         applied = values if overwrite else merge_values(existing, values)
         if not entry_changes(existing, applied):
-            return _Outcome("skipped", "already up to date", notes)
+            return _Outcome("skipped", "already up to date", notes, media_id)
         for name, value in applied.items():
             setattr(existing, name, value)
         if item.exact or "progress" in applied or "progress_volumes" in applied:
             notes.extend(await self._sync_units(session, existing, item, replace=overwrite))
         await session.flush()
-        return _Outcome("updated", warnings=notes)
+        return _Outcome("updated", warnings=notes, media_id=media_id)
 
     async def _sync_units(
         self, session: AsyncSession, entry: LibraryEntry, item: ImportItem, *, replace: bool

@@ -6,6 +6,7 @@ import { mediaType } from "@/config/mediaTypes";
 import { statusLabel } from "@/features/library/statuses";
 import { useEntryDetail, useMedia, type MediaDetail } from "./api";
 import { MediaIntegrations } from "@/features/integrations/MediaIntegrations";
+import { GroupsPanel } from "@/features/groups/GroupsPanel";
 import { FranchisePanel } from "@/features/franchise/FranchisePanel";
 import { SimilarWorks } from "@/features/discover/SimilarWorks";
 import { LibraryPanel } from "./LibraryPanel";
@@ -110,6 +111,7 @@ function Detail({ media }: { media: MediaDetail }) {
       <LibraryPanel media={media} entry={entry} />
       <MediaIntegrations mediaId={media.id} />
       <FranchisePanel mediaId={media.id} />
+      <GroupsPanel mediaId={media.id} entryId={media.library_entry_id} />
       <SimilarWorks mediaId={media.id} />
 
       {media.description && (

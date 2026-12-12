@@ -61,4 +61,8 @@ whole component so an untracked middle part still orders its neighbours). A grou
 the position of its first matching entry in the plain listing. Works with no relations are
 groups of one. `GET /api/library` is unchanged.
 
+Franchises are automatic. To combine entries by hand (and order and label them yourself) use
+[library groups](groups.md); *Suggest from franchise* there pre-fills a group from this
+franchise.
+
 See [ui-library.md](ui-library.md) and [ui-media.md](ui-media.md) for the UI.

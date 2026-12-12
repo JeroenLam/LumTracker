@@ -1,6 +1,8 @@
 import type { RouteObject } from "react-router-dom";
 import { Navigate } from "react-router-dom";
 import { RequireAuth } from "@/auth/RequireAuth";
+import { GroupPage } from "@/features/groups/GroupPage";
+import { GroupsPage } from "@/features/groups/GroupsPage";
 import { MediaPage } from "@/features/media/MediaPage";
 import { Shell } from "@/layout/Shell";
 import { AutomationPage } from "@/pages/AutomationPage";
@@ -29,6 +31,8 @@ export const routes: RouteObject[] = [
           { path: "search", element: <SearchPage /> },
           { path: "discover", element: <DiscoverPage /> },
           { path: "media/:id", element: <MediaPage /> },
+          { path: "groups", element: <GroupsPage /> },
+          { path: "groups/:id", element: <GroupPage /> },
           { path: "calendar", element: <CalendarPage /> },
           { path: "stats", element: <StatsPage /> },
           { path: "automation", element: <AutomationPage /> },

@@ -91,6 +91,16 @@ class RejectedItem:
     reason: str
 
 
+@dataclass(frozen=True, slots=True)
+class ParsedGroup:
+    """A group of a backup: members are :attr:`ImportItem.index` values, in group order."""
+
+    name: str
+    members: tuple[tuple[int, str | None], ...]
+    #: Item index of the member whose media is the cover.
+    cover_index: int | None = None
+
+
 @dataclass(slots=True)
 class ParsedImport:
     """The result of parsing an upload or a fetched list."""
@@ -99,6 +109,9 @@ class ParsedImport:
     items: list[ImportItem] = field(default_factory=list)
     rejected: list[RejectedItem] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+
+    #: Library groups (backups only).
+    groups: list[ParsedGroup] = field(default_factory=list)
 
     @property
     def total(self) -> int:
@@ -151,6 +164,22 @@ class BackupEntry(BaseModel):
     completed_units: list[BackupUnit] = Field(default_factory=list)
 
 
+class BackupGroupMember(BaseModel):
+    """A group member, by its place in ``entries``."""
+
+    entry_index: int = Field(ge=0)
+    label: str | None = Field(default=None, max_length=100)
+
+
+class BackupGroup(BaseModel):
+    """A user-defined library group (see ``docs/groups.md``); members are in group order."""
+
+    name: str = Field(min_length=1, max_length=200)
+    #: Place in ``entries`` of the member whose cover represents the group.
+    cover_entry_index: int | None = Field(default=None, ge=0)
+    members: list[BackupGroupMember] = Field(default_factory=list)
+
+
 class BackupDocument(BaseModel):
     """The native, versioned backup document."""
 
@@ -158,6 +187,8 @@ class BackupDocument(BaseModel):
     version: int = Field(default=BACKUP_VERSION, ge=1)
     exported_at: datetime
     entries: list[BackupEntry]
+    #: Absent in backups made before groups existed.
+    groups: list[BackupGroup] = Field(default_factory=list)
 
 
 # --- preview report --------------------------------------------------------------------------
@@ -264,6 +295,8 @@ class CommitReport(BaseModel):
     failed: int
     problems: list[ProblemOut]
     warnings: list[str]
+    #: Groups of a backup that were created or received members.
+    groups_restored: int = 0
 
 
 class Counters(BaseModel):

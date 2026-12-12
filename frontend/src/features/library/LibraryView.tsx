@@ -4,6 +4,8 @@ import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
 import { MEDIA_TYPES } from "@/config/mediaTypes";
 import { useOnline } from "@/pwa/useOnline";
+import { entriesOf, useGroupedLibrary } from "@/features/groups/api";
+import { GroupedLibrary } from "@/features/groups/GroupedLibrary";
 import { useLibraryFranchises, useLibraryList, useLibraryStats, useUpdateEntry } from "./api";
 import type { Entry } from "./api";
 import { EntryItem } from "./EntryItem";
@@ -68,7 +70,8 @@ export function LibraryView() {
   const flat = useLibraryList(params);
   const grouped = useLibraryFranchises(params);
   // Both hooks share the page/filter state; only the active one is fetched.
-  const list = params.group ? grouped : flat;
+  const customGroups = useGroupedLibrary(params);
+  const list = params.groups ? customGroups : params.group ? grouped : flat;
   const stats = useLibraryStats();
   const update = useUpdateEntry();
   const online = useOnline();
@@ -90,12 +93,14 @@ export function LibraryView() {
   ];
 
   const total = list.data?.total ?? 0;
-  const unit = params.group ? "franchise" : "entry";
+  const unit = params.groups ? "item" : params.group ? "franchise" : "entry";
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const filtered = Boolean(params.q || params.genre || params.type || params.status);
-  const shown: Entry[] = params.group
-    ? (grouped.data?.items ?? []).flatMap((g) => g.entries)
-    : (flat.data?.items ?? []);
+  const shown: Entry[] = params.groups
+    ? entriesOf(customGroups.data?.items ?? [])
+    : params.group
+      ? (grouped.data?.items ?? []).flatMap((g) => g.entries)
+      : (flat.data?.items ?? []);
   const genres = [...new Set(shown.flatMap((e) => e.media.genres))].sort();
 
   return (
@@ -188,10 +193,18 @@ export function LibraryView() {
         <button
           type="button"
           aria-pressed={params.group}
-          onClick={() => patch({ group: !params.group })}
+          onClick={() => patch({ group: !params.group, groups: false })}
           className={`${field} ${params.group ? "!bg-brand-600 !text-white" : ""}`}
         >
           Group by franchise
+        </button>
+        <button
+          type="button"
+          aria-pressed={params.groups}
+          onClick={() => patch({ groups: !params.groups, group: false })}
+          className={`${field} ${params.groups ? "!bg-brand-600 !text-white" : ""}`}
+        >
+          Group
         </button>
         <div className="ml-auto">
           <ViewToggle view={view} onChange={setView} />
@@ -231,7 +244,14 @@ export function LibraryView() {
         )
       ) : (
         <>
-          {params.group ? (
+          {params.groups ? (
+            <GroupedLibrary
+              items={customGroups.data?.items ?? []}
+              view={view}
+              readOnly={!online}
+              onUpdate={(id, p) => update.mutate({ id, patch: p })}
+            />
+          ) : params.group ? (
             <div className="space-y-6">
               {grouped.data?.items.map((g) => (
                 <section key={g.key} aria-label={`Franchise ${g.title}`} className="space-y-2">
@@ -278,7 +298,7 @@ export function LibraryView() {
               Previous
             </button>
             <span>
-              Page {params.page} of {pages} · {total} {total === 1 ? unit : unit === "entry" ? "entries" : "franchises"}
+              Page {params.page} of {pages} · {total} {total === 1 ? unit : unit === "entry" ? "entries" : `${unit}s`}
             </span>
             <button
               type="button"

@@ -26,7 +26,7 @@ export function useLibraryList(p: LibraryParams) {
     queryKey: [...KEY, "list", query],
     queryFn: async () => unwrap(await api.GET("/api/library", { params: { query } })),
     placeholderData: keepPreviousData,
-    enabled: !p.group,
+    enabled: !p.group && !p.groups,
   });
 }
 
