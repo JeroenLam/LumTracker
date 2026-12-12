@@ -24,6 +24,9 @@ the library, search and relation links all point here.
   see [franchise.md](franchise.md)): an ordered list of the franchise's works with your status
   and progress per part, links to each, the current work highlighted, and a note when the
   franchise was truncated. Hidden when the work has no related works.
+* **Groups** (`features/groups/GroupsPanel.tsx`, see [groups.md](groups.md)): shown for works in
+  your library; the group the work is in (with label and place), or add it to a group, create
+  one, or pre-fill one with *Suggest from franchise*.
 * **States**: spinner while loading, a "Not found" page on 404 (or a non-numeric id), an
   inline error for anything else.
 

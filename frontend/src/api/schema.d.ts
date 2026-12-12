@@ -352,6 +352,169 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Groups
+         * @description All of the user's groups (by name) with members and aggregate progress.
+         */
+        get: operations["list_groups_api_groups_get"];
+        put?: never;
+        /**
+         * Create Group
+         * @description Create a group, optionally with members (in the given order).
+         */
+        post: operations["create_group_api_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/groups/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Grouped Library
+         * @description The library with each group collapsed into one item; ``limit``/``offset`` count items.
+         *
+         *     Same filters and sort keys as ``GET /api/library``. A group appears where its first
+         *     matching member would in the plain listing and lists the matching members in group order;
+         *     its totals always cover every member. Entries in no group appear as usual.
+         */
+        get: operations["grouped_library_api_groups_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/groups/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Members
+         * @description The user's library entries in the franchise of ``media_id``, in watch/read order.
+         *
+         *     Nothing is created; the caller picks from the candidates and creates a group or adds
+         *     members. Entries already in a group are flagged with ``group_id``.
+         */
+        post: operations["suggest_members_api_groups_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Group
+         * @description One group with all its members.
+         */
+        get: operations["get_group_api_groups__group_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Group
+         * @description Delete a group. Its entries stay in the library.
+         */
+        delete: operations["delete_group_api_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Group
+         * @description Rename a group and/or choose its cover.
+         */
+        patch: operations["update_group_api_groups__group_id__patch"];
+        trace?: never;
+    };
+    "/api/groups/{group_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Member
+         * @description Add a library entry to the group. An entry can be in one group at a time (409).
+         */
+        post: operations["add_member_api_groups__group_id__members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/groups/{group_id}/members/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Member
+         * @description Take an entry out of the group (it stays in the library).
+         */
+        delete: operations["remove_member_api_groups__group_id__members__entry_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Member
+         * @description Set or clear a member's label.
+         */
+        patch: operations["update_member_api_groups__group_id__members__entry_id__patch"];
+        trace?: never;
+    };
+    "/api/groups/{group_id}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder Members
+         * @description Set the member order: every member's entry id exactly once.
+         */
+        put: operations["reorder_members_api_groups__group_id__order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -1262,6 +1425,8 @@ export interface components {
              * @constant
              */
             format: "lumtracker-backup";
+            /** Groups */
+            groups?: components["schemas"]["BackupGroup"][];
             /**
              * Version
              * @default 1
@@ -1308,6 +1473,28 @@ export interface components {
             media_type: components["schemas"]["MediaType"];
             /** Provider */
             provider: string;
+        };
+        /**
+         * BackupGroup
+         * @description A user-defined library group (see ``docs/groups.md``); members are in group order.
+         */
+        BackupGroup: {
+            /** Cover Entry Index */
+            cover_entry_index?: number | null;
+            /** Members */
+            members?: components["schemas"]["BackupGroupMember"][];
+            /** Name */
+            name: string;
+        };
+        /**
+         * BackupGroupMember
+         * @description A group member, by its place in ``entries``.
+         */
+        BackupGroupMember: {
+            /** Entry Index */
+            entry_index: number;
+            /** Label */
+            label?: string | null;
         };
         /**
          * BackupMedia
@@ -1444,6 +1631,11 @@ export interface components {
             created: number;
             /** Failed */
             failed: number;
+            /**
+             * Groups Restored
+             * @default 0
+             */
+            groups_restored: number;
             /** Problems */
             problems: components["schemas"]["ProblemOut"][];
             /** Skipped */
@@ -1858,6 +2050,115 @@ export interface components {
             /** Position */
             position: number;
         };
+        /**
+         * GroupCreate
+         * @description A new group, optionally with its first members in order.
+         */
+        GroupCreate: {
+            /** Cover Media Id */
+            cover_media_id?: number | null;
+            /** Members */
+            members?: components["schemas"]["NewMember"][];
+            /** Name */
+            name: string;
+        };
+        /**
+         * GroupList
+         * @description All of the user's groups.
+         */
+        GroupList: {
+            /** Items */
+            items: components["schemas"]["GroupOut"][];
+        };
+        /**
+         * GroupMemberOut
+         * @description One member of a group: the user's library entry plus its place and label.
+         */
+        GroupMemberOut: {
+            entry: components["schemas"]["EntryOut"];
+            /** Label */
+            label: string | null;
+            /** Position */
+            position: number;
+        };
+        /**
+         * GroupOut
+         * @description A group with its aggregate progress.
+         */
+        GroupOut: {
+            /** Completed Members */
+            completed_members: number;
+            /** Completed Units */
+            completed_units: number;
+            /** Cover Media Id */
+            cover_media_id: number | null;
+            /** Cover Url */
+            cover_url: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Member Count */
+            member_count: number;
+            /** Members */
+            members: components["schemas"]["GroupMemberOut"][];
+            /** Name */
+            name: string;
+            /** Total Units */
+            total_units: number;
+            /** Unknown Total Members */
+            unknown_total_members: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * GroupUpdate
+         * @description Fields to change; send only what changes (``cover_media_id: null`` resets the cover).
+         */
+        GroupUpdate: {
+            /** Cover Media Id */
+            cover_media_id?: number | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** GroupedEntryItem */
+        GroupedEntryItem: {
+            entry: components["schemas"]["EntryOut"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "entry";
+        };
+        /** GroupedGroupItem */
+        GroupedGroupItem: {
+            group: components["schemas"]["GroupOut"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "group";
+        };
+        /**
+         * GroupedPage
+         * @description A page of the library with grouped entries collapsed into their group.
+         */
+        GroupedPage: {
+            /** Items */
+            items: (components["schemas"]["GroupedGroupItem"] | components["schemas"]["GroupedEntryItem"])[];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2254,6 +2555,38 @@ export interface components {
          * @enum {string}
          */
         MediaType: "anime" | "manga" | "movie" | "series";
+        /** MemberAdd */
+        MemberAdd: {
+            /** Entry Id */
+            entry_id: number;
+            /** Label */
+            label?: string | null;
+            /** Position */
+            position?: number | null;
+        };
+        /**
+         * MemberUpdate
+         * @description ``label: null`` (or blank) clears the label.
+         */
+        MemberUpdate: {
+            /** Label */
+            label?: string | null;
+        };
+        /** NewMember */
+        NewMember: {
+            /** Entry Id */
+            entry_id: number;
+            /** Label */
+            label?: string | null;
+        };
+        /**
+         * OrderBody
+         * @description Every member's entry id exactly once, in the new order.
+         */
+        OrderBody: {
+            /** Entry Ids */
+            entry_ids: number[];
+        };
         /**
          * Page
          * @description A page of library entries.
@@ -2696,6 +3029,27 @@ export interface components {
             /** Setup Required */
             setup_required: boolean;
             user?: components["schemas"]["UserOut"] | null;
+        };
+        /**
+         * SuggestedMember
+         * @description A library entry of the requested work's franchise.
+         */
+        SuggestedMember: {
+            entry: components["schemas"]["EntryOut"];
+            /** Group Id */
+            group_id: number | null;
+            /** Suggested Label */
+            suggested_label: string | null;
+        };
+        /**
+         * Suggestion
+         * @description Candidate members for a group, from the computed franchise (``docs/franchise.md``).
+         */
+        Suggestion: {
+            /** Candidates */
+            candidates: components["schemas"]["SuggestedMember"][];
+            /** Media Id */
+            media_id: number;
         };
         /**
          * SyncDirection
@@ -3544,6 +3898,363 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_groups_api_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupList"];
+                };
+            };
+        };
+    };
+    create_group_api_groups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grouped_library_api_groups_library_get: {
+        parameters: {
+            query?: {
+                media_type?: components["schemas"]["MediaType"] | null;
+                status?: components["schemas"]["LibraryStatus"] | null;
+                genre?: string | null;
+                /** @description Title search */
+                q?: string | null;
+                sort?: components["schemas"]["SortKey"];
+                descending?: boolean | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupedPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_members_api_groups_suggest_post: {
+        parameters: {
+            query: {
+                /** @description A media item whose franchise to look at */
+                media_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_group_api_groups__group_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_group_api_groups__group_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_group_api_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_member_api_groups__group_id__members_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_member_api_groups__group_id__members__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_member_api_groups__group_id__members__entry_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_members_api_groups__group_id__order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
                 };
             };
             /** @description Validation Error */

@@ -214,6 +214,10 @@ discovery only; see [sources.md](sources.md).
 
 Related works grouped into franchises on read; see [franchise.md](franchise.md).
 
+## Groups
+
+User-defined, stored groups of library entries; see [groups.md](groups.md).
+
 ## Import / export
 
 MAL XML, AniList and native JSON backups with a dry-run preview and background import

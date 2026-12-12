@@ -64,6 +64,7 @@ used for matching. Partial dates are ignored.
                                    "source": "manual", "completed_at": "..."}]}]}
 ```
 
+Backups also carry a `groups` array (see [groups.md](groups.md#backup-and-restore)).
 Documents with a newer `version` are refused. Restoring is exact: values that are `null` in
 the backup clear the field. Consumed units are matched by `(kind, season, number)`; units the
 local media does not have are skipped with a warning.
