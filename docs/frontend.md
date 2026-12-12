@@ -74,6 +74,23 @@ and an unknown total gives a striped, value-less bar. It is a `role="progressbar
 "Progress for <title>" with `aria-valuenow`/`aria-valuemax` (omitted when indeterminate). Its
 height is fixed, so there is no layout shift.
 
+### Per-season progress and release year
+
+Entries with two or more seasons (`entry.seasons`) replace the single bar with
+`features/library/SegmentedProgress.tsx`: one `ProgressMeter` segment per season (specials last and
+dimmed), separated by small gaps and filled by that season's `completed_count` / `unit_count`.
+Segment width is the season's share of all episodes, never below 8 % (`segmentShares` in
+`seasons.ts`) so a two-episode season stays visible. Each segment is a `role="progressbar"` named
+"Season 2: 5 of 12" with the same text as its tooltip, the set is a `role="group"`, and a compact
+`aria-hidden` legend ("S1 12/12 · S2 5/12 · SP 1/2") sits under the bar on one truncated line, so
+nothing shifts. `EntryProgress` picks the segmented bar or the unchanged single bar (anime, manga,
+films, single-season series) and is used by library cards (grid and list) and group members
+(`MemberControls`); the group card's aggregate bar stays a unit total. Season expander below is kept.
+
+The release year comes from `media.year` (start date's year, else `season_year`, else null) and is
+shown with the format ("2023 · TV", `features/library/meta.ts`) on grid cards, list rows and group
+member rows; a group card shows the earliest year among its members.
+
 ### Season rows
 
 `features/library/SeasonRows.tsx` splits a series per season, Sonarr style. `EntryItem` mounts

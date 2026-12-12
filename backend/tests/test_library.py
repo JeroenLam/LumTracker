@@ -47,6 +47,8 @@ def seed(auth_client: TestClient) -> Seed:
         genres: tuple[str, ...] = (),
         duration: int | None = 24,
         cover: bool = False,
+        start_date: date | None = None,
+        season_year: int | None = None,
     ) -> int:
         async def run() -> int:
             async with factory() as s:
@@ -57,6 +59,8 @@ def seed(auth_client: TestClient) -> Seed:
                     unit_count=unit_count,
                     volume_count=volumes or None,
                     unit_duration_minutes=duration,
+                    start_date=start_date,
+                    season_year=season_year,
                 )
                 media.titles = [MediaTitle(kind=TitleKind.NATIVE, title=f"{title} (native)")]
                 found = {
@@ -434,3 +438,20 @@ def test_apply_changes_ignores_unset_progress_none() -> None:
 
 def test_today_helper_is_utc_date() -> None:
     assert isinstance(service._today(), date)
+
+
+def test_media_summary_year_from_start_date_then_season_year(
+    auth_client: TestClient, seed: Seed
+) -> None:
+    ids = {
+        "dated": seed("Dated", start_date=date(2023, 9, 29), season_year=2020),
+        "seasonal": seed("Seasonal", season_year=2021),
+        "unknown": seed("Unknown"),
+    }
+    for media_id in ids.values():
+        assert auth_client.post("/api/library", json={"media_id": media_id}).status_code == 201
+    years = {
+        e["media"]["title"]: e["media"]["year"]
+        for e in auth_client.get("/api/library").json()["items"]
+    }
+    assert years == {"Dated": 2023, "Seasonal": 2021, "Unknown": None}

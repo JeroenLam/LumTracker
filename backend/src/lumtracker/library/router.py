@@ -67,6 +67,8 @@ class MediaSummary(BaseModel):
     volume_count: int | None
     cover_url: str | None
     genres: list[str]
+    #: Release year: the start date's year, else the season year; null when unknown.
+    year: int | None = None
 
     @classmethod
     def of(cls, media: Media, language: TitleLanguage) -> Self:
@@ -83,6 +85,7 @@ class MediaSummary(BaseModel):
             volume_count=media.volume_count,
             cover_url=cover.url if cover else None,
             genres=sorted(g.name for g in media.genres),
+            year=media.start_date.year if media.start_date else media.season_year,
         )
 
 
