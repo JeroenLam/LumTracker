@@ -1,0 +1,15 @@
+{
+  "data": [
+    {"node": {"id": 52991, "title": "Sousou no Frieren",
+      "main_picture": {"medium": "https://cdn.myanimelist.net/images/anime/1015/138006.jpg", "large": "https://cdn.myanimelist.net/images/anime/1015/138006l.jpg"},
+      "alternative_titles": {"synonyms": [], "en": "Frieren: Beyond Journey's End", "ja": "葬送のフリーレン"},
+      "start_date": "2023-09-29", "media_type": "tv",
+      "synopsis": "The demon king has been defeated.\n\n[Written by MAL Rewrite]"}},
+    {"node": {"id": 59978, "title": "Sousou no Frieren 2nd Season",
+      "main_picture": {"medium": "https://cdn.myanimelist.net/images/anime/1/2.jpg"},
+      "alternative_titles": {"synonyms": []},
+      "start_date": "2026-01", "media_type": "unknown"}},
+    {"node": {"id": 52991, "title": "Sousou no Frieren", "media_type": "tv"}}
+  ],
+  "paging": {"next": "https://api.myanimelist.net/v2/anime?offset=100&q=frieren"}
+}

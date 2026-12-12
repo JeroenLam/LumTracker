@@ -1,0 +1,8 @@
+{
+  "data": [
+    {"node": {"id": 52991, "title": "Sousou no Frieren", "start_date": "2023-09-29", "media_type": "tv"}},
+    {"node": {"id": 100, "title": "New Show", "start_date": "2023-10-01", "media_type": "ona"}}
+  ],
+  "paging": {},
+  "season": {"year": 2023, "season": "fall"}
+}

@@ -1,0 +1,9 @@
+{
+  "id": 52991,
+  "title": "Sousou no Frieren",
+  "recommendations": [
+    {"node": {"id": 11, "title": "Few Votes"}, "num_recommendations": 2},
+    {"node": {"id": 22, "title": "Many Votes", "main_picture": {"medium": "https://cdn.myanimelist.net/images/anime/9/9.jpg"}}, "num_recommendations": 40},
+    {"node": {"id": 33, "title": "No Count"}}
+  ]
+}

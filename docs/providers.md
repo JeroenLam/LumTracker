@@ -133,7 +133,10 @@ LUMTRACKER_PROVIDERS__ANILIST__ENABLED=false
 
 A provider with `requires_api_key=True` and no key is reported as disabled (with the reason)
 instead of crashing startup. `GET /api/providers` lists every provider, its capabilities and
-state; secret option values are never returned.
+state; secret option values are never returned. The credential is `api_key` unless the
+capabilities set `credential_option` (MyAnimeList uses `client_id`, see
+[providers/mal.md](providers/mal.md)); `default_priority` sets the merge priority used when the
+configuration gives none.
 
 ## Testing: the contract suite
 

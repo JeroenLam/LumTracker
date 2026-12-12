@@ -1,0 +1,23 @@
+{
+  "id": 2,
+  "title": "Berserk",
+  "main_picture": {"medium": "https://cdn.myanimelist.net/images/manga/1/157897.jpg"},
+  "alternative_titles": {"synonyms": ["Berserk: The Prototype"], "en": "Berserk", "ja": "ベルセルク"},
+  "start_date": "1989-08-25",
+  "synopsis": "Guts, a former mercenary.",
+  "mean": 9.47,
+  "status": "currently_publishing",
+  "genres": [{"id": 1, "name": "Action"}, {"id": 12, "name": "Hentai"}],
+  "media_type": "manga",
+  "nsfw": "black",
+  "num_volumes": 0,
+  "num_chapters": 0,
+  "authors": [
+    {"node": {"id": 1868, "first_name": "Kentarou", "last_name": "Miura"}, "role": "Story & Art"},
+    {"node": {"id": 5, "first_name": "", "last_name": "Studio Gaga"}, "role": "Art"},
+    {"node": {"id": 6, "first_name": "", "last_name": ""}, "role": "Art"}
+  ],
+  "serialization": [{"node": {"id": 2, "name": "Young Animal"}, "role": ""}],
+  "related_anime": [{"node": {"id": 33, "title": "Kenpuu Denki Berserk"}, "relation_type": "adaptation", "relation_type_formatted": "Adaptation"}],
+  "related_manga": [{"node": {"id": 3, "title": "Berserk Gaiden"}, "relation_type": "side_story", "relation_type_formatted": "Side story"}]
+}

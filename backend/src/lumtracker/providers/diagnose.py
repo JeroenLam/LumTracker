@@ -25,6 +25,8 @@ import httpx
 #: One cheap, public, unauthenticated URL per provider.
 PROBES: dict[str, str] = {
     "jikan": "https://api.jikan.moe/v4/anime?q=spy&limit=1&sfw=true",
+    # No Client ID is sent: a 4xx answer still proves DNS, TCP and TLS work.
+    "mal": "https://api.myanimelist.net/v2/anime?q=spy&limit=1",
     "anilist": "https://graphql.anilist.co/",
     "mangadex": "https://api.mangadex.org/ping",
     "tmdb": "https://api.themoviedb.org/3/configuration",

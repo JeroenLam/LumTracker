@@ -60,8 +60,8 @@ api_key = "..."
 enabled = false
 ```
 
-TMDB (`api_key`) and MyAnimeList (`client_id`) are the providers that need a key; it is shown as disabled, with the reason, in
-`GET /api/providers` until one is set.
+TMDB (`api_key`) and MyAnimeList ([providers/mal.md](providers/mal.md), `client_id`) need a
+credential; each is shown as disabled, with the reason, in `GET /api/providers` until it is set.
 
 ## Aggregation (`aggregation`)
 

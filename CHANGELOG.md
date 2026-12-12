@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `.env.example` and compose placeholders for the timezone, secret key, setup token and provider keys (TMDB, MyAnimeList). An empty `LUMTRACKER_AUTH__SETUP_TOKEN` now means no token.
-
+- MyAnimeList provider `mal` (official API v2, needs a Client ID via `providers.mal.client_id` / `LUMTRACKER_PROVIDERS__MAL__CLIENT_ID`; reported as disabled until set, like TMDB): anime and manga search, details, relations, seasonal/ranking discovery and recommendations. Providers can now declare their credential option (`credential_option`) and a `default_priority`. See `docs/providers/mal.md`.
 - Jikan `force_ipv4` option: connect over IPv4 only, for hosts where `ConnectTimeout` is caused by a dead IPv6 route.
 
 - Title language: a per-user setting (*Settings > Display*, `GET`/`PATCH /api/me/preferences`, migration `0013`) for which title of a work is shown: English (default; falls back to romaji, then the stored title), Romaji, Native or the provider's default. It is applied server side in the library, media page, search and discovery results, calendar and iCal feed, franchise views, stats recap, relink preview, import preview and automation notifications, and `sort=title` orders by the displayed title. Search hits now carry the English/romaji/native titles of every provider so the choice also applies before a work is added; the media page lists the other titles as *Also known as*. Responses gained `original_title` (the stored title). See `docs/titles.md`.

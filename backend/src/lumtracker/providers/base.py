@@ -23,8 +23,12 @@ class ProviderCapabilities:
     #: Release/airing dates are available, so it can drive "new episode" detection.
     has_schedule: bool = False
     has_images: bool = True
-    #: ``options['api_key']`` is mandatory.
+    #: The credential option (``credential_option``, ``api_key`` unless overridden) is mandatory.
     requires_api_key: bool = False
+    #: Name of the mandatory credential option (MyAnimeList calls its key ``client_id``).
+    credential_option: str = "api_key"
+    #: Priority used when the configuration sets none (lower = preferred when merging).
+    default_priority: int = 100
     #: Option names the provider understands (documented in the settings UI).
     options: tuple[str, ...] = field(default=())
     #: Lists :meth:`MetadataProvider.discover` can produce (empty: no discovery). Declaring any
