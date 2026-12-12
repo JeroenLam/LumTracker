@@ -59,6 +59,10 @@ def registered_provider_classes() -> dict[str, type[MetadataProvider]]:
     return dict(_PROVIDER_CLASSES)
 
 
+def _article(word: str) -> str:
+    return "an" if word[:1] in "aeiou" else "a"
+
+
 class ProviderRegistry:
     """The set of provider instances for this installation."""
 
@@ -81,17 +85,20 @@ class ProviderRegistry:
             logger.warning("Configuration for unknown provider %r ignored", unknown)
         for name, cls in self._classes.items():
             cfg = self._configs.get(name, ProviderConfig())
-            self._priority[name] = cfg.priority
+            explicit = "priority" in cfg.model_fields_set
+            self._priority[name] = cfg.priority if explicit else cls.capabilities.default_priority
             self._enabled[name] = cfg.enabled
             if cfg.enabled:
                 self._build(name, cls, cfg)
 
     def _build(self, name: str, cls: type[MetadataProvider], cfg: ProviderConfig) -> None:
         options = cfg.options
-        if cls.capabilities.requires_api_key and not options.get("api_key"):
+        credential = cls.capabilities.credential_option
+        if cls.capabilities.requires_api_key and not options.get(credential):
             msg = (
-                f"{cls.display_name} requires an api_key: set providers.{name}.api_key in "
-                f"config.toml or LUMTRACKER_PROVIDERS__{name.upper()}__API_KEY"
+                f"{cls.display_name} requires {_article(credential)} {credential}: set "
+                f"providers.{name}.{credential} in config.toml or "
+                f"LUMTRACKER_PROVIDERS__{name.upper()}__{credential.upper()}"
             )
             self._errors[name] = msg
             logger.warning("Provider %s disabled: %s", name, msg)

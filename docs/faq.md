@@ -3,7 +3,7 @@
 **Is there anything besides the container to run?** No. There is no Redis, worker or external
 database. Background jobs run inside the same process.
 
-**Which sources are supported?** AniList, MangaDex and Jikan (MyAnimeList) for anime and manga,
+**Which sources are supported?** AniList, MangaDex, Jikan and the official MyAnimeList API ([providers/mal.md](providers/mal.md)) for anime and manga,
 TMDB for movies and series. Each is optional; see [providers/](providers/). Results from
 several sources are merged into one entry ([aggregation.md](aggregation.md)).
 

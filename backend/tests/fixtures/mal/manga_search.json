@@ -1,0 +1,9 @@
+{
+  "data": [
+    {"node": {"id": 2, "title": "Berserk",
+      "main_picture": {"medium": "https://cdn.myanimelist.net/images/manga/1/157897.jpg", "large": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg"},
+      "alternative_titles": {"synonyms": ["Berserk: The Prototype"], "en": "Berserk", "ja": "ベルセルク"},
+      "start_date": "1989-08-25", "media_type": "manga", "synopsis": "Guts, a former mercenary."}}
+  ],
+  "paging": {}
+}

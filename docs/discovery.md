@@ -22,6 +22,7 @@ A provider without the capability keeps working for search and details; it is no
 |---|---|---|---|---|
 | AniList | anime | anime, manga | anime, manga | anime, manga |
 | Jikan | anime | anime, manga | anime, manga | anime, manga |
+| MyAnimeList (`mal`) | anime | anime | anime, manga | anime, manga |
 | TMDB | - | movie, series | movie, series | movie, series |
 | MangaDex | - | - | - | - |
 

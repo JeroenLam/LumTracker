@@ -74,6 +74,7 @@ as the provider returned them. Mapping per provider:
 |---|---|---|---|
 | AniList | `title.english` | `title.romaji` | `title.native` |
 | Jikan | `titles[]` type `English`, else `title_english` | `titles[]` type `Default`, else `title` | `titles[]` type `Japanese`, else `title_japanese` |
+| MyAnimeList (`mal`) | `alternative_titles.en` | `title` | `alternative_titles.ja` |
 | MangaDex | `altTitles` / `title` code `en` | code `*-ro` | the work's `originalLanguage` code |
 | TMDB | the translated `title` / `name` (in the configured `language`) | - | `original_title` / `original_name` when it differs |
 

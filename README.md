@@ -6,7 +6,7 @@ single Docker container: one image, one volume, no external services.
 ## Features
 
 - **Library:** per-episode/chapter/volume progress, statuses, ratings, notes, quick +1.
-- **Sources:** AniList, MangaDex and Jikan/MyAnimeList for anime and manga, TMDB for movies
+- **Sources:** AniList, MangaDex, Jikan and the official MyAnimeList API (needs a Client ID) for anime and manga, TMDB for movies
   and series, merged into one entry per work.
 - **Calendar and feed:** what airs this week and what is new since your last visit.
 - **Notifications:** webhook, Discord and ntfy when a new episode or chapter appears.
