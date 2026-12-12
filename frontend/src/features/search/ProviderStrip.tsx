@@ -63,7 +63,7 @@ export function ProviderStrip({
         {off > 0 && (
           <li className="text-slate-500 dark:text-slate-400">
             {off} {off === 1 ? "source" : "sources"} turned off -{" "}
-            <Link to="/settings" className="underline">
+            <Link to="/settings/general" className="underline">
               manage
             </Link>
           </li>

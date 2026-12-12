@@ -303,7 +303,7 @@ describe("settings > streaming", () => {
 
   it("shows the saved region and the attribution", async () => {
     mockApi({ ...settings, "GET /api/me/preferences": prefs("DE") });
-    renderApp("/settings");
+    renderApp("/settings/general");
     expect(
       await screen.findByRole("heading", { name: "Streaming" }),
     ).toBeInTheDocument();
@@ -324,7 +324,7 @@ describe("settings > streaming", () => {
         return prefs("US");
       },
     });
-    renderApp("/settings");
+    renderApp("/settings/general");
     const select = await screen.findByRole("combobox", { name: "Region" });
     await waitFor(() =>
       expect(
@@ -351,7 +351,7 @@ describe("settings > streaming", () => {
         body: { error: { code: "invalid", message: "unknown region" } },
       },
     });
-    renderApp("/settings");
+    renderApp("/settings/general");
     const select = await screen.findByRole("combobox", { name: "Region" });
     await waitFor(() =>
       expect(

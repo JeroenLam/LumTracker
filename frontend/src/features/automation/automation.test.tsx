@@ -21,11 +21,11 @@ const rule = (over = {}) => ({
 });
 
 describe("automation page", () => {
-  it("lists rules as off with their history and a nav entry", async () => {
+  it("lists rules as off with their history under the Automation tab", async () => {
     mockApi({ ...auth, "GET /api/automation/rules": { status: 200, body: [rule()] } });
-    renderApp("/automation");
+    renderApp("/settings/automation");
     expect(await screen.findByRole("heading", { name: "Items I am watching" })).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Automation" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Automation" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("Off")).toBeInTheDocument();
     expect(screen.getByText(/Every item you are watching/)).toBeInTheDocument();
     expect(screen.getByText(/2 succeeded, 1 failed/)).toBeInTheDocument();
@@ -34,7 +34,7 @@ describe("automation page", () => {
 
   it("shows an empty state", async () => {
     mockApi({ ...auth, "GET /api/automation/rules": { status: 200, body: [] } });
-    renderApp("/automation");
+    renderApp("/settings/automation");
     expect(await screen.findByText("No rules yet.")).toBeInTheDocument();
   });
 
@@ -48,7 +48,7 @@ describe("automation page", () => {
         return { status: 200, body: current };
       },
     });
-    renderApp("/automation");
+    renderApp("/settings/automation");
     await userEvent.click(await screen.findByRole("button", { name: "Enable Items I am watching" }));
     await waitFor(() => expect(screen.getByText("On")).toBeInTheDocument());
     expect(api.calls.find((c) => c.key === "PATCH /api/automation/rules/4")?.body).toEqual({ enabled: true });
@@ -71,7 +71,7 @@ describe("automation page", () => {
         return { status: 201, body: rule({ media_id: 9 }) };
       },
     });
-    renderApp("/automation");
+    renderApp("/settings/automation");
     await userEvent.click(await screen.findByRole("button", { name: "Add rule" }));
     await userEvent.selectOptions(screen.getByLabelText(/Applies to/), "item");
     await userEvent.type(screen.getByLabelText(/Media id/), "9");
@@ -92,7 +92,7 @@ describe("automation page", () => {
       "POST /api/automation/rules": { status: 404, body: { detail: "That item is not in your library" } },
       "DELETE /api/automation/rules/4": { status: 204 },
     });
-    renderApp("/automation");
+    renderApp("/settings/automation");
     await userEvent.click(await screen.findByRole("button", { name: "Add rule" }));
     await userEvent.click(screen.getByRole("button", { name: "Create rule" }));
     expect(await screen.findByText(/not in your library/)).toBeInTheDocument();

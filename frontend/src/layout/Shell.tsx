@@ -1,37 +1,123 @@
-import { NavLink, Outlet } from "react-router-dom";
-import { NAV_ITEMS } from "@/navigation";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { NAV_ITEMS, type NavItem } from "@/navigation";
 import { useAuthStatus, useLogout } from "@/auth/useAuth";
 import { useTheme } from "@/theme/useTheme";
 import { InstallHint } from "@/pwa/InstallHint";
 import { OfflineBanner } from "@/pwa/OfflineBanner";
+import { CloseIcon, LogoIcon, MenuIcon } from "./icons";
+
+const SIDEBAR_ID = "app-sidebar";
 
 const link = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-3 py-1.5 text-sm font-medium ${
+  `group flex items-center gap-3 border-l-4 px-4 py-2.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 ${
     isActive
-      ? "bg-brand-50 text-brand-700 dark:bg-slate-800 dark:text-white"
-      : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+      ? "border-brand-500 bg-slate-800 text-white"
+      : "border-transparent text-slate-300 hover:bg-slate-800/60 hover:text-white"
   }`;
 
-/** App chrome: header with navigation, theme toggle and sign-out; mobile gets a bottom bar. */
+function NavEntry({ item }: { item: NavItem }) {
+  const Icon = item.icon;
+  return (
+    <li>
+      <NavLink to={item.to} end={item.end} className={link}>
+        <Icon className="shrink-0" />
+        {item.label}
+      </NavLink>
+    </li>
+  );
+}
+
+/** App chrome: dark sidebar (slide-over below md), slim header with user menu, content outlet. */
 export function Shell() {
   const { theme, toggle } = useTheme();
   const status = useAuthStatus();
   const logout = useLogout();
+  const location = useLocation();
   const user = status.data?.user;
   const items = NAV_ITEMS.filter((item) => !item.adminOnly || user?.is_admin);
+  const primary = items.filter((i) => i.group === "primary");
+  const bottom = items.filter((i) => i.group === "bottom");
+  const current = items.find((i) => location.pathname === i.to || location.pathname.startsWith(`${i.to}/`));
+
+  // The menu is open only for the location it was opened on, so any navigation closes it.
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const open = openKey === location.key;
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpenKey(null);
+        menuButton.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2">
-          <span className="text-lg font-bold text-brand-600 dark:text-brand-500">LumTracker</span>
-          <nav aria-label="Main" className="hidden gap-1 sm:flex">
-            {items.map((item) => (
-              <NavLink key={item.to} to={item.to} end={item.end} className={link}>
-                {item.label}
-              </NavLink>
+    <div className="min-h-dvh">
+      {open && (
+        <div
+          data-testid="sidebar-overlay"
+          aria-hidden="true"
+          onClick={() => setOpenKey(null)}
+          className="fixed inset-0 z-30 bg-black/50 md:hidden"
+        />
+      )}
+      <aside
+        id={SIDEBAR_ID}
+        className={`fixed inset-y-0 left-0 z-40 flex w-[220px] flex-col bg-slate-900 text-slate-300 transition-transform duration-200 md:visible md:translate-x-0 dark:border-r dark:border-slate-800 ${
+          open ? "translate-x-0" : "invisible -translate-x-full"
+        }`}
+      >
+        <div className="flex h-12 items-center gap-2 px-4 text-white">
+          <Link to="/home" className="flex items-center gap-2 text-lg font-bold">
+            <LogoIcon className="text-brand-500" width={24} height={24} />
+            LumTracker
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setOpenKey(null);
+              menuButton.current?.focus();
+            }}
+            aria-label="Close menu"
+            className="ml-auto rounded-md p-1 hover:bg-slate-800 md:hidden"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
+          <ul className="flex-1 overflow-y-auto py-2">
+            {primary.map((item) => (
+              <NavEntry key={item.to} item={item} />
             ))}
-          </nav>
+          </ul>
+          <ul className="border-t border-slate-800 py-2">
+            {bottom.map((item) => (
+              <NavEntry key={item.to} item={item} />
+            ))}
+          </ul>
+        </nav>
+      </aside>
+
+      <div className="flex min-h-dvh flex-col md:pl-[220px]">
+        <header className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b border-slate-200 bg-white/90 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
+          <button
+            ref={menuButton}
+            type="button"
+            onClick={() => setOpenKey(open ? null : location.key)}
+            aria-label="Menu"
+            aria-expanded={open}
+            aria-controls={SIDEBAR_ID}
+            className="-ml-2 rounded-md p-2 hover:bg-slate-100 md:hidden dark:hover:bg-slate-800"
+          >
+            <MenuIcon />
+          </button>
+          <p className="truncate text-sm font-semibold text-slate-700 dark:text-slate-200">{current?.label ?? ""}</p>
           <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
@@ -43,7 +129,7 @@ export function Shell() {
             </button>
             {user && (
               <>
-                <span className="hidden text-sm text-slate-500 sm:inline">{user.username}</span>
+                <span className="hidden max-w-32 truncate text-sm text-slate-500 sm:inline">{user.username}</span>
                 {status.data?.mode === "local" && (
                   <button
                     type="button"
@@ -56,23 +142,13 @@ export function Shell() {
               </>
             )}
           </div>
-        </div>
-      </header>
-      <OfflineBanner />
-      <InstallHint />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:pb-6">
-        <Outlet />
-      </main>
-      <nav
-        aria-label="Main (mobile)"
-        className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-slate-200 bg-white p-2 sm:hidden dark:border-slate-800 dark:bg-slate-950"
-      >
-        {items.map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.end} className={link}>
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
+        </header>
+        <OfflineBanner />
+        <InstallHint />
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

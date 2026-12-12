@@ -400,7 +400,7 @@ the integration list at the next start.
 
 1. Start the backend with `cd backend && uv run python -m lumtracker` and, for the web UI, `make dev-frontend` in a second terminal
    (or build the container, see [docker.md](docker.md)). Sign in as an administrator.
-2. Open *Integrations* in the app and choose *Add integration*, then pick your connector. The form is generated from
+2. Open *Settings > Integrations* in the app and choose *Add integration*, then pick your connector. The form is generated from
    your config model; fill it in. Press **Test connection**.
 3. Add a movie or series that is on your server to your library, then press **Run now**. Open the
    sync log: it lists created/updated/skipped counts and any per-item errors.

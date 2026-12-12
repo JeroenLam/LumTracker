@@ -5,7 +5,7 @@ page is for people running LumTracker; to build a connector see
 [writing-an-integration.md](writing-an-integration.md). The settings UI is described in
 [ui-integrations.md](ui-integrations.md).
 
-Connectors appear under *Settings > Integrations > Add integration* automatically. Available:
+Connectors appear under *Settings > Integrations > Add integration* (administrators) automatically. Available:
 
 | Connector | What it does |
 | --- | --- |

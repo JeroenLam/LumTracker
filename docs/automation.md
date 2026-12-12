@@ -85,7 +85,7 @@ channel, media gone) and `running` (claimed; stays if the process died mid-actio
 
 ## UI
 
-`/automation` lists your rules (scope, actions, on/off, succeeded/failed counts, last error),
+The *Automation* tab of Settings (`/settings/automation`; `/automation` redirects there) lists your rules (scope, actions, on/off, succeeded/failed counts, last error),
 lets you switch them on and off, toggle their actions, delete them (second click to confirm)
 and add a rule for every item you watch or for one library item by media id. See
 [frontend.md](frontend.md). Code: `src/pages/AutomationPage.tsx`, `src/features/automation/`.

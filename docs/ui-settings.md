@@ -1,9 +1,25 @@
 # Settings UI
 
-`/settings` (`src/pages/SettingsPage.tsx`; navigation entry *Settings*, visible to everyone) is
-the home for per-user settings. The administrator-only [Integrations](ui-integrations.md) page
-stays at `/settings/integrations` (the nav entry is matched exactly, so *Settings* is not
-highlighted there). Backend: [sources.md](sources.md).
+`/settings` (navigation entry *Settings*, visible to everyone, highlighted on every tab) is the
+home for per-user settings and redirects to `/settings/general`.
+
+## Tabs
+
+A tab bar (`src/features/settings/SettingsLayout.tsx`, a `nav` labelled "Settings sections" that
+scrolls sideways on narrow screens; the active tab has `aria-current="page"`) switches between
+route-based pages, so every tab can be deep-linked:
+
+| Tab | URL | Content |
+| --- | --- | --- |
+| General | `/settings/general` | Display, Streaming and Sources (below) |
+| Automation | `/settings/automation` | [automation rules](automation.md#ui) |
+| Import / export | `/settings/import-export` | [backup and import](ui-import-export.md) |
+| Integrations | `/settings/integrations` | [connected services](ui-integrations.md), administrators only |
+
+The tabs are listed in `SETTINGS_TABS` (`src/navigation.ts`). Non-admins do not see the
+Integrations tab and are redirected to General if they open its URL. The old `/automation` and
+`/import-export` URLs redirect to their tabs, keeping query string and hash. Backend:
+[sources.md](sources.md).
 
 ## Display
 
