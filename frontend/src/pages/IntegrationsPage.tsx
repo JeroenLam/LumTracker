@@ -41,7 +41,7 @@ function Manager() {
   return (
     <section className="space-y-4">
       <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-semibold">Integrations</h1>
+        <h2 className="text-xl font-semibold">Integrations</h2>
         {mode === "list" && !none && (
           <button
             type="button"

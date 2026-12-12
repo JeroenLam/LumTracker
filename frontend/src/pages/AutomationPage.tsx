@@ -16,7 +16,7 @@ export function AutomationPage() {
   return (
     <section className="space-y-4">
       <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-semibold">Automation</h1>
+        <h2 className="text-xl font-semibold">Automation</h2>
         {!adding && (
           <button
             type="button"

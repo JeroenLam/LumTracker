@@ -4,6 +4,8 @@ import { RequireAuth } from "@/auth/RequireAuth";
 import { GroupPage } from "@/features/groups/GroupPage";
 import { GroupsPage } from "@/features/groups/GroupsPage";
 import { MediaPage } from "@/features/media/MediaPage";
+import { AdminOnly, SettingsLayout } from "@/features/settings/SettingsLayout";
+import { RedirectTo } from "@/layout/RedirectTo";
 import { Shell } from "@/layout/Shell";
 import { AutomationPage } from "@/pages/AutomationPage";
 import { CalendarPage } from "@/pages/CalendarPage";
@@ -37,10 +39,26 @@ export const routes: RouteObject[] = [
           { path: "groups/:id", element: <GroupPage /> },
           { path: "calendar", element: <CalendarPage /> },
           { path: "stats", element: <StatsPage /> },
-          { path: "automation", element: <AutomationPage /> },
-          { path: "import-export", element: <ImportExportPage /> },
-          { path: "settings", element: <SettingsPage /> },
-          { path: "settings/integrations", element: <IntegrationsPage /> },
+          { path: "automation", element: <RedirectTo to="/settings/automation" /> },
+          { path: "import-export", element: <RedirectTo to="/settings/import-export" /> },
+          {
+            path: "settings",
+            element: <SettingsLayout />,
+            children: [
+              { index: true, element: <RedirectTo to="/settings/general" /> },
+              { path: "general", element: <SettingsPage /> },
+              { path: "automation", element: <AutomationPage /> },
+              { path: "import-export", element: <ImportExportPage /> },
+              {
+                path: "integrations",
+                element: (
+                  <AdminOnly>
+                    <IntegrationsPage />
+                  </AdminOnly>
+                ),
+              },
+            ],
+          },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

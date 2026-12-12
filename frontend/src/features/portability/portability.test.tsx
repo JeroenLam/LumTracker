@@ -97,7 +97,7 @@ describe("export", () => {
         body: { format: "lumtracker-backup", version: 1, exported_at: "2030-01-01T00:00:00Z", entries: [] },
       },
     });
-    renderApp("/import-export");
+    renderApp("/settings/import-export");
     const u = userEvent.setup();
     await u.click(await screen.findByRole("button", { name: "Download backup" }));
     expect(await screen.findByText("Saved lumtracker-backup.json.")).toBeInTheDocument();
@@ -112,18 +112,18 @@ describe("export", () => {
       ...auth,
       "GET /api/export": { status: 500, body: { error: { code: "x", message: "disk on fire" } } },
     });
-    renderApp("/import-export");
+    renderApp("/settings/import-export");
     await userEvent.setup().click(await screen.findByRole("button", { name: "Download backup" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("disk on fire");
   });
 });
 
 describe("import wizard", () => {
-  it("is reachable from the navigation", async () => {
+  it("is reachable from the Settings tabs", async () => {
     mockApi(auth);
-    renderApp("/library");
-    const nav = await screen.findByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Import / export" })).toHaveAttribute("href", "/import-export");
+    renderApp("/settings/general");
+    const tabs = await screen.findByRole("navigation", { name: "Settings sections" });
+    expect(within(tabs).getByRole("link", { name: "Import / export" })).toHaveAttribute("href", "/settings/import-export");
   });
 
   it("walks from a MAL file through preview and options to the final report", async () => {
@@ -142,7 +142,7 @@ describe("import wizard", () => {
       },
       "GET /api/library": { status: 200, body: { items: [], total: 0, limit: 50, offset: 0 } },
     });
-    renderApp("/import-export");
+    renderApp("/settings/import-export");
     const u = await chooseFileAndPreview();
 
     // Preview: summary counts and the reviewable lists.
@@ -204,7 +204,7 @@ describe("import wizard", () => {
         body: job("done", 4, { report: finalReport }),
       },
     });
-    renderApp("/import-export");
+    renderApp("/settings/import-export");
     const u = userEvent.setup();
     await screen.findByRole("heading", { name: "Import" });
     await u.click(screen.getByRole("radio", { name: "AniList username" }));
@@ -231,7 +231,7 @@ describe("import wizard", () => {
 
   it("offers the right input and file types per source", async () => {
     mockApi(auth);
-    renderApp("/import-export");
+    renderApp("/settings/import-export");
     const u = userEvent.setup();
     await screen.findByRole("heading", { name: "Import" });
     expect(fileInput().accept).toContain(".xml");
@@ -249,7 +249,7 @@ describe("import wizard", () => {
         body: { error: { code: "unprocessable_content", message: "XML with DTDs or entities is not accepted" } },
       },
     });
-    renderApp("/import-export");
+    renderApp("/settings/import-export");
     await chooseFileAndPreview();
     expect(await screen.findByRole("alert")).toHaveTextContent("XML with DTDs or entities is not accepted");
     expect(screen.getByRole("button", { name: "Preview import" })).toBeInTheDocument();
@@ -257,7 +257,7 @@ describe("import wizard", () => {
 
   it("goes back from the options and the preview", async () => {
     mockApi({ ...auth, "POST /api/import/preview": { status: 200, body: report } });
-    renderApp("/import-export");
+    renderApp("/settings/import-export");
     const u = await chooseFileAndPreview();
     await screen.findByLabelText("Preview summary");
     await u.click(screen.getByRole("button", { name: "Continue" }));
@@ -275,7 +275,7 @@ describe("import wizard", () => {
         body: { ...report, matched: [], to_fetch: [], conflicts: [], warnings: [], unchanged: 0 },
       },
     });
-    renderApp("/import-export");
+    renderApp("/settings/import-export");
     await chooseFileAndPreview();
     await screen.findByLabelText("Preview summary");
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
@@ -290,7 +290,7 @@ describe("import wizard", () => {
         body: { error: { code: "conflict", message: "An import is already running" } },
       },
     });
-    renderApp("/import-export");
+    renderApp("/settings/import-export");
     const u = await chooseFileAndPreview();
     await screen.findByLabelText("Preview summary");
     await u.click(screen.getByRole("button", { name: "Continue" }));
@@ -310,7 +310,7 @@ describe("import wizard", () => {
       },
       "GET /api/library": { status: 200, body: { items: [], total: 0, limit: 50, offset: 0 } },
     });
-    renderApp("/import-export");
+    renderApp("/settings/import-export");
     const u = await chooseFileAndPreview();
     await screen.findByLabelText("Preview summary");
     await u.click(screen.getByRole("button", { name: "Continue" }));
@@ -330,7 +330,7 @@ describe("import wizard", () => {
         body: { error: { code: "not_found", message: "Import job not found" } },
       },
     });
-    renderApp("/import-export");
+    renderApp("/settings/import-export");
     const u = await chooseFileAndPreview();
     await screen.findByLabelText("Preview summary");
     await u.click(screen.getByRole("button", { name: "Continue" }));

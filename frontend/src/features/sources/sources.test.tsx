@@ -44,7 +44,7 @@ describe("settings > sources", () => {
       ...auth,
       "GET /api/sources": { status: 200, body: [source(), keyed] },
     });
-    renderApp("/settings");
+    renderApp("/settings/general");
     expect(
       await screen.findByRole("heading", { name: "Settings" }),
     ).toBeInTheDocument();
@@ -57,14 +57,14 @@ describe("settings > sources", () => {
     expect(tmdb.getByRole("button", { name: "Test TMDB" })).toBeDisabled();
   });
 
-  it("has a Settings entry for everyone, not active on the integrations page", async () => {
+  it("has a Settings entry for everyone and no Integrations tab for non-admins", async () => {
     const plain = { ...user, is_admin: false };
     mockApi({
       "GET /api/auth/status": status({ authenticated: true, user: plain }),
       "GET /api/me/preferences": { status: 200, body: { title_language: "english" } },
       "GET /api/sources": { status: 200, body: [] },
     });
-    renderApp("/settings");
+    renderApp("/settings/general");
     await screen.findByRole("heading", { name: "Settings" });
     expect(
       screen.getAllByRole("link", { name: "Settings" }).length,
@@ -90,7 +90,7 @@ describe("settings > sources", () => {
         };
       },
     });
-    renderApp("/settings");
+    renderApp("/settings/general");
     const toggle = await screen.findByRole("switch", { name: "Use Jikan" });
     await userEvent.click(toggle);
     await waitFor(() =>
@@ -113,7 +113,7 @@ describe("settings > sources", () => {
         body: { error: { code: "x", message: "database is locked" } },
       },
     });
-    renderApp("/settings");
+    renderApp("/settings/general");
     await userEvent.click(
       await screen.findByRole("switch", { name: "Use Jikan" }),
     );
@@ -132,7 +132,7 @@ describe("settings > sources", () => {
         body: { ok: true, latency_ms: 123, error: null, media_type: "anime" },
       },
     });
-    renderApp("/settings");
+    renderApp("/settings/general");
     await userEvent.click(
       await screen.findByRole("button", { name: "Test Jikan" }),
     );
@@ -156,7 +156,7 @@ describe("settings > sources", () => {
         },
       },
     });
-    renderApp("/settings");
+    renderApp("/settings/general");
     await userEvent.click(
       await screen.findByRole("button", { name: "Test Jikan" }),
     );
@@ -179,7 +179,7 @@ describe("settings > sources", () => {
         },
       },
     });
-    renderApp("/settings");
+    renderApp("/settings/general");
     await userEvent.click(
       await screen.findByRole("button", { name: "Test Jikan" }),
     );

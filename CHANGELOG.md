@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2026-12-11
 
+### Changed
+
+- Navigation: a Sonarr-style layout with a dark left sidebar (logo, Home, Library, Groups, Search, Discover, Calendar, Stats, and Settings at the bottom) and a slim top header with theme toggle and sign-out; on small screens the sidebar is a slide-over menu behind a hamburger button. Settings now has tabs (*General*, *Automation*, *Import / export*, and *Integrations* for administrators) at `/settings/general`, `/settings/automation`, `/settings/import-export` and `/settings/integrations`; `/settings` goes to General and the old `/automation` and `/import-export` URLs redirect to their tabs. Non-admins opening the Integrations URL are sent to General. See `docs/frontend.md` and `docs/ui-settings.md`.
+
 ### Added
 
 - Group page: a *Hide completed* button hides completed entries (`?hide=completed` in the URL); numbering and reordering still refer to the full group.

@@ -52,17 +52,22 @@ const base = {
 
 describe("integrations page", () => {
   it("is hidden from non-admins", async () => {
-    mockApi({ "GET /api/auth/status": status({ authenticated: true, user: { ...user, is_admin: false } }) });
-    renderApp("/settings/integrations");
-    expect(await screen.findByRole("alert")).toHaveTextContent(/administrator/i);
+    mockApi({
+      "GET /api/auth/status": status({ authenticated: true, user: { ...user, is_admin: false } }),
+      "GET /api/me/preferences": { status: 200, body: { title_language: "english" } },
+      "GET /api/sources": { status: 200, body: [] },
+    });
+    const { router } = renderApp("/settings/integrations");
+    await screen.findByRole("heading", { name: "Settings" });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/settings/general"));
     expect(screen.queryByRole("link", { name: "Integrations" })).not.toBeInTheDocument();
   });
 
-  it("shows the nav entry to admins and lists instances with status", async () => {
+  it("shows the tab to admins and lists instances with status", async () => {
     mockApi({ ...base, "GET /api/integrations/instances": { status: 200, body: [instance()] } });
     renderApp("/settings/integrations");
     expect(await screen.findByRole("heading", { name: "Home server" })).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Integrations" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Integrations" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("partial")).toBeInTheDocument();
     expect(screen.getByText("Show X: boom")).toBeInTheDocument();
     expect(screen.getByText(/Newest change wins/)).toBeInTheDocument();

@@ -15,7 +15,7 @@ describe("settings > display", () => {
       ...base,
       "GET /api/me/preferences": { status: 200, body: { title_language: "romaji" } },
     });
-    renderApp("/settings");
+    renderApp("/settings/general");
     expect(await screen.findByRole("heading", { name: "Display" })).toBeInTheDocument();
     const box = await select();
     expect(box).toHaveValue("romaji");
@@ -35,7 +35,7 @@ describe("settings > display", () => {
         return { status: 200, body: { title_language: "native" } };
       },
     });
-    renderApp("/settings");
+    renderApp("/settings/general");
     await userEvent.selectOptions(await select(), "native");
     expect(await screen.findByRole("combobox", { name: "Title language" })).toHaveValue("native");
     expect(api.calls.find((c) => c.key === "PATCH /api/me/preferences")?.body).toEqual({
@@ -56,7 +56,7 @@ describe("settings > display", () => {
         body: { error: { code: "x", message: "database is locked" } },
       },
     });
-    renderApp("/settings");
+    renderApp("/settings/general");
     await userEvent.selectOptions(await select(), "default");
     expect(await screen.findByText(/database is locked/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Title language" })).toHaveValue("english"));
@@ -70,7 +70,7 @@ describe("settings > display", () => {
         body: { error: { code: "x", message: "preferences unavailable" } },
       },
     });
-    renderApp("/settings");
+    renderApp("/settings/general");
     expect(await screen.findByText("preferences unavailable")).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Title language" })).not.toBeInTheDocument();
   });

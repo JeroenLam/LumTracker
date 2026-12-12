@@ -1,7 +1,8 @@
 # Integrations UI
 
-`/settings/integrations` (administrators only; the *Integrations* navigation entry is hidden
-for everyone else and the page itself refuses non-admins). Backend behaviour:
+`/settings/integrations` (the *Integrations* tab of [Settings](ui-settings.md#tabs); administrators
+only: the tab is hidden for everyone else and opening the URL redirects non-admins to
+`/settings/general`). Backend behaviour:
 [integrations.md](integrations.md).
 
 * **List**: one card per instance with name, connector, status badge (`success`, `partial`,

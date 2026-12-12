@@ -13,7 +13,7 @@ frontend/
   src/layout/Shell.tsx
   src/pages/          # one file per screen
   src/config/mediaTypes.ts
-  src/navigation.ts   # top-level nav entries
+  src/navigation.ts   # sidebar entries (icon, group) and Settings tabs
   src/routes.tsx      # route table (feature issues add routes here)
   src/test/           # test setup and helpers (mockApi, renderApp)
 ```
@@ -62,9 +62,25 @@ breaking. Set `single: true` for a one-unit type (films): progress renders as
 
 1. Create `src/pages/FooPage.tsx`.
 2. Add a route under the shell in `src/routes.tsx`.
-3. Add a `NAV_ITEMS` entry in `src/navigation.ts` if it belongs in the top bar.
+3. Add a `NAV_ITEMS` entry in `src/navigation.ts` (with an icon from `src/layout/icons.tsx`) if it belongs in the sidebar, or a `SETTINGS_TABS` entry plus a child route of `settings` if it is a Settings tab.
 4. Test with `mockApi` and `renderApp` (see `src/auth/auth.test.tsx`); unmocked requests
    fail the test instead of reaching the network.
+
+## Navigation
+
+`src/layout/Shell.tsx` renders a Sonarr-style layout: a fixed dark sidebar (220px, dark in both
+themes) with the logo, the primary entries (Home, Library, Groups, Search, Discover, Calendar,
+Stats) and Settings pinned at the bottom, and a slim header above the content with the section
+name, theme toggle, user name and *Sign out* (local mode). The active entry has a coloured left
+accent bar and a highlighted background (`aria-current="page"`). Entries come from `NAV_ITEMS`
+in `src/navigation.ts` (`label`, `icon`, `group` of `primary` or `bottom`, plus `adminOnly` and
+`end`). Below `md` the sidebar is a slide-over menu opened by the hamburger button in the header
+(`aria-expanded`, `aria-controls`); Escape, a click on the overlay or any navigation closes it.
+The offline banner and install hint sit under the header.
+
+Settings is a single entry; its pages are route-based tabs, see [ui-settings](ui-settings.md#tabs).
+The old `/automation` and `/import-export` URLs redirect to `/settings/automation` and
+`/settings/import-export` (query string and hash kept).
 
 ## Home
 
@@ -153,11 +169,11 @@ See [ui-media](ui-media.md).
 
 ## Import / export
 
-See [ui-import-export](ui-import-export.md).
+A Settings tab. See [ui-import-export](ui-import-export.md).
 
 ## Automation
 
-See [automation.md](automation.md#ui).
+A Settings tab. See [automation.md](automation.md#ui).
 
 ## Settings
 
@@ -165,7 +181,7 @@ See [ui-settings](ui-settings.md).
 
 ## Integrations
 
-See [ui-integrations](ui-integrations.md).
+A Settings tab (administrators). See [ui-integrations](ui-integrations.md).
 
 ## Theme
 

@@ -1,7 +1,8 @@
 # Import / export UI
 
-`/import-export` (`src/pages/ImportExportPage.tsx`, components in
-`src/features/portability/`) is linked from the top navigation. Backend behaviour is
+`/settings/import-export` (the *Import / export* tab of [Settings](ui-settings.md#tabs);
+`/import-export` redirects there; `src/pages/ImportExportPage.tsx`, components in
+`src/features/portability/`). Backend behaviour is
 described in [import-export](import-export.md).
 
 * **Export**: "Download backup" calls `GET /api/export` and saves the response as a file
