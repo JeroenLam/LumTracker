@@ -37,7 +37,7 @@ from lumtracker.providers import (
     ProviderRegistry,
     UnsupportedMediaType,
 )
-from portability_fakes import Jikan, Scripted, World, install, seed_media
+from portability_fakes import Jikan, Mal, Scripted, World, install, seed_media
 
 
 def item(**kw: Any) -> ImportItem:
@@ -145,6 +145,34 @@ def test_plan_fetch_picks_the_first_usable_ref() -> None:
     assert plan is None and "no external ids" in reason
     movie = item(media_type=MediaType.MOVIE)
     assert plan_fetch(registry, movie)[0] is None
+
+
+def _mal_registry(*, mal: bool, jikan: bool = True) -> ProviderRegistry:
+    classes: dict[str, type[Any]] = {}
+    if mal:
+        classes["mal"] = Mal
+    if jikan:
+        classes["jikan"] = Jikan
+    return ProviderRegistry(
+        classes=classes,
+        factory=lambda cls, options: cls(options, world=World()),  # type: ignore[call-arg]
+    )
+
+
+def test_mal_ids_prefer_the_official_provider_and_fall_back_to_jikan() -> None:
+    mal_item = item(refs=(ExternalRef("mal", "5"),))
+    both = _mal_registry(mal=True)
+    plan, _ = plan_fetch(both, mal_item)
+    assert plan is not None and (plan.provider, plan.external_id) == ("mal", "5")
+    # Not configured (never registered, or switched off): Jikan serves the same ids.
+    for registry in (_mal_registry(mal=False), _mal_registry(mal=True)):
+        if "mal" in registry.names():
+            registry.set_enabled("mal", False)
+        plan, _ = plan_fetch(registry, mal_item)
+        assert plan is not None and plan.provider == "jikan"
+    # Neither available: the reason names both candidates.
+    plan, reason = plan_fetch(_mal_registry(mal=False, jikan=False), mal_item)
+    assert plan is None and "jikan, mal" in reason
 
 
 # --- parsed-list helpers -----------------------------------------------------------------------

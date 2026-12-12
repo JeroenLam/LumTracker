@@ -1,7 +1,8 @@
 """Matching import items to local media, and deciding how an entry changes.
 
 Matching is by external id only, scoped per media type: ``ExternalId`` is unique on
-``(provider, media_type, external_id)`` and Jikan's ids live under the ``mal`` namespace.
+``(provider, media_type, external_id)``; the ``mal`` id namespace is shared by the official
+MyAnimeList provider (``mal``) and the Jikan proxy (``jikan``).
 Everything here is read-only; writing is the service's job.
 """
 
@@ -25,8 +26,9 @@ from lumtracker.models import (
 from lumtracker.portability.schemas import FieldChange, ImportItem
 from lumtracker.providers import ProviderRegistry
 
-#: Id namespace -> provider that serves it (Jikan serves the ``mal`` namespace).
-NAMESPACE_PROVIDER = {"mal": "jikan"}
+#: Id namespace -> providers that can serve it, most preferred first. MAL list imports use the
+#: official ``mal`` provider when it is configured (it needs a Client ID) and fall back to Jikan.
+NAMESPACE_PROVIDERS: dict[str, tuple[str, ...]] = {"mal": ("mal", "jikan")}
 _CHUNK = 250
 
 FIELDS = (
@@ -164,10 +166,10 @@ def plan_fetch(registry: ProviderRegistry, item: ImportItem) -> tuple[FetchPlan 
     """
     tried: list[str] = []
     for ref in item.refs:
-        name = NAMESPACE_PROVIDER.get(ref.provider, ref.provider)
-        if registry.is_enabled(name) and registry.get(name).supports(item.media_type):
-            return FetchPlan(name, ref.external_id), ""
-        tried.append(name)
+        for name in NAMESPACE_PROVIDERS.get(ref.provider, (ref.provider,)):
+            if registry.is_enabled(name) and registry.get(name).supports(item.media_type):
+                return FetchPlan(name, ref.external_id), ""
+            tried.append(name)
     if not item.refs:
         return None, "no external ids to look the item up with"
     names = ", ".join(sorted(set(tried)))

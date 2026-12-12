@@ -88,12 +88,14 @@ All three file formats accept gzip (`.xml.gz`, `.json.gz`). The limits live in
 ## Matching
 
 Entries are matched by external id only, scoped per media type: `ExternalId` is unique on
-`(provider, media_type, external_id)` and Jikan's ids live in the `mal` namespace (so a MAL
-id matches whatever was stored through Jikan, or through AniList's `idMal`). When an item's
+`(provider, media_type, external_id)` and the official MAL provider's and Jikan's ids share the
+`mal` namespace (so a MAL id matches whatever was stored through either, or through AniList's
+`idMal`). When an item's
 ids point at different local media the first id wins and a warning is added.
 
 Items not in the database are fetched through `AggregationService.materialize`: MAL ids via
-Jikan, AniList ids via AniList, other namespaces via the provider of the same name; the first
+the official `mal` provider when it is configured (a Client ID is set, see
+[providers/mal.md](providers/mal.md)) and via Jikan only when it is not, AniList ids via AniList, other namespaces via the provider of the same name; the first
 enabled provider that serves the media type is used. If none can, the entry is *unmatched*
 with that reason. Entries without a usable id are *unmatched* too.
 

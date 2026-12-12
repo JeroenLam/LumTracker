@@ -98,12 +98,29 @@ def test_preview_mal_does_not_write(c: TestClient, world: World) -> None:
     assert c.get("/api/library").json()["total"] == 0
 
 
+def test_mal_import_uses_the_official_provider_when_configured(
+    auth_client: TestClient, world: World
+) -> None:
+    install(auth_client, world, mal=True)
+    seed_media(auth_client, "Cowboy Bebop", {"mal": "1"}, unit_count=26, units=26)
+    world.add("mal", "52991", title="Sousou no Frieren", unit_count=28)
+    world.add("mal", "777", title="Odd Status", unit_count=12)
+    world.broken.add(("mal", "30"))
+    world.crash.add(("mal", "5114"))
+    report = upload(auth_client, "/api/import/preview", "mal", MAL_ANIME).json()
+    providers = {t["provider"] for t in report["to_fetch"]}
+    assert providers == {"mal"}, report["to_fetch"]
+    run_import(auth_client, "mal", MAL_ANIME)
+    called = {name for name, _ in world.calls}
+    assert called == {"mal"}  # Jikan, though also installed, is never asked
+
+
 def test_preview_without_a_provider_for_the_ids(auth_client: TestClient, world: World) -> None:
     install(auth_client, world, jikan=False)
     r = upload(auth_client, "/api/import/preview", "mal", MAL_ANIME).json()
     assert r["to_fetch"] == []
     reasons = {u["reason"] for u in r["unmatched"]}
-    assert any("no enabled provider can fetch it (jikan)" in x for x in reasons)
+    assert any("no enabled provider can fetch it (jikan, mal)" in x for x in reasons)
     assert len(r["unmatched"]) == 7
 
 

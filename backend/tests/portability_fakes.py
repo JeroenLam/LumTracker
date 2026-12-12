@@ -115,8 +115,13 @@ class Jikan(Scripted):
     display_name: ClassVar[str] = "Jikan"
 
 
+class Mal(Scripted):
+    name: ClassVar[str] = "mal"
+    display_name: ClassVar[str] = "MyAnimeList"
+
+
 def install(
-    client: TestClient, world: World, *, jikan: bool = True, anilist: bool = True
+    client: TestClient, world: World, *, jikan: bool = True, anilist: bool = True, mal: bool = False
 ) -> ProviderRegistry:
     """Swap the app's providers for scripted fakes."""
     app: Any = client.app
@@ -125,6 +130,8 @@ def install(
     classes: dict[str, type[MetadataProvider]] = {}
     if anilist:
         classes["anilist"] = AniList
+    if mal:
+        classes["mal"] = Mal
     if jikan:
         classes["jikan"] = Jikan
     registry = ProviderRegistry(

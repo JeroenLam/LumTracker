@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- MyAnimeList list imports fetch missing items through the official `mal` provider when it is configured and fall back to Jikan only when it is not.
+
 - Library view, grouping, sort key and sort direction are remembered in a `lumtracker_library` cookie (replacing the two localStorage keys); URL parameters still override them for one view.
 
 - Library: behind and airing indicators. Entries gained `behind` (released units minus the ones you completed, never negative, `null` when unknown) and media summaries `airing` and `next_release` (`{released_at, unit_number, season_number}` of the earliest future-dated unit), batched on the library list/detail, franchise and group responses. Cards, list rows and group members show an amber `3 behind`, a subtle `caught up` for airing shows and `Next: S02E05 in 2d 4h` (hidden for completed/dropped; exact date on hover and for screen readers); collapsed group cards sum `N behind`. See `docs/library.md` and `docs/frontend.md`.
