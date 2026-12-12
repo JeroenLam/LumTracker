@@ -1370,6 +1370,17 @@
       "EntryDetail": {
         "description": "An entry plus the ids of the individual units marked consumed and its season scores.",
         "properties": {
+          "behind": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Behind"
+          },
           "completed_on": {
             "anyOf": [
               {
@@ -1601,6 +1612,17 @@
       "EntryOut": {
         "description": "A library entry with its media summary.",
         "properties": {
+          "behind": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Behind"
+          },
           "completed_on": {
             "anyOf": [
               {
@@ -3564,6 +3586,11 @@
       "MediaSummary": {
         "description": "The slice of a media item shown in library listings.",
         "properties": {
+          "airing": {
+            "default": false,
+            "title": "Airing",
+            "type": "boolean"
+          },
           "cover_url": {
             "anyOf": [
               {
@@ -3598,6 +3625,16 @@
           },
           "media_type": {
             "$ref": "#/components/schemas/MediaType"
+          },
+          "next_release": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextReleaseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "original_title": {
             "title": "Original Title",
@@ -3760,6 +3797,33 @@
           "entry_id"
         ],
         "title": "NewMember",
+        "type": "object"
+      },
+      "NextReleaseOut": {
+        "description": "The earliest future-dated unit of a media item (``docs/library.md``).",
+        "properties": {
+          "released_at": {
+            "description": "When it comes out (UTC)",
+            "format": "date-time",
+            "title": "Released At",
+            "type": "string"
+          },
+          "season_number": {
+            "description": "0 when the media has no real seasons",
+            "title": "Season Number",
+            "type": "integer"
+          },
+          "unit_number": {
+            "title": "Unit Number",
+            "type": "number"
+          }
+        },
+        "required": [
+          "released_at",
+          "unit_number",
+          "season_number"
+        ],
+        "title": "NextReleaseOut",
         "type": "object"
       },
       "OrderBody": {

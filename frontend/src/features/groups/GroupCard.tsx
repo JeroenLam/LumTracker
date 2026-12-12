@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { mediaType } from "@/config/mediaTypes";
 import type { EntryPatch } from "@/features/library/api";
+import { BehindBadge } from "@/features/library/ReleaseBadges";
+import { behindCount } from "@/features/library/release";
 import type { Group } from "./api";
 import { MemberControls } from "./MemberControls";
 import { GroupProgress } from "./ProgressBar";
@@ -23,6 +25,7 @@ export function GroupCard({
   const panelId = `group-${group.id}-members`;
   const years = group.members.map((m) => m.entry.media.year).filter((y): y is number => typeof y === "number");
   const groupYear = years.length > 0 ? Math.min(...years) : null;
+  const behind = group.members.reduce((sum, m) => sum + behindCount(m.entry), 0);
   const hidden = group.member_count - group.members.length;
   const cover = group.cover_url ? (
     <img src={group.cover_url} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -46,6 +49,11 @@ export function GroupCard({
         {groupYear && `${groupYear} · `}
         {group.member_count} {group.member_count === 1 ? "entry" : "entries"} · {group.completed_members} completed
       </p>
+      {behind > 0 && (
+        <div className="flex">
+          <BehindBadge count={behind} />
+        </div>
+      )}
       <GroupProgress
         label={`Progress of ${group.name}`}
         done={group.completed_units}

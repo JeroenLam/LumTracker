@@ -4,6 +4,8 @@ import { mediaType } from "@/config/mediaTypes";
 import type { Entry, EntryPatch } from "./api";
 import { atMax, formatProgress } from "./progress";
 import { entryMeta } from "./meta";
+import { ReleaseBadges } from "./ReleaseBadges";
+import { hasReleaseBadges } from "./release";
 import { EntryProgress } from "./SegmentedProgress";
 import { SeasonsExpander } from "./SeasonRows";
 import { formatScore, scoreToStars, SCORE_OPTIONS, starsToScore } from "./score";
@@ -126,6 +128,11 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
               <span data-testid="entry-meta">{entryMeta(entry)}</span> · <span data-testid="progress">{formatProgress(entry)}</span>{" "}
               <ScoreBadge score={entry.score} />
             </p>
+            {hasReleaseBadges(entry) && (
+              <div data-testid="release-badges" className="mt-1 flex min-h-5 flex-wrap items-center gap-1">
+                <ReleaseBadges entry={entry} />
+              </div>
+            )}
             <div className="mt-1.5 w-full max-w-xs">
               <EntryProgress entry={entry} />
             </div>
@@ -156,6 +163,11 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
         <p data-testid="progress" className="text-sm text-slate-500">
           {formatProgress(entry)}
         </p>
+        {hasReleaseBadges(entry) && (
+          <div data-testid="release-badges" className="flex min-h-5 flex-wrap items-center gap-1">
+            <ReleaseBadges entry={entry} />
+          </div>
+        )}
         <EntryProgress entry={entry} />
         <div className="mt-auto">{controls}</div>
         <SeasonsExpander entry={entry} readOnly={readOnly} />

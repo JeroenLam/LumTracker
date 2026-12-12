@@ -21,6 +21,7 @@ const summary = (
   title,
   original_title: title,
   release_status: "finished" as const,
+  airing: false,
   unit_count: units,
   volume_count: null,
   cover_url: null,
@@ -155,6 +156,32 @@ describe("library with groups", () => {
     ).toHaveAttribute("href", "/media/12");
     expect(calls.some((c) => c.key === "GET /api/library")).toBe(false);
     expect(screen.getByText(/2 items$/)).toBeInTheDocument();
+  });
+
+  it("summarises N behind on the collapsed group card and badges each member", async () => {
+    const withBehind = (e: ReturnType<typeof entry>, behind: number) => ({ ...e, behind });
+    const members = [
+      member(0, withBehind(entry(1, 11, "Show"), 2), "Season 1"),
+      member(1, withBehind(entry(2, 12, "Show 2"), 3), "Season 2"),
+      member(2, withBehind(entry(3, 13, "Show 3", 0, "planning"), 5), "Movie"),
+    ];
+    mockApi({
+      ...auth,
+      "GET /api/library/stats": stats,
+      "GET /api/groups/library": () => ({
+        status: 200,
+        body: { items: [{ kind: "group", group: group({ members }) }], total: 1, limit: 24, offset: 0 },
+      }),
+    });
+    renderApp("/library?group=custom");
+    const card = await screen.findByRole("listitem", { name: "Group Show Saga" });
+    expect(within(card).getAllByTestId("behind-badge").map((b) => b.textContent)).toEqual(["5 behind"]);
+    await userEvent.click(within(card).getByRole("button", { name: "Show members" }));
+    expect(within(card).getAllByTestId("behind-badge").map((b) => b.textContent)).toEqual([
+      "5 behind",
+      "2 behind",
+      "3 behind",
+    ]);
   });
 
   it("is the default view: groups collapse with no group param, and users without groups see a plain library", async () => {

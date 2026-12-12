@@ -154,6 +154,29 @@ describe("library page", () => {
     await waitFor(() => expect(queryOf(api.calls, api.fetchMock).get("q")).toBe("nar"));
   });
 
+  it("shows behind and next-release badges in grid and list, and none for planned or dropped", async () => {
+    const soon = { released_at: new Date(Date.now() + 3 * 3_600_000 + 60_000).toISOString(), unit_number: 5, season_number: 2 };
+    mockApi({
+      ...auth,
+      "GET /api/library": page([
+        entry(1, { behind: 3 }, { airing: true, next_release: soon, media_type: "series" }),
+        entry(2, { behind: 0 }, { airing: true }),
+        entry(3, { behind: 4, status: "dropped" }, { airing: true, next_release: soon }),
+        entry(4, { behind: 4, status: "planning" }),
+      ]),
+      "GET /api/library/stats": stats,
+    });
+    renderApp("/library");
+    await screen.findByRole("link", { name: "Title 1" });
+    const badges = () => screen.getAllByTestId("behind-badge").map((b) => b.textContent);
+    expect(badges()).toEqual(["3 behind"]);
+    expect(screen.getByTestId("next-release-badge")).toHaveTextContent("Next: S02E05 in 3h");
+    expect(screen.getAllByTestId("caught-up-badge")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "list" }));
+    expect(badges()).toEqual(["3 behind"]);
+    expect(screen.getAllByTestId("next-release-badge")).toHaveLength(1);
+  });
+
   it("remembers grid/list in localStorage", async () => {
     mockApi({ ...auth, "GET /api/library": page([entry(1)]), "GET /api/library/stats": stats });
     const { unmount } = renderApp("/library");

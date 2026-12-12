@@ -92,6 +92,23 @@ The release year comes from `media.year` (start date's year, else `season_year`,
 shown with the format ("2023 · TV", `features/library/meta.ts`) on grid cards, list rows and group
 member rows; a group card shows the earliest year among its members.
 
+### Behind and next-release badges
+
+`features/library/ReleaseBadges.tsx` shows small badges from the entry's `behind`,
+`media.airing` and `media.next_release` (see `docs/library.md`): an amber `3 behind` (only when
+above zero; the entry is current, repeating, paused or completed), a subtle green `caught up`
+(only for airing media at zero while current/repeating) and `Next: S02E05 in 2d 4h`. The next
+badge is hidden for completed and dropped entries. They sit on a wrapping line under the title/meta on grid
+cards, list rows and group member rows (the line is only rendered for entries that can show one,
+`hasReleaseBadges`), and the collapsed group card sums `N behind` across its members. The segmented
+progress bar is untouched.
+
+All logic is in `features/library/release.ts`: `formatRelativeRelease(at, now)` (local time zone:
+`in 25m`, `in 3h`, `tomorrow`, `in 2d 4h` under three days, `Fri 20:00` under a week, then
+`Jan 14`), `unitLabel` (`S02E05`, `Ep. 5`, `Ch. 112`, none for a film) and `nextBadge`. Text is
+computed at render with no timer, so it refreshes on remount or refetch only; the `title` and a
+screen-reader-only suffix carry the exact local date and time.
+
 ### Season rows
 
 `features/library/SeasonRows.tsx` splits a series per season, Sonarr style. `EntryItem` mounts

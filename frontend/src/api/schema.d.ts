@@ -1888,6 +1888,8 @@ export interface components {
          * @description An entry plus the ids of the individual units marked consumed and its season scores.
          */
         EntryDetail: {
+            /** Behind */
+            behind?: number | null;
             /** Completed On */
             completed_on: string | null;
             /** Completed Unit Ids */
@@ -1952,6 +1954,8 @@ export interface components {
          * @description A library entry with its media summary.
          */
         EntryOut: {
+            /** Behind */
+            behind?: number | null;
             /** Completed On */
             completed_on: string | null;
             /**
@@ -2604,6 +2608,11 @@ export interface components {
          * @description The slice of a media item shown in library listings.
          */
         MediaSummary: {
+            /**
+             * Airing
+             * @default false
+             */
+            airing: boolean;
             /** Cover Url */
             cover_url: string | null;
             format: components["schemas"]["MediaFormat"] | null;
@@ -2612,6 +2621,7 @@ export interface components {
             /** Id */
             id: number;
             media_type: components["schemas"]["MediaType"];
+            next_release?: components["schemas"]["NextReleaseOut"] | null;
             /** Original Title */
             original_title: string;
             release_status: components["schemas"]["ReleaseStatus"];
@@ -2655,6 +2665,25 @@ export interface components {
             entry_id: number;
             /** Label */
             label?: string | null;
+        };
+        /**
+         * NextReleaseOut
+         * @description The earliest future-dated unit of a media item (``docs/library.md``).
+         */
+        NextReleaseOut: {
+            /**
+             * Released At
+             * Format: date-time
+             * @description When it comes out (UTC)
+             */
+            released_at: string;
+            /**
+             * Season Number
+             * @description 0 when the media has no real seasons
+             */
+            season_number: number;
+            /** Unit Number */
+            unit_number: number;
         };
         /**
          * OrderBody
