@@ -121,3 +121,7 @@ Members refer to positions in `entries`, in group order. On restore, groups are 
 the entries: a group is matched to an existing one **by name**, so restoring twice changes
 nothing. Members whose entry could not be restored, or that already sit in another group, are
 skipped with a warning. The commit report gains `groups_restored`.
+
+## Hiding completed entries
+
+On a group's page the *Hide completed* button (shown once at least one member is completed) hides completed members so you can see what is left. The choice is kept in the URL as `?hide=completed`, so a reload or a shared link keeps it, and the page says how many entries are hidden. Hidden entries keep their place: positions are numbered by the full order, and the up/down buttons move an entry past the next *visible* one. The group's progress bar and totals always cover every member.

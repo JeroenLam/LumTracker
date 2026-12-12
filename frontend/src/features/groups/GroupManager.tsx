@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { useUpdateEntry } from "@/features/library/api";
 import { useOnline } from "@/pwa/useOnline";
@@ -115,7 +115,27 @@ export function GroupManager({ group }: { group: Group }) {
   const add = useAddMember(group.id);
   const [dragging, setDragging] = useState<number | null>(null);
   const [showSuggest, setShowSuggest] = useState(false);
+  // "Hide completed" lives in the URL so a reload or shared link keeps it.
+  const [params, setParams] = useSearchParams();
+  const hideCompleted = params.get("hide") === "completed";
+  const setHideCompleted = (hide: boolean) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (hide) next.set("hide", "completed");
+        else next.delete("hide");
+        return next;
+      },
+      { replace: true },
+    );
   const ids = group.members.map((m) => m.entry.id);
+  // Keep each member's index in the full list: ordering and numbering always refer to it.
+  const rows = group.members
+    .map((m, idx) => ({ m, idx }))
+    .filter(({ m }) => !hideCompleted || m.entry.status !== "completed");
+  const completedCount = group.members.filter(
+    (m) => m.entry.status === "completed",
+  ).length;
   const first = group.members[0];
   const move = (from: number, to: number) =>
     reorder.mutate(moved(ids, from, to));
@@ -129,8 +149,26 @@ export function GroupManager({ group }: { group: Group }) {
   return (
     <div className="space-y-4">
       {error && <ErrorMessage error={error} />}
+      {completedCount > 0 && (
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <button
+            type="button"
+            aria-pressed={hideCompleted}
+            onClick={() => setHideCompleted(!hideCompleted)}
+            className={`${small} ${hideCompleted ? "!bg-brand-600 !text-white" : ""}`}
+          >
+            {hideCompleted ? "Show completed" : "Hide completed"}
+          </button>
+          {hideCompleted && (
+            <span className="text-slate-500">
+              {completedCount} completed{" "}
+              {completedCount === 1 ? "entry" : "entries"} hidden
+            </span>
+          )}
+        </div>
+      )}
       <ol aria-label="Group members" className="space-y-2">
-        {group.members.map((m, i) => (
+        {rows.map(({ m, idx: i }, v) => (
           <li
             key={m.entry.id}
             draggable
@@ -173,18 +211,18 @@ export function GroupManager({ group }: { group: Group }) {
             <div className="flex gap-1">
               <button
                 type="button"
-                disabled={i === 0 || reorder.isPending}
+                disabled={v === 0 || reorder.isPending}
                 aria-label={`Move ${m.entry.media.title} up`}
-                onClick={() => move(i, i - 1)}
+                onClick={() => move(i, rows[v - 1]?.idx ?? i)}
                 className={small}
               >
                 ↑
               </button>
               <button
                 type="button"
-                disabled={i === ids.length - 1 || reorder.isPending}
+                disabled={v === rows.length - 1 || reorder.isPending}
                 aria-label={`Move ${m.entry.media.title} down`}
-                onClick={() => move(i, i + 1)}
+                onClick={() => move(i, rows[v + 1]?.idx ?? i)}
                 className={small}
               >
                 ↓
@@ -214,6 +252,11 @@ export function GroupManager({ group }: { group: Group }) {
         {group.members.length === 0 && (
           <li className="text-sm text-slate-500">
             This group is empty. Search your library below to add entries.
+          </li>
+        )}
+        {group.members.length > 0 && rows.length === 0 && (
+          <li className="text-sm text-slate-500">
+            Every entry in this group is completed.
           </li>
         )}
       </ol>

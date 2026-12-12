@@ -661,6 +661,60 @@ describe("group manager", () => {
     ).toBeDisabled();
   });
 
+  it("hides completed entries with a toggle kept in the URL", async () => {
+    const { calls } = setup();
+    const { router } = renderApp("/groups/7");
+    const list = await screen.findByRole("list", { name: "Group members" });
+    expect(within(list).getByText("Show")).toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: "Hide completed" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(toggle);
+    expect(
+      within(list).queryByRole("link", { name: "Show" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(list).getByRole("link", { name: "Show 2" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 completed entry hidden")).toBeInTheDocument();
+    expect(router.state.location.search).toBe("?hide=completed");
+    // Numbering and ordering still refer to the full list: Show 2 is the second member.
+    expect(within(list).getByText("2.")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Move Show 2 down" }),
+    );
+    await waitFor(() =>
+      expect(calls.some((c) => c.key === "PUT /api/groups/7/order")).toBe(true),
+    );
+    expect(
+      calls.find((c) => c.key === "PUT /api/groups/7/order")?.body,
+    ).toEqual({
+      entry_ids: [1, 3, 2],
+    });
+    // Moving up from the first visible row is not possible even though a hidden row precedes it.
+    expect(
+      screen.queryByRole("button", { name: "Move Show up" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show completed" }),
+    );
+    expect(
+      await within(list).findByRole("link", { name: "Show" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.search).toBe("");
+  });
+
+  it("honours ?hide=completed on load", async () => {
+    setup();
+    renderApp("/groups/7?hide=completed");
+    const list = await screen.findByRole("list", { name: "Group members" });
+    expect(
+      within(list).queryByRole("link", { name: "Show" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Show completed" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("edits a label on blur and removes a member", async () => {
     const { calls } = setup();
     renderApp("/groups/7");
