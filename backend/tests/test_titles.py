@@ -215,22 +215,37 @@ def test_requires_auth(client: TestClient) -> None:
 
 
 def test_new_users_default_to_english(auth_client: TestClient) -> None:
-    assert auth_client.get("/api/me/preferences").json() == {"title_language": "english"}
+    assert auth_client.get("/api/me/preferences").json() == {
+        "title_language": "english",
+        "watch_region": None,
+    }
 
 
 def test_patch_persists_and_returns_the_value(auth_client: TestClient) -> None:
     r = auth_client.patch("/api/me/preferences", json={"title_language": "native"})
-    assert r.json() == {"title_language": "native"}
-    assert auth_client.get("/api/me/preferences").json() == {"title_language": "native"}
+    assert r.json() == {"title_language": "native", "watch_region": None}
+    assert auth_client.get("/api/me/preferences").json() == {
+        "title_language": "native",
+        "watch_region": None,
+    }
     pref(auth_client, "default")
-    assert auth_client.get("/api/me/preferences").json() == {"title_language": "default"}
+    assert auth_client.get("/api/me/preferences").json() == {
+        "title_language": "default",
+        "watch_region": None,
+    }
     pref(auth_client, "english")
-    assert auth_client.get("/api/me/preferences").json() == {"title_language": "english"}
+    assert auth_client.get("/api/me/preferences").json() == {
+        "title_language": "english",
+        "watch_region": None,
+    }
 
 
 def test_empty_patch_changes_nothing(auth_client: TestClient) -> None:
     pref(auth_client, "romaji")
-    assert auth_client.patch("/api/me/preferences", json={}).json() == {"title_language": "romaji"}
+    assert auth_client.patch("/api/me/preferences", json={}).json() == {
+        "title_language": "romaji",
+        "watch_region": None,
+    }
 
 
 @pytest.mark.parametrize("value", ["klingon", "", "ENGLISH ", 3, None])
@@ -241,23 +256,35 @@ def test_unknown_value_is_422_and_nothing_changes(auth_client: TestClient, value
         assert r.status_code == 200  # null = "not sent"
     else:
         assert r.status_code == 422
-    assert auth_client.get("/api/me/preferences").json() == {"title_language": "native"}
+    assert auth_client.get("/api/me/preferences").json() == {
+        "title_language": "native",
+        "watch_region": None,
+    }
 
 
 def test_preferences_are_isolated_between_users(auth_client: TestClient) -> None:
     pref(auth_client, "native")
     switch_to_bob(auth_client)
-    assert auth_client.get("/api/me/preferences").json() == {"title_language": "english"}
+    assert auth_client.get("/api/me/preferences").json() == {
+        "title_language": "english",
+        "watch_region": None,
+    }
     pref(auth_client, "romaji")
     switch_to_admin(auth_client)
-    assert auth_client.get("/api/me/preferences").json() == {"title_language": "native"}
+    assert auth_client.get("/api/me/preferences").json() == {
+        "title_language": "native",
+        "watch_region": None,
+    }
 
 
 def test_a_stale_stored_value_falls_back_to_the_default(auth_client: TestClient) -> None:
     from lumtracker.models import UserPreference
 
     run(auth_client, lambda s: _add(s, UserPreference(user_id=1, key="title_language", value="x")))
-    assert auth_client.get("/api/me/preferences").json() == {"title_language": "english"}
+    assert auth_client.get("/api/me/preferences").json() == {
+        "title_language": "english",
+        "watch_region": None,
+    }
 
 
 async def _add(s: Any, row: Any) -> None:

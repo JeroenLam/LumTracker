@@ -19,6 +19,7 @@ Subclass `lumtracker.providers.MetadataProvider` and implement:
 | `aclose()` | Close HTTP clients. |
 | `discover(kind, media_type, *, season, year, limit)` | Optional. Seasonal / trending / popular list -> `list[SearchResult]`. Declare the kinds in `capabilities.discovery`. |
 | `recommendations(external_id, media_type, *, limit)` | Optional. "Similar works" -> `list[SearchResult]`. Set `capabilities.has_recommendations`. |
+| `watch_providers(external_id, media_type, region)` | Optional. Streaming availability -> `WatchAvailability`. Set `capabilities.has_watch_providers`. See [streaming.md](streaming.md). |
 
 Rules:
 

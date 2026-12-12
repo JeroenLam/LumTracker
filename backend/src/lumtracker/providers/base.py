@@ -11,6 +11,7 @@ from lumtracker.models.enums import MediaType
 from lumtracker.providers.discovery import DiscoveryKind, Season
 from lumtracker.providers.dto import MediaDetails, SearchResult, UnitInfo
 from lumtracker.providers.errors import UnsupportedMediaType, UnsupportedOperation
+from lumtracker.providers.watch import WatchAvailability
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,8 @@ class ProviderCapabilities:
     discovery: frozenset[DiscoveryKind] = frozenset()
     #: :meth:`MetadataProvider.recommendations` is implemented ("similar works").
     has_recommendations: bool = False
+    #: :meth:`MetadataProvider.watch_providers` is implemented (streaming availability).
+    has_watch_providers: bool = False
 
 
 class MetadataProvider(ABC):
@@ -123,6 +126,19 @@ class MetadataProvider(ABC):
         """
         raise UnsupportedOperation(
             f"{self.display_name} does not offer recommendations", provider=self.name
+        )
+
+    async def watch_providers(
+        self, external_id: str, media_type: MediaType, region: str
+    ) -> WatchAvailability:
+        """Where ``external_id`` can be watched in ``region`` (ISO 3166-1 alpha-2, uppercase).
+
+        Optional (``capabilities.has_watch_providers``). A work with no availability in the
+        region returns an empty :class:`WatchAvailability`; an unknown id raises
+        :class:`NotFound`.
+        """
+        raise UnsupportedOperation(
+            f"{self.display_name} does not offer watch providers", provider=self.name
         )
 
     async def aclose(self) -> None:

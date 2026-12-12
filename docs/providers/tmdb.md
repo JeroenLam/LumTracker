@@ -65,13 +65,35 @@ none, so the discovery service simply does not ask TMDB for it).
 Only the first page (20 hits) is read. Hits are mapped like search results (poster from the
 configuration endpoint, year from the release date); untitled and repeated ids are skipped.
 
+## Watch providers ("where to watch")
+
+Capability `has_watch_providers`: `watch_providers(external_id, media_type, region)` returns a
+`WatchAvailability` (region, `link`, and the `flatrate` / `rent` / `buy` / `free` / `ads` lists)
+from `GET /{movie,tv}/{id}/watch/providers`, which TMDB fills from JustWatch.
+
+* One request returns **every** country, so the whole document is cached for **12 hours** (the
+  region is not part of the cache key) and switching regions costs no request. It goes through
+  the shared HTTP client: same API key handling (v3 key or v4 token, scrubbed from errors),
+  timeouts, retries and error mapping.
+* Each provider is `{id, name, logo_url}`; the logo is `https://image.tmdb.org/t/p/w92{logo_path}`
+  (`null` without a logo). Entries without an id or name and repeated ids are skipped. A region
+  TMDB has no data for yields an empty result, not an error. Only an `https://` link is kept.
+* **Attribution is required.** TMDB's terms ask apps that show this data to credit JustWatch.
+  The provider returns `attribution = "Streaming data provided by JustWatch"`, `GET
+  /api/media/{id}/watch` forwards it and the UI shows it under the section and in Settings.
+  Do not remove it.
+* The endpoint, the `watch_region` preference and the UI are described in
+  [streaming.md](../streaming.md).
+
 ## Tests
 
 The sandbox cannot reach TMDB, so `tests/fixtures/tmdb/*` are hand-written to match the documented
 response shapes, not recordings. Re-record them when you have network access. The shared provider
 contract runs against them, plus pagination, missing fields, 401, 429 and secrecy tests. The
 discovery fixtures (`trending_movie.json`, `popular_tv.json`, `recommendations_*.json`) are
-hand-written from the documented shapes too.
+hand-written from the documented shapes too. So are the watch provider fixtures
+(`watch_movie_603.json`, `watch_tv_95396.json`, `watch_empty.json`, used by `tests/test_watch.py`);
+they are shaped like the documented `/watch/providers` response, not recorded from TMDB.
 
 ## Alternate titles on search hits
 

@@ -15,6 +15,12 @@ message if saving fails. A successful save invalidates every cached query, so th
 search, calendar and the rest refetch in the new language. The media page lists the other titles
 under *Also known as*. Backend: [titles.md](titles.md).
 
+## Streaming
+
+*Streaming* (`src/features/streaming/`) has one control, **Region**: the country the media page's
+*Where to watch* block is shown for, saved at once (`PATCH /api/me/preferences`). See
+[streaming.md](streaming.md).
+
 ## Sources
 
 One row per provider (`src/features/sources/`): name, media types (plus "discovery"), a status

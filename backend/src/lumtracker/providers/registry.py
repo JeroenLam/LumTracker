@@ -33,6 +33,7 @@ def check_discovery_support(cls: type[MetadataProvider]) -> None:
     for declared, method in (
         (bool(caps.discovery), "discover"),
         (caps.has_recommendations, "recommendations"),
+        (caps.has_watch_providers, "watch_providers"),
     ):
         implemented = getattr(cls, method) is not getattr(MetadataProvider, method)
         if declared and not implemented:
@@ -154,6 +155,7 @@ class ProviderRegistry:
                     "requires_api_key": caps.requires_api_key,
                     "discovery": sorted(k.value for k in caps.discovery),
                     "has_recommendations": caps.has_recommendations,
+                    "has_watch_providers": caps.has_watch_providers,
                     "options": list(caps.options),
                     "error": self._errors.get(name),
                 }

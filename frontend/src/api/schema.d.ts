@@ -1077,6 +1077,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/media/{media_id}/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Watch
+         * @description Where to watch a movie or series, from TMDB's JustWatch data.
+         *
+         *     Works without a TMDB id, a missing API key, a disabled source or no chosen region answer
+         *     200 with empty lists and a ``reason``. A TMDB outage answers 502 (504 on a timeout).
+         */
+        get: operations["get_watch_api_media__media_id__watch_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/channels": {
         parameters: {
             query?: never;
@@ -1350,6 +1373,26 @@ export interface paths {
          * @description Return the running application version.
          */
         get: operations["version_api_version_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Regions
+         * @description The supported regions (ISO 3166-1 alpha-2), sorted by name, for a region picker.
+         */
+        get: operations["list_regions_api_watch_regions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2709,6 +2752,8 @@ export interface components {
          */
         PreferencesOut: {
             title_language: components["schemas"]["TitleLanguage"];
+            /** Watch Region */
+            watch_region?: string | null;
         };
         /**
          * PreferencesPatch
@@ -2716,6 +2761,8 @@ export interface components {
          */
         PreferencesPatch: {
             title_language?: components["schemas"]["TitleLanguage"] | null;
+            /** Watch Region */
+            watch_region?: string | null;
         };
         /**
          * ProblemOut
@@ -2773,6 +2820,16 @@ export interface components {
             external_id: string;
             /** Provider */
             provider: string;
+        };
+        /**
+         * RegionOut
+         * @description A country "where to watch" can be asked for.
+         */
+        RegionOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
         };
         /** RelationOut */
         RelationOut: {
@@ -3457,6 +3514,57 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * WatchOut
+         * @description Availability in one region. Empty lists with a ``reason`` mean "nothing to show".
+         */
+        WatchOut: {
+            /**
+             * Ads
+             * @default []
+             */
+            ads: components["schemas"]["WatchProviderOut"][];
+            /** Attribution */
+            attribution?: string | null;
+            /**
+             * Buy
+             * @default []
+             */
+            buy: components["schemas"]["WatchProviderOut"][];
+            /**
+             * Flatrate
+             * @default []
+             */
+            flatrate: components["schemas"]["WatchProviderOut"][];
+            /**
+             * Free
+             * @default []
+             */
+            free: components["schemas"]["WatchProviderOut"][];
+            /** Link */
+            link?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Region */
+            region: string | null;
+            /**
+             * Rent
+             * @default []
+             */
+            rent: components["schemas"]["WatchProviderOut"][];
+        };
+        /**
+         * WatchProviderOut
+         * @description One service a work is available on.
+         */
+        WatchProviderOut: {
+            /** Id */
+            id: number;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Name */
+            name: string;
         };
     };
     responses: never;
@@ -5459,6 +5567,40 @@ export interface operations {
             };
         };
     };
+    get_watch_api_media__media_id__watch_get: {
+        parameters: {
+            query?: {
+                /** @description ISO 3166-1 alpha-2 country; default: the saved watch_region */
+                region?: string | null;
+            };
+            header?: never;
+            path: {
+                media_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_channels_api_notifications_channels_get: {
         parameters: {
             query?: never;
@@ -5876,6 +6018,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    list_regions_api_watch_regions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegionOut"][];
                 };
             };
         };

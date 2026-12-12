@@ -3885,6 +3885,17 @@
         "properties": {
           "title_language": {
             "$ref": "#/components/schemas/TitleLanguage"
+          },
+          "watch_region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Region"
           }
         },
         "required": [
@@ -3905,6 +3916,17 @@
                 "type": "null"
               }
             ]
+          },
+          "watch_region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Region"
           }
         },
         "title": "PreferencesPatch",
@@ -4044,6 +4066,25 @@
           "external_id"
         ],
         "title": "RefOut",
+        "type": "object"
+      },
+      "RegionOut": {
+        "description": "A country \"where to watch\" can be asked for.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "RegionOut",
         "type": "object"
       },
       "RelationOut": {
@@ -5922,6 +5963,131 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "WatchOut": {
+        "description": "Availability in one region. Empty lists with a ``reason`` mean \"nothing to show\".",
+        "properties": {
+          "ads": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WatchProviderOut"
+            },
+            "title": "Ads",
+            "type": "array"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution"
+          },
+          "buy": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WatchProviderOut"
+            },
+            "title": "Buy",
+            "type": "array"
+          },
+          "flatrate": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WatchProviderOut"
+            },
+            "title": "Flatrate",
+            "type": "array"
+          },
+          "free": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WatchProviderOut"
+            },
+            "title": "Free",
+            "type": "array"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "rent": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WatchProviderOut"
+            },
+            "title": "Rent",
+            "type": "array"
+          }
+        },
+        "required": [
+          "region"
+        ],
+        "title": "WatchOut",
+        "type": "object"
+      },
+      "WatchProviderOut": {
+        "description": "One service a work is available on.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "logo_url"
+        ],
+        "title": "WatchProviderOut",
         "type": "object"
       }
     }
@@ -9139,6 +9305,67 @@
         ]
       }
     },
+    "/api/media/{media_id}/watch": {
+      "get": {
+        "description": "Where to watch a movie or series, from TMDB's JustWatch data.\n\nWorks without a TMDB id, a missing API key, a disabled source or no chosen region answer\n200 with empty lists and a ``reason``. A TMDB outage answers 502 (504 on a timeout).",
+        "operationId": "get_watch_api_media__media_id__watch_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 country; default: the saved watch_region",
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 country; default: the saved watch_region",
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Watch",
+        "tags": [
+          "streaming"
+        ]
+      }
+    },
     "/api/notifications/channels": {
       "get": {
         "description": "Configured channels and their last delivery outcome.",
@@ -9764,6 +9991,32 @@
           }
         },
         "summary": "Version"
+      }
+    },
+    "/api/watch/regions": {
+      "get": {
+        "description": "The supported regions (ISO 3166-1 alpha-2), sorted by name, for a region picker.",
+        "operationId": "list_regions_api_watch_regions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RegionOut"
+                  },
+                  "title": "Response List Regions Api Watch Regions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Regions",
+        "tags": [
+          "streaming"
+        ]
       }
     }
   }

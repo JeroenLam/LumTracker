@@ -58,6 +58,7 @@ from lumtracker.providers.errors import (
     UnsupportedOperation,
 )
 from lumtracker.providers.registry import register_provider
+from lumtracker.providers.watch import WatchAvailability, WatchProvider
 
 BASE_URL = "https://api.themoviedb.org/3"
 WEB_URL = "https://www.themoviedb.org"
@@ -71,6 +72,11 @@ MAX_CAST = 10
 MAX_STUDIOS = 3
 CACHE_TTL = 30 * 60.0
 CONFIG_TTL = 24 * 3600.0
+#: Watch providers change slowly; one cached document serves every region.
+WATCH_TTL = 12 * 3600.0
+LOGO_SIZE = "w92"
+WATCH_ATTRIBUTION = "Streaming data provided by JustWatch"
+_WATCH_KINDS = ("flatrate", "rent", "buy", "free", "ads")
 
 #: Heuristic: a v4 read access token is a JWT (three dot separated parts), a v3 key is hex.
 _V4_PARTS = 3
@@ -163,6 +169,7 @@ class TMDBProvider(MetadataProvider):
         # No seasonal chart: TMDB has trending and popular lists only.
         discovery=frozenset({DiscoveryKind.TRENDING, DiscoveryKind.POPULAR}),
         has_recommendations=True,
+        has_watch_providers=True,
     )
 
     def __init__(
@@ -366,6 +373,53 @@ class TMDBProvider(MetadataProvider):
         tmdb_id = self._check_id(external_id)
         return await self._listing(
             f"/{_slug(media_type)}/{tmdb_id}/recommendations", media_type, limit
+        )
+
+    # -- watch providers -------------------------------------------------------------
+
+    @staticmethod
+    def _watch_entries(value: Any) -> tuple[WatchProvider, ...]:
+        found: list[WatchProvider] = []
+        for raw in _as_list(value):
+            entry = _as_mapping(raw)
+            provider_id, name = entry.get("provider_id"), _text(entry.get("provider_name"))
+            if not isinstance(provider_id, int) or isinstance(provider_id, bool) or name is None:
+                continue  # an unusable entry is skipped, not fatal
+            if any(f.id == provider_id for f in found):
+                continue
+            logo = _text(entry.get("logo_path"))
+            found.append(
+                WatchProvider(
+                    id=provider_id,
+                    name=name,
+                    logo_url=f"{DEFAULT_IMAGE_BASE}{LOGO_SIZE}{logo}" if logo else None,
+                )
+            )
+        return tuple(found)
+
+    async def watch_providers(
+        self, external_id: str, media_type: MediaType, region: str
+    ) -> WatchAvailability:
+        """Streaming availability from ``/{movie,tv}/{id}/watch/providers`` (JustWatch data).
+
+        The response lists every country; it is cached whole for 12 hours so asking for
+        another region costs no request.
+        """
+        self.require_support(media_type)
+        tmdb_id = self._check_id(external_id)
+        code = region.strip().upper()
+        payload = self._payload(
+            await self._http.request_json(
+                "GET", f"/{_slug(media_type)}/{tmdb_id}/watch/providers", cache_ttl=WATCH_TTL
+            )
+        )
+        country = _as_mapping(_as_mapping(payload.get("results")).get(code))
+        link = _text(country.get("link"))
+        return WatchAvailability(
+            region=code,
+            link=link if link and link.startswith("https://") else None,
+            attribution=WATCH_ATTRIBUTION,
+            **{kind: self._watch_entries(country.get(kind)) for kind in _WATCH_KINDS},
         )
 
     # -- details ---------------------------------------------------------------------

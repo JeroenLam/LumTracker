@@ -26,7 +26,7 @@ export function useSetTitleLanguage() {
     onMutate: async (title_language) => {
       await client.cancelQueries({ queryKey: KEY });
       const previous = client.getQueryData<Preferences>(KEY);
-      client.setQueryData<Preferences>(KEY, { title_language });
+      client.setQueryData<Preferences>(KEY, { ...previous, title_language });
       return { previous };
     },
     onError: (_error, _vars, context) => {
