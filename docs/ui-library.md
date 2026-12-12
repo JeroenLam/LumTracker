@@ -11,7 +11,7 @@ signed-in user's entries from `GET /api/library`.
   page, `limit`/`offset`, Previous/Next).
 * **URL state**: `status`, `type`, `q`, `genre`, `sort`, `dir`, `page`; defaults are omitted.
   Changing any filter resets to page 1. Unknown values in the URL are ignored.
-* **Views**: grid or list, remembered in `localStorage` (`lumtracker.library.view`).
+* **Views**: grid or list, remembered in the library settings cookie (see below).
 * **Quick edits** (`useUpdateEntry`, PATCH `/api/library/{id}`): `+1` progress (disabled at a
   known `unit_count`), score select and status select. The cached lists are updated
   immediately and restored if the request fails (an error is shown); lists and counts are
@@ -27,9 +27,21 @@ signed-in user's entries from `GET /api/library`.
   with an aggregate progress bar, expandable to the members; entries in no group look as usual
   (a user without groups sees the plain library, counted in entries). Backed by
   `GET /api/groups/library`. The grouping is `group=custom|franchise|none` in the URL; without
-  a `group` param the saved choice applies (localStorage `lumtracker.library.group`, default
+  a `group` param the saved choice applies (the library cookie, default
   `custom`). The *My groups* and *Group by franchise* toggles are exclusive; clicking an active
   one switches grouping off (`none`). Choosing a mode saves it and removes `group=` from the
   URL, an explicit `group=` in a bookmark wins without changing the saved choice.
   Each expanded member row has its own progress bar and edits the entry in place (-1/+1, status,
   score, open, remove); see [groups.md](groups.md#ui).
+
+## Saved library settings
+
+Four settings are remembered across visits in one cookie, `lumtracker_library` (JSON, one year,
+`SameSite=Lax`, `Secure` over HTTPS, readable by the page only because the app needs it; it holds no
+credentials): the **grid/list** view, the **grouping** (my groups, franchise or none), the **sort
+key** and the **sort direction**. A value in the URL (`?sort=title`, `?group=none`, `?dir=asc`) wins
+for that one view and is not saved, so shared and bookmarked links keep working; changing the
+control saves it and drops it from the URL. Filters (status, type, search, genre) and the page
+number stay in the URL only. A missing or corrupt cookie falls back to the defaults (grid, my
+groups, recently updated). Clearing site cookies resets them. The cookie is per browser, not per
+account, and is not synced between devices.

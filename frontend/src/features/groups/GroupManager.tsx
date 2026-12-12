@@ -20,12 +20,19 @@ import { MemberControls } from "./MemberControls";
 import { SuggestList } from "./SuggestList";
 import { field, secondary, small } from "./ui";
 
-function LabelInput({ groupId, member }: { groupId: number; member: GroupMember }) {
+function LabelInput({
+  groupId,
+  member,
+}: {
+  groupId: number;
+  member: GroupMember;
+}) {
   const setLabel = useSetLabel(groupId);
   const [draft, setDraft] = useState(member.label ?? "");
   const commit = () => {
     const next = draft.trim();
-    if (next !== (member.label ?? "")) setLabel.mutate({ entryId: member.entry.id, label: next || null });
+    if (next !== (member.label ?? ""))
+      setLabel.mutate({ entryId: member.entry.id, label: next || null });
   };
   return (
     <input
@@ -47,7 +54,8 @@ function MemberPicker({ group }: { group: Group }) {
   const groups = useGroups();
   const add = useAddMember(group.id);
   const taken = new Map<number, string>();
-  for (const g of groups.data ?? []) for (const m of g.members) taken.set(m.entry.id, g.name);
+  for (const g of groups.data ?? [])
+    for (const m of g.members) taken.set(m.entry.id, g.name);
   return (
     <div className="space-y-2">
       <input
@@ -61,15 +69,23 @@ function MemberPicker({ group }: { group: Group }) {
       {add.isError && <ErrorMessage error={add.error} />}
       {q.trim() && results.data && (
         <ul aria-label="Search results" className="space-y-1 text-sm">
-          {results.data.items.length === 0 && <li className="text-slate-500">Nothing in your library matches.</li>}
+          {results.data.items.length === 0 && (
+            <li className="text-slate-500">Nothing in your library matches.</li>
+          )}
           {results.data.items.map((e) => {
             const where = taken.get(e.id);
             return (
               <li key={e.id} className="flex items-center gap-2">
                 <span className="min-w-0 flex-1">
                   {e.media.title}
-                  <span className="ml-2 text-slate-500">{mediaType(e.media.media_type).label}</span>
-                  {where && <span className="ml-2 text-xs text-slate-500">in {where}</span>}
+                  <span className="ml-2 text-slate-500">
+                    {mediaType(e.media.media_type).label}
+                  </span>
+                  {where && (
+                    <span className="ml-2 text-xs text-slate-500">
+                      in {where}
+                    </span>
+                  )}
                 </span>
                 <button
                   type="button"
@@ -101,8 +117,14 @@ export function GroupManager({ group }: { group: Group }) {
   const [showSuggest, setShowSuggest] = useState(false);
   const ids = group.members.map((m) => m.entry.id);
   const first = group.members[0];
-  const move = (from: number, to: number) => reorder.mutate(moved(ids, from, to));
-  const error = reorder.error ?? update.error ?? suggest.error ?? add.error ?? updateEntry.error;
+  const move = (from: number, to: number) =>
+    reorder.mutate(moved(ids, from, to));
+  const error =
+    reorder.error ??
+    update.error ??
+    suggest.error ??
+    add.error ??
+    updateEntry.error;
 
   return (
     <div className="space-y-4">
@@ -120,15 +142,26 @@ export function GroupManager({ group }: { group: Group }) {
             }}
             onDragEnd={() => setDragging(null)}
             className={`flex flex-wrap items-center gap-2 rounded-lg border bg-white p-2 dark:bg-slate-900 ${
-              dragging === i ? "border-brand-500 opacity-60" : "border-slate-200 dark:border-slate-800"
+              dragging === i
+                ? "border-brand-500 opacity-60"
+                : "border-slate-200 dark:border-slate-800"
             }`}
           >
-            <span aria-hidden="true" title="Drag to reorder" className="cursor-grab select-none text-slate-400">
+            <span
+              aria-hidden="true"
+              title="Drag to reorder"
+              className="cursor-grab select-none text-slate-400"
+            >
               ⠿
             </span>
-            <span className="w-6 text-right text-sm text-slate-500">{i + 1}.</span>
+            <span className="w-6 text-right text-sm text-slate-500">
+              {i + 1}.
+            </span>
             <div className="min-w-0 flex-1">
-              <Link to={`/media/${m.entry.media.id}`} className="font-medium hover:text-brand-600 dark:hover:text-brand-500">
+              <Link
+                to={`/media/${m.entry.media.id}`}
+                className="font-medium hover:text-brand-600 dark:hover:text-brand-500"
+              >
                 {m.entry.media.title}
               </Link>
               <span className="ml-2 text-xs text-slate-500">
@@ -160,7 +193,9 @@ export function GroupManager({ group }: { group: Group }) {
                 type="button"
                 disabled={group.cover_media_id === m.entry.media.id}
                 aria-label={`Use ${m.entry.media.title} as cover`}
-                onClick={() => update.mutate({ cover_media_id: m.entry.media.id })}
+                onClick={() =>
+                  update.mutate({ cover_media_id: m.entry.media.id })
+                }
                 className={small}
               >
                 Cover
@@ -177,7 +212,9 @@ export function GroupManager({ group }: { group: Group }) {
           </li>
         ))}
         {group.members.length === 0 && (
-          <li className="text-sm text-slate-500">This group is empty. Search your library below to add entries.</li>
+          <li className="text-sm text-slate-500">
+            This group is empty. Search your library below to add entries.
+          </li>
         )}
       </ol>
 
@@ -202,7 +239,9 @@ export function GroupManager({ group }: { group: Group }) {
                 key={suggest.submittedAt}
                 suggestion={{
                   ...suggest.data,
-                  candidates: suggest.data.candidates.filter((c) => !ids.includes(c.entry.id)),
+                  candidates: suggest.data.candidates.filter(
+                    (c) => !ids.includes(c.entry.id),
+                  ),
                 }}
                 confirmLabel="Add selected"
                 busy={add.isPending}

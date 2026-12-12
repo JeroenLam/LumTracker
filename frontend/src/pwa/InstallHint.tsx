@@ -10,7 +10,9 @@ interface InstallPromptEvent extends Event {
 /** Dismissible "Install LumTracker" hint, shown only when the browser offers installation. */
 export function InstallHint() {
   const [event, setEvent] = useState<InstallPromptEvent | null>(null);
-  const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISSED_KEY) === "1");
+  const [dismissed, setDismissed] = useState(
+    () => localStorage.getItem(DISMISSED_KEY) === "1",
+  );
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
@@ -39,9 +41,17 @@ export function InstallHint() {
   };
 
   return (
-    <div role="region" aria-label="Install app" className="flex items-center justify-center gap-3 bg-brand-50 px-4 py-2 text-sm text-brand-700 dark:bg-slate-800 dark:text-slate-100">
+    <div
+      role="region"
+      aria-label="Install app"
+      className="flex items-center justify-center gap-3 bg-brand-50 px-4 py-2 text-sm text-brand-700 dark:bg-slate-800 dark:text-slate-100"
+    >
       <span>Install LumTracker for quick access and offline use.</span>
-      <button type="button" onClick={() => void install()} className="rounded-md bg-brand-600 px-2.5 py-1 font-medium text-white hover:bg-brand-700">
+      <button
+        type="button"
+        onClick={() => void install()}
+        className="rounded-md bg-brand-600 px-2.5 py-1 font-medium text-white hover:bg-brand-700"
+      >
         Install
       </button>
       <button type="button" onClick={dismiss} className="underline">

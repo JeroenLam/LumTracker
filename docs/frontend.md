@@ -130,7 +130,7 @@ comes from the `seasons` summary on the library responses (see `docs/library.md`
 members): they only need `{id, seasons, media: {title}}`. `ProgressMeter` is the entry-independent
 progress bar that `ProgressBar` is built on.
 The library opens with your own groups collapsed into cards (the default; `group=none` or the
-*My groups* toggle turns it off, the choice is saved in localStorage). Group member rows reuse
+*My groups* toggle turns it off, the choice is saved in the `lumtracker_library` cookie). Group member rows reuse
 the same progress bar and entry mutation, see [groups.md](groups.md#ui).
 
 Above the other filters sits a row of media-type chips (All plus one per entry in

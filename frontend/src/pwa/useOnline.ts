@@ -31,5 +31,9 @@ function subscribe(cb: () => void) {
 
 /** Whether the app can currently reach the server (browser online and no recent network failure). */
 export function useOnline(): boolean {
-  return useSyncExternalStore(subscribe, () => navigator.onLine && !unreachable, () => true);
+  return useSyncExternalStore(
+    subscribe,
+    () => navigator.onLine && !unreachable,
+    () => true,
+  );
 }

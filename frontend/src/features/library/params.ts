@@ -6,7 +6,11 @@ export const DEFAULT_SORT: SortKey = "updated";
 
 /** How the library groups entries: the user's own groups, franchises, or not at all. */
 export type GroupMode = "custom" | "franchise" | "none";
-export const GROUP_MODES: readonly GroupMode[] = ["custom", "franchise", "none"];
+export const GROUP_MODES: readonly GroupMode[] = [
+  "custom",
+  "franchise",
+  "none",
+];
 /** Own groups are the default view; `group=none` in the URL (or the saved choice) turns them off. */
 export const DEFAULT_GROUP_MODE: GroupMode = "custom";
 
@@ -29,22 +33,47 @@ export interface LibraryParams {
   page: number;
 }
 
-/** `fallback` is the saved preference, used when the URL has no (valid) `group` value. */
-export function parseParams(sp: URLSearchParams, fallback: GroupMode = DEFAULT_GROUP_MODE): LibraryParams {
+/** Settings remembered across visits (the library cookie); the URL overrides them for one view. */
+export interface SavedParams {
+  mode: GroupMode;
+  sort: SortKey;
+  dir: "asc" | "desc" | "";
+}
+
+export const DEFAULT_SAVED: SavedParams = {
+  mode: DEFAULT_GROUP_MODE,
+  sort: DEFAULT_SORT,
+  dir: "",
+};
+
+/** `saved` supplies grouping, sort and direction when the URL has no (valid) value for them. */
+export function parseParams(
+  sp: URLSearchParams,
+  saved: SavedParams = DEFAULT_SAVED,
+): LibraryParams {
   const raw = sp.get("group");
-  const mode = GROUP_MODES.find((m) => m === raw) ?? fallback;
+  const mode = GROUP_MODES.find((m) => m === raw) ?? saved.mode;
   const status = sp.get("status") ?? "";
   const type = sp.get("type") ?? "";
   const sort = sp.get("sort") ?? "";
   const dir = sp.get("dir");
+  const urlSort = SORTS.some((o) => o.id === sort) ? (sort as SortKey) : null;
   const page = Number.parseInt(sp.get("page") ?? "1", 10);
   return {
-    status: STATUSES.some((s) => s.id === status) ? (status as LibraryStatus) : "",
+    status: STATUSES.some((s) => s.id === status)
+      ? (status as LibraryStatus)
+      : "",
     type: MEDIA_TYPES.some((t) => t.id === type) ? type : "",
     q: sp.get("q") ?? "",
     genre: sp.get("genre") ?? "",
-    sort: SORTS.some((s) => s.id === sort) ? (sort as SortKey) : DEFAULT_SORT,
-    dir: dir === "asc" || dir === "desc" ? dir : "",
+    sort: urlSort ?? saved.sort,
+    // A direction in the URL wins; otherwise the saved one, but only for the saved sort key.
+    dir:
+      dir === "asc" || dir === "desc"
+        ? dir
+        : urlSort === null || urlSort === saved.sort
+          ? saved.dir
+          : "",
     mode,
     group: mode === "franchise",
     groups: mode === "custom",
@@ -52,17 +81,21 @@ export function parseParams(sp: URLSearchParams, fallback: GroupMode = DEFAULT_G
   };
 }
 
-/** Serialize, leaving defaults (and a grouping equal to the saved preference) out so the URL stays short. */
-export function toSearchParams(p: LibraryParams, fallback: GroupMode = DEFAULT_GROUP_MODE): URLSearchParams {
+/** Serialize, leaving values equal to the saved settings out so the URL stays short. */
+export function toSearchParams(
+  p: LibraryParams,
+  saved: SavedParams = DEFAULT_SAVED,
+): URLSearchParams {
   const sp = new URLSearchParams();
   if (p.status) sp.set("status", p.status);
   if (p.type) sp.set("type", p.type);
   if (p.q) sp.set("q", p.q);
   if (p.genre) sp.set("genre", p.genre);
-  if (p.sort !== DEFAULT_SORT) sp.set("sort", p.sort);
-  if (p.dir) sp.set("dir", p.dir);
+  if (p.sort !== saved.sort) sp.set("sort", p.sort);
+  if (p.dir && (p.sort !== saved.sort || p.dir !== saved.dir))
+    sp.set("dir", p.dir);
   const mode: GroupMode = p.groups ? "custom" : p.group ? "franchise" : "none";
-  if (mode !== fallback) sp.set("group", mode);
+  if (mode !== saved.mode) sp.set("group", mode);
   if (p.page > 1) sp.set("page", String(p.page));
   return sp;
 }

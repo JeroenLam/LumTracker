@@ -9,6 +9,8 @@ export function entryYear(entry: Pick<Entry, "media">): number | null {
 /** "2023 · TV": the year and format when known; falls back to the media type label. */
 export function entryMeta(entry: Pick<Entry, "media">): string {
   const { format, media_type } = entry.media;
-  const kind = format ? format.replace(/_/g, " ").toUpperCase() : mediaType(media_type).label;
+  const kind = format
+    ? format.replace(/_/g, " ").toUpperCase()
+    : mediaType(media_type).label;
   return [entryYear(entry), kind].filter((p) => p !== null).join(" · ");
 }

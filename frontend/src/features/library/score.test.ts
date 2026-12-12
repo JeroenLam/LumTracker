@@ -1,4 +1,9 @@
-import { formatScore, scoreToStars, SCORE_OPTIONS, starsToScore } from "./score";
+import {
+  formatScore,
+  scoreToStars,
+  SCORE_OPTIONS,
+  starsToScore,
+} from "./score";
 
 describe("score conversion", () => {
   it("maps 0-100 to 0.5 steps", () => {
@@ -21,7 +26,8 @@ describe("score conversion", () => {
     expect(scoreToStars(140)).toBe(10);
   });
   it("round-trips every option", () => {
-    for (const s of SCORE_OPTIONS) expect(scoreToStars(starsToScore(s))).toBe(s);
+    for (const s of SCORE_OPTIONS)
+      expect(scoreToStars(starsToScore(s))).toBe(s);
     expect(SCORE_OPTIONS).toHaveLength(20);
   });
   it("formats", () => {

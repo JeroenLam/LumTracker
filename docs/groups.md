@@ -90,7 +90,7 @@ the plain listing. With filters, the group's `members` lists only the members th
   card (cover, name, "N entries", aggregate progress bar) that expands to its members; entries
   in no group look as usual, and a user without groups sees a plain library. *My groups* turns it
   off (`group=none`), *Group by franchise* selects franchise grouping (`group=franchise`); the
-  choice is remembered in localStorage (`lumtracker.library.group`) and an explicit `group=`
+  choice is remembered in the `lumtracker_library` cookie and an explicit `group=`
   in the URL (e.g. an old `group=custom` bookmark) wins for that visit.
 * **Member rows** (expanded library card and group page): label, title, a progress bar
   (`ProgressBar` of the library), the progress text and score, and in-place editing through the

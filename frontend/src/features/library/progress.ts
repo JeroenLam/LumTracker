@@ -5,7 +5,10 @@ import type { Entry } from "./api";
  * The total progress is measured against: the units that are out now (`units_out`), falling
  * back to the announced `unit_count` when the API did not provide it. Null when unknown.
  */
-export function unitsTotal(media: { units_out?: number | null; unit_count?: number | null }): number | null {
+export function unitsTotal(media: {
+  units_out?: number | null;
+  unit_count?: number | null;
+}): number | null {
   return media.units_out ?? media.unit_count ?? null;
 }
 
@@ -16,7 +19,9 @@ export function formatProgress(entry: Entry): string {
   const unit = type.unit;
   const total = unitsTotal(entry.media);
   const noun = (n: number) => (n === 1 ? unit.singular : unit.plural);
-  return total ? `${entry.progress} / ${total} ${noun(total)}` : `${entry.progress} ${noun(entry.progress)}`;
+  return total
+    ? `${entry.progress} / ${total} ${noun(total)}`
+    : `${entry.progress} ${noun(entry.progress)}`;
 }
 
 export function atMax(entry: Entry): boolean {

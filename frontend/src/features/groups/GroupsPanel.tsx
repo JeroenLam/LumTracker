@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ErrorMessage } from "@/components/ErrorMessage";
-import { useAddMember, useCreateGroup, useGroups, useSuggest, type Group } from "./api";
+import {
+  useAddMember,
+  useCreateGroup,
+  useGroups,
+  useSuggest,
+  type Group,
+} from "./api";
 import { SuggestList, type Pick } from "./SuggestList";
 import { field, primary, secondary } from "./ui";
 
@@ -9,28 +15,48 @@ import { field, primary, secondary } from "./ui";
  * The media page's "Groups" block: which group the item is in, or how to put it in one
  * (existing group, new group, or pre-filled from its franchise). Needs a library entry.
  */
-export function GroupsPanel({ mediaId, entryId }: { mediaId: number; entryId: number | null }) {
+export function GroupsPanel({
+  mediaId,
+  entryId,
+}: {
+  mediaId: number;
+  entryId: number | null;
+}) {
   const groups = useGroups();
   if (entryId === null || !groups.data) return null;
-  const current = groups.data.find((g) => g.members.some((m) => m.entry.id === entryId));
+  const current = groups.data.find((g) =>
+    g.members.some((m) => m.entry.id === entryId),
+  );
   const member = current?.members.find((m) => m.entry.id === entryId);
   return (
-    <section aria-labelledby="groups-heading" className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
+    <section
+      aria-labelledby="groups-heading"
+      className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800"
+    >
       <h2 id="groups-heading" className="text-lg font-semibold">
         Groups
       </h2>
       {current && member ? (
         <p className="text-sm">
           In the group{" "}
-          <Link to={`/groups/${current.id}`} className="font-medium text-brand-600 underline dark:text-brand-500">
+          <Link
+            to={`/groups/${current.id}`}
+            className="font-medium text-brand-600 underline dark:text-brand-500"
+          >
             {current.name}
           </Link>
-          {member.label && <> as “{member.label}”</>} ({member.position + 1} of {current.member_count})
+          {member.label && <> as “{member.label}”</>} ({member.position + 1} of{" "}
+          {current.member_count})
         </p>
       ) : (
         <p className="text-sm text-slate-500">Not in a group.</p>
       )}
-      <Actions mediaId={mediaId} entryId={entryId} current={current} all={groups.data} />
+      <Actions
+        mediaId={mediaId}
+        entryId={entryId}
+        current={current}
+        all={groups.data}
+      />
     </section>
   );
 }
@@ -57,7 +83,11 @@ function Actions({
   const confirm = async (picks: Pick[]) => {
     try {
       if (current) for (const p of picks) await addTo.mutateAsync(p);
-      else await create.mutateAsync({ name: name.trim() || defaultName(suggest.data), members: picks });
+      else
+        await create.mutateAsync({
+          name: name.trim() || defaultName(suggest.data),
+          members: picks,
+        });
       setSuggesting(false);
     } catch {
       /* shown below */
@@ -69,7 +99,12 @@ function Actions({
       {error && <ErrorMessage error={error} />}
       {!current && (
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Existing group" value={target} onChange={(e) => setTarget(e.target.value)} className={field}>
+          <select
+            aria-label="Existing group"
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            className={field}
+          >
             <option value="">Choose a group</option>
             {all.map((g) => (
               <option key={g.id} value={g.id}>
@@ -97,7 +132,9 @@ function Actions({
           <button
             type="button"
             disabled={!name.trim() || create.isPending}
-            onClick={() => create.mutate({ name, members: [{ entry_id: entryId }] })}
+            onClick={() =>
+              create.mutate({ name, members: [{ entry_id: entryId }] })
+            }
             className={secondary}
           >
             Create group
@@ -119,7 +156,11 @@ function Actions({
         <SuggestList
           key={suggest.submittedAt}
           suggestion={suggest.data}
-          confirmLabel={current ? `Add selected to ${current.name}` : "Create group from selected"}
+          confirmLabel={
+            current
+              ? `Add selected to ${current.name}`
+              : "Create group from selected"
+          }
           busy={create.isPending || addTo.isPending}
           onConfirm={confirm}
         />
@@ -128,6 +169,8 @@ function Actions({
   );
 }
 
-function defaultName(s: { candidates: { entry: { media: { title: string } } }[] } | undefined): string {
+function defaultName(
+  s: { candidates: { entry: { media: { title: string } } }[] } | undefined,
+): string {
   return s?.candidates[0]?.entry.media.title ?? "New group";
 }

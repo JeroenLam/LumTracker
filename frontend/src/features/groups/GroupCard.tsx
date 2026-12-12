@@ -23,12 +23,22 @@ export function GroupCard({
 }) {
   const [open, setOpen] = useState(false);
   const panelId = `group-${group.id}-members`;
-  const years = group.members.map((m) => m.entry.media.year).filter((y): y is number => typeof y === "number");
+  const years = group.members
+    .map((m) => m.entry.media.year)
+    .filter((y): y is number => typeof y === "number");
   const groupYear = years.length > 0 ? Math.min(...years) : null;
-  const behind = group.members.reduce((sum, m) => sum + behindCount(m.entry), 0);
+  const behind = group.members.reduce(
+    (sum, m) => sum + behindCount(m.entry),
+    0,
+  );
   const hidden = group.member_count - group.members.length;
   const cover = group.cover_url ? (
-    <img src={group.cover_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+    <img
+      src={group.cover_url}
+      alt=""
+      loading="lazy"
+      className="h-full w-full object-cover"
+    />
   ) : (
     <div
       aria-hidden="true"
@@ -47,7 +57,8 @@ export function GroupCard({
       </Link>
       <p className="text-sm text-slate-500">
         {groupYear && `${groupYear} · `}
-        {group.member_count} {group.member_count === 1 ? "entry" : "entries"} · {group.completed_members} completed
+        {group.member_count} {group.member_count === 1 ? "entry" : "entries"} ·{" "}
+        {group.completed_members} completed
       </p>
       {behind > 0 && (
         <div className="flex">
@@ -78,19 +89,34 @@ export function GroupCard({
       className="col-span-full space-y-2 border-t border-slate-200 pt-2 text-sm dark:border-slate-800"
     >
       {group.members.map((m) => (
-        <li key={m.entry.id} className="flex flex-col gap-1 rounded-md border border-slate-100 p-2 dark:border-slate-800">
+        <li
+          key={m.entry.id}
+          className="flex flex-col gap-1 rounded-md border border-slate-100 p-2 dark:border-slate-800"
+        >
           <div className="flex flex-wrap items-baseline gap-x-2">
             <span className="min-w-14 text-xs font-medium uppercase tracking-wide text-slate-500">
               {m.label ?? mediaType(m.entry.media.media_type).label}
             </span>
-            <Link to={`/media/${m.entry.media.id}`} className="font-medium hover:text-brand-600 dark:hover:text-brand-500">
+            <Link
+              to={`/media/${m.entry.media.id}`}
+              className="font-medium hover:text-brand-600 dark:hover:text-brand-500"
+            >
               {m.entry.media.title}
             </Link>
           </div>
-          <MemberControls groupId={group.id} entry={m.entry} readOnly={readOnly} onUpdate={onUpdate} />
+          <MemberControls
+            groupId={group.id}
+            entry={m.entry}
+            readOnly={readOnly}
+            onUpdate={onUpdate}
+          />
         </li>
       ))}
-      {hidden > 0 && <li className="text-xs text-slate-500">{hidden} more not matching the filters</li>}
+      {hidden > 0 && (
+        <li className="text-xs text-slate-500">
+          {hidden} more not matching the filters
+        </li>
+      )}
     </ol>
   );
 
@@ -115,7 +141,9 @@ export function GroupCard({
     >
       <div className="relative aspect-[2/3] w-full">
         {cover}
-        <span className="absolute left-2 top-2 rounded bg-brand-600 px-1.5 py-0.5 text-xs text-white">Group</span>
+        <span className="absolute left-2 top-2 rounded bg-brand-600 px-1.5 py-0.5 text-xs text-white">
+          Group
+        </span>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">{summary}</div>
       {open && <div className="px-3 pb-3">{members}</div>}

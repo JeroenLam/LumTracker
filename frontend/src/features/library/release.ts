@@ -6,11 +6,15 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
 /** "S02E05" for a seasoned show, "Ch. 112" for manga, "Ep. 5" otherwise; "" for a film. */
-export function unitLabel(next: Pick<NextRelease, "season_number" | "unit_number">, mediaTypeId: string): string {
+export function unitLabel(
+  next: Pick<NextRelease, "season_number" | "unit_number">,
+  mediaTypeId: string,
+): string {
   if (mediaTypeId === "movie") return "";
   const n = Math.trunc(next.unit_number);
   if (mediaTypeId === "manga") return `Ch. ${n}`;
-  if (next.season_number > 0) return `S${String(next.season_number).padStart(2, "0")}E${String(n).padStart(2, "0")}`;
+  if (next.season_number > 0)
+    return `S${String(next.season_number).padStart(2, "0")}E${String(n).padStart(2, "0")}`;
   return `Ep. ${n}`;
 }
 
@@ -23,7 +27,11 @@ function startOfDay(d: Date): number {
  * "in 2d 4h" (under three days), "Fri 20:00" (under a week), then "Jan 14". Computed from `now`
  * once; callers do not tick, so the text refreshes when the page is rendered again.
  */
-export function formatRelativeRelease(at: Date, now: Date, locale?: string): string {
+export function formatRelativeRelease(
+  at: Date,
+  now: Date,
+  locale?: string,
+): string {
   const diff = at.getTime() - now.getTime();
   if (diff <= 0) return "now";
   if (diff < HOUR) return `in ${Math.max(1, Math.floor(diff / 60_000))}m`;
@@ -37,11 +45,19 @@ export function formatRelativeRelease(at: Date, now: Date, locale?: string): str
   }
   if (diff < 7 * DAY) {
     const weekday = at.toLocaleDateString(locale, { weekday: "short" });
-    const time = at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false });
+    const time = at.toLocaleTimeString(locale, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
     return `${weekday} ${time}`;
   }
   const sameYear = at.getFullYear() === now.getFullYear();
-  return at.toLocaleDateString(locale, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) });
+  return at.toLocaleDateString(locale, {
+    month: "short",
+    day: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
 }
 
 /** The exact local date and time, for titles and screen readers. */
@@ -58,20 +74,34 @@ export interface NextBadge {
 }
 
 /** The "Next: S02E05 in 2d 4h" badge of an entry, or null when it should not show one. */
-export function nextBadge(entry: Entry, now: Date = new Date(), locale?: string): NextBadge | null {
+export function nextBadge(
+  entry: Entry,
+  now: Date = new Date(),
+  locale?: string,
+): NextBadge | null {
   const next = entry.media.next_release;
-  if (!next || entry.status === "completed" || entry.status === "dropped") return null;
+  if (!next || entry.status === "completed" || entry.status === "dropped")
+    return null;
   const at = new Date(next.released_at);
   if (Number.isNaN(at.getTime())) return null;
   const unit = unitLabel(next, entry.media.media_type);
   const when = formatRelativeRelease(at, now, locale);
   const label = [unit, when].filter(Boolean).join(" ");
   const exact = formatExactRelease(at, locale);
-  return { text: `Next: ${label}`, detail: `Next release${unit ? `: ${unit}` : ""}, ${exact}`, exact };
+  return {
+    text: `Next: ${label}`,
+    detail: `Next release${unit ? `: ${unit}` : ""}, ${exact}`,
+    exact,
+  };
 }
 
 /** Entries whose owners care how far they are behind (not planned or dropped ones). */
-const BEHIND_STATUSES = new Set(["current", "repeating", "paused", "completed"]);
+const BEHIND_STATUSES = new Set([
+  "current",
+  "repeating",
+  "paused",
+  "completed",
+]);
 
 /** Units the user is behind on, or 0 when not applicable. */
 export function behindCount(entry: Pick<Entry, "behind" | "status">): number {
@@ -89,5 +119,9 @@ export function isCaughtUp(entry: Entry): boolean {
 
 /** Whether an entry can ever show a release badge (reserves the badge line). */
 export function hasReleaseBadges(entry: Entry): boolean {
-  return behindCount(entry) > 0 || isCaughtUp(entry) || entry.media.next_release != null;
+  return (
+    behindCount(entry) > 0 ||
+    isCaughtUp(entry) ||
+    entry.media.next_release != null
+  );
 }

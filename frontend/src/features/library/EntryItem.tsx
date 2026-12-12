@@ -8,7 +8,12 @@ import { ReleaseBadges } from "./ReleaseBadges";
 import { hasReleaseBadges } from "./release";
 import { EntryProgress } from "./SegmentedProgress";
 import { SeasonsExpander } from "./SeasonRows";
-import { formatScore, scoreToStars, SCORE_OPTIONS, starsToScore } from "./score";
+import {
+  formatScore,
+  scoreToStars,
+  SCORE_OPTIONS,
+  starsToScore,
+} from "./score";
 import { STATUSES, type LibraryStatus } from "./statuses";
 import type { ViewMode } from "./useViewMode";
 
@@ -71,7 +76,11 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
         type="button"
         disabled={max}
         onClick={() => onUpdate(entry.id, { progress: entry.progress + 1 })}
-        aria-label={type.single ? `Mark ${title} as watched` : `Add one ${type.unit.singular} to ${title}`}
+        aria-label={
+          type.single
+            ? `Mark ${title} as watched`
+            : `Add one ${type.unit.singular} to ${title}`
+        }
         className="rounded-md bg-brand-600 px-2.5 py-1 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {type.single ? "Watched" : "+1"}
@@ -79,7 +88,14 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
       <select
         aria-label={`Score for ${title}`}
         value={stars ?? ""}
-        onChange={(e) => onUpdate(entry.id, { score: e.target.value === "" ? null : starsToScore(Number(e.target.value)) })}
+        onChange={(e) =>
+          onUpdate(entry.id, {
+            score:
+              e.target.value === ""
+                ? null
+                : starsToScore(Number(e.target.value)),
+          })
+        }
         disabled={readOnly}
         title={readOnly ? "Unavailable offline" : undefined}
         className={control}
@@ -94,7 +110,9 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
       <select
         aria-label={`Status for ${title}`}
         value={entry.status}
-        onChange={(e) => onUpdate(entry.id, { status: e.target.value as LibraryStatus })}
+        onChange={(e) =>
+          onUpdate(entry.id, { status: e.target.value as LibraryStatus })
+        }
         disabled={readOnly}
         title={readOnly ? "Unavailable offline" : undefined}
         className={control}
@@ -125,11 +143,15 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
           <div className="min-w-0">
             {heading}
             <p className="text-sm text-slate-500">
-              <span data-testid="entry-meta">{entryMeta(entry)}</span> · <span data-testid="progress">{formatProgress(entry)}</span>{" "}
+              <span data-testid="entry-meta">{entryMeta(entry)}</span> ·{" "}
+              <span data-testid="progress">{formatProgress(entry)}</span>{" "}
               <ScoreBadge score={entry.score} />
             </p>
             {hasReleaseBadges(entry) && (
-              <div data-testid="release-badges" className="mt-1 flex min-h-5 flex-wrap items-center gap-1">
+              <div
+                data-testid="release-badges"
+                className="mt-1 flex min-h-5 flex-wrap items-center gap-1"
+              >
                 <ReleaseBadges entry={entry} />
               </div>
             )}
@@ -150,7 +172,9 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
     <li className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       <div className="relative">
         <Cover entry={entry} className="aspect-[2/3] w-full" />
-        <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-xs text-white">{type.label}</span>
+        <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-xs text-white">
+          {type.label}
+        </span>
         <span className="absolute right-2 top-2">
           <ScoreBadge score={entry.score} />
         </span>
@@ -164,7 +188,10 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
           {formatProgress(entry)}
         </p>
         {hasReleaseBadges(entry) && (
-          <div data-testid="release-badges" className="flex min-h-5 flex-wrap items-center gap-1">
+          <div
+            data-testid="release-badges"
+            className="flex min-h-5 flex-wrap items-center gap-1"
+          >
             <ReleaseBadges entry={entry} />
           </div>
         )}

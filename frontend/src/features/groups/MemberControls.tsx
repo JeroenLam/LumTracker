@@ -5,7 +5,12 @@ import { atMax, formatProgress } from "@/features/library/progress";
 import { entryMeta } from "@/features/library/meta";
 import { ReleaseBadges } from "@/features/library/ReleaseBadges";
 import { EntryProgress } from "@/features/library/SegmentedProgress";
-import { formatScore, scoreToStars, SCORE_OPTIONS, starsToScore } from "@/features/library/score";
+import {
+  formatScore,
+  scoreToStars,
+  SCORE_OPTIONS,
+  starsToScore,
+} from "@/features/library/score";
 import { STATUSES, type LibraryStatus } from "@/features/library/statuses";
 import { useRemoveMember } from "./api";
 import { field, small } from "./ui";
@@ -57,7 +62,11 @@ export function MemberControls({
           disabled={readOnly || entry.progress <= 0}
           title={offline}
           onClick={() => onUpdate(entry.id, { progress: entry.progress - 1 })}
-          aria-label={type.single ? `Mark ${title} as not watched` : `Remove one ${type.unit.singular} from ${title}`}
+          aria-label={
+            type.single
+              ? `Mark ${title} as not watched`
+              : `Remove one ${type.unit.singular} from ${title}`
+          }
           className={small}
         >
           {type.single ? "Unwatch" : "−1"}
@@ -66,7 +75,11 @@ export function MemberControls({
           type="button"
           disabled={atMax(entry)}
           onClick={() => onUpdate(entry.id, { progress: entry.progress + 1 })}
-          aria-label={type.single ? `Mark ${title} as watched` : `Add one ${type.unit.singular} to ${title}`}
+          aria-label={
+            type.single
+              ? `Mark ${title} as watched`
+              : `Add one ${type.unit.singular} to ${title}`
+          }
           className="rounded bg-brand-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {type.single ? "Watched" : "+1"}
@@ -76,7 +89,9 @@ export function MemberControls({
           value={entry.status}
           disabled={readOnly}
           title={offline}
-          onChange={(e) => onUpdate(entry.id, { status: e.target.value as LibraryStatus })}
+          onChange={(e) =>
+            onUpdate(entry.id, { status: e.target.value as LibraryStatus })
+          }
           className={field}
         >
           {STATUSES.map((s) => (
@@ -91,7 +106,12 @@ export function MemberControls({
           disabled={readOnly}
           title={offline}
           onChange={(e) =>
-            onUpdate(entry.id, { score: e.target.value === "" ? null : starsToScore(Number(e.target.value)) })
+            onUpdate(entry.id, {
+              score:
+                e.target.value === ""
+                  ? null
+                  : starsToScore(Number(e.target.value)),
+            })
           }
           className={field}
         >
@@ -102,7 +122,11 @@ export function MemberControls({
             </option>
           ))}
         </select>
-        <Link to={`/media/${entry.media.id}`} aria-label={`Open ${title}`} className={small}>
+        <Link
+          to={`/media/${entry.media.id}`}
+          aria-label={`Open ${title}`}
+          className={small}
+        >
           Open
         </Link>
         <button
@@ -116,7 +140,11 @@ export function MemberControls({
           Remove
         </button>
       </div>
-      {remove.isError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">Could not remove {title}.</p>}
+      {remove.isError && (
+        <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+          Could not remove {title}.
+        </p>
+      )}
     </div>
   );
 }

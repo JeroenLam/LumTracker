@@ -21,7 +21,10 @@ export function GroupProgress({
         aria-valuenow={done}
         className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
       >
-        <div className="h-full rounded-full bg-brand-600" style={{ width: `${pct}%` }} />
+        <div
+          className="h-full rounded-full bg-brand-600"
+          style={{ width: `${pct}%` }}
+        />
       </div>
       <p className="text-xs text-slate-500">
         {total > 0 ? `${done} / ${total} units` : "No unit counts yet"}

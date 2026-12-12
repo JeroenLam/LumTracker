@@ -1,26 +1,14 @@
 import { useCallback, useState } from "react";
+import { readPrefs, writePrefs, type ViewMode } from "./prefs";
 
-export type ViewMode = "grid" | "list";
-export const VIEW_STORAGE_KEY = "lumtracker.library.view";
+export type { ViewMode };
 
-function read(): ViewMode {
-  try {
-    return localStorage.getItem(VIEW_STORAGE_KEY) === "list" ? "list" : "grid";
-  } catch {
-    return "grid";
-  }
-}
-
-/** Grid/list preference, remembered in localStorage. */
+/** Grid/list preference, remembered in the library settings cookie. */
 export function useViewMode(): [ViewMode, (v: ViewMode) => void] {
-  const [view, setView] = useState<ViewMode>(read);
+  const [view, setView] = useState<ViewMode>(() => readPrefs().view);
   const set = useCallback((v: ViewMode) => {
     setView(v);
-    try {
-      localStorage.setItem(VIEW_STORAGE_KEY, v);
-    } catch {
-      /* storage unavailable: keep the choice for this visit only */
-    }
+    writePrefs({ view: v });
   }, []);
   return [view, set];
 }

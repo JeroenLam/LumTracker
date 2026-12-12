@@ -1,4 +1,9 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api, unwrap, type Schema } from "@/api/client";
 import type { Entry } from "@/features/library/api";
 import { PAGE_SIZE, type LibraryParams } from "@/features/library/params";
@@ -25,7 +30,12 @@ export function useGroups() {
 export function useGroup(id: number) {
   return useQuery({
     queryKey: [...KEY, "one", id],
-    queryFn: async () => unwrap(await api.GET("/api/groups/{group_id}", { params: { path: { group_id: id } } })),
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/groups/{group_id}", {
+          params: { path: { group_id: id } },
+        }),
+      ),
     enabled: Number.isInteger(id) && id > 0,
   });
 }
@@ -44,7 +54,8 @@ export function useGroupedLibrary(p: LibraryParams) {
   };
   return useQuery({
     queryKey: [...KEY, "library", query],
-    queryFn: async () => unwrap(await api.GET("/api/groups/library", { params: { query } })),
+    queryFn: async () =>
+      unwrap(await api.GET("/api/groups/library", { params: { query } })),
     placeholderData: keepPreviousData,
     enabled: p.groups,
   });
@@ -55,7 +66,11 @@ export function useEntrySearch(q: string) {
   return useQuery({
     queryKey: ["library", "group-picker", q],
     queryFn: async () =>
-      unwrap(await api.GET("/api/library", { params: { query: { q: q || undefined, limit: 12, sort: "title" } } })),
+      unwrap(
+        await api.GET("/api/library", {
+          params: { query: { q: q || undefined, limit: 12, sort: "title" } },
+        }),
+      ),
     enabled: q.trim().length > 0,
     placeholderData: keepPreviousData,
   });
@@ -70,18 +85,29 @@ function useGroupMutation<V>(fn: (v: V) => Promise<Group | undefined>) {
 }
 
 export const useCreateGroup = () =>
-  useGroupMutation(async (body: Schema["GroupCreate"]) => unwrap(await api.POST("/api/groups", { body })));
+  useGroupMutation(async (body: Schema["GroupCreate"]) =>
+    unwrap(await api.POST("/api/groups", { body })),
+  );
 
 export const useUpdateGroup = (id: number) =>
   useGroupMutation(async (body: Schema["GroupUpdate"]) =>
-    unwrap(await api.PATCH("/api/groups/{group_id}", { params: { path: { group_id: id } }, body })),
+    unwrap(
+      await api.PATCH("/api/groups/{group_id}", {
+        params: { path: { group_id: id } },
+        body,
+      }),
+    ),
   );
 
 export function useDeleteGroup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: number) => {
-      unwrap(await api.DELETE("/api/groups/{group_id}", { params: { path: { group_id: id } } }));
+      unwrap(
+        await api.DELETE("/api/groups/{group_id}", {
+          params: { path: { group_id: id } },
+        }),
+      );
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["library"] }),
   });
@@ -89,7 +115,12 @@ export function useDeleteGroup() {
 
 export const useAddMember = (groupId: number) =>
   useGroupMutation(async (body: Schema["MemberAdd"]) =>
-    unwrap(await api.POST("/api/groups/{group_id}/members", { params: { path: { group_id: groupId } }, body })),
+    unwrap(
+      await api.POST("/api/groups/{group_id}/members", {
+        params: { path: { group_id: groupId } },
+        body,
+      }),
+    ),
   );
 
 export const useRemoveMember = (groupId: number) =>
@@ -102,13 +133,14 @@ export const useRemoveMember = (groupId: number) =>
   );
 
 export const useSetLabel = (groupId: number) =>
-  useGroupMutation(async ({ entryId, label }: { entryId: number; label: string | null }) =>
-    unwrap(
-      await api.PATCH("/api/groups/{group_id}/members/{entry_id}", {
-        params: { path: { group_id: groupId, entry_id: entryId } },
-        body: { label },
-      }),
-    ),
+  useGroupMutation(
+    async ({ entryId, label }: { entryId: number; label: string | null }) =>
+      unwrap(
+        await api.PATCH("/api/groups/{group_id}/members/{entry_id}", {
+          params: { path: { group_id: groupId, entry_id: entryId } },
+          body: { label },
+        }),
+      ),
   );
 
 export const useReorder = (groupId: number) =>
@@ -125,7 +157,11 @@ export const useReorder = (groupId: number) =>
 export function useSuggest() {
   return useMutation({
     mutationFn: async (mediaId: number) =>
-      unwrap(await api.POST("/api/groups/suggest", { params: { query: { media_id: mediaId } } })),
+      unwrap(
+        await api.POST("/api/groups/suggest", {
+          params: { query: { media_id: mediaId } },
+        }),
+      ),
   });
 }
 
@@ -140,5 +176,7 @@ export function moved<T>(items: readonly T[], from: number, to: number): T[] {
 
 /** Entries shown by a grouped page (for the genre suggestions of the filter bar). */
 export function entriesOf(items: GroupedItem[]): Entry[] {
-  return items.flatMap((i) => (i.kind === "group" ? i.group.members.map((m) => m.entry) : [i.entry]));
+  return items.flatMap((i) =>
+    i.kind === "group" ? i.group.members.map((m) => m.entry) : [i.entry],
+  );
 }

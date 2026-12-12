@@ -1,27 +1,13 @@
 import { useCallback, useState } from "react";
-import { DEFAULT_GROUP_MODE, GROUP_MODES, type GroupMode } from "./params";
+import type { GroupMode } from "./params";
+import { readPrefs, writePrefs } from "./prefs";
 
-export const GROUP_STORAGE_KEY = "lumtracker.library.group";
-
-function read(): GroupMode {
-  try {
-    const v = localStorage.getItem(GROUP_STORAGE_KEY);
-    return GROUP_MODES.find((m) => m === v) ?? DEFAULT_GROUP_MODE;
-  } catch {
-    return DEFAULT_GROUP_MODE;
-  }
-}
-
-/** The saved library grouping (own groups by default), remembered in localStorage. */
+/** The saved library grouping (own groups by default), remembered in the library settings cookie. */
 export function useGroupMode(): [GroupMode, (m: GroupMode) => void] {
-  const [mode, setMode] = useState<GroupMode>(read);
+  const [mode, setMode] = useState<GroupMode>(() => readPrefs().group);
   const set = useCallback((m: GroupMode) => {
     setMode(m);
-    try {
-      localStorage.setItem(GROUP_STORAGE_KEY, m);
-    } catch {
-      /* storage unavailable: keep the choice for this visit only */
-    }
+    writePrefs({ group: m });
   }, []);
   return [mode, set];
 }

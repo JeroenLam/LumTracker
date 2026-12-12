@@ -4,7 +4,13 @@ import { behindCount, isCaughtUp, nextBadge } from "./release";
 const base = "whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium";
 
 /** "3 behind", amber. */
-export function BehindBadge({ count, label = "behind" }: { count: number; label?: string }) {
+export function BehindBadge({
+  count,
+  label = "behind",
+}: {
+  count: number;
+  label?: string;
+}) {
   if (count <= 0) return null;
   return (
     <span

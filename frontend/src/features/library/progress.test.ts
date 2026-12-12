@@ -1,8 +1,16 @@
 import type { Entry } from "./api";
 import { atMax, formatProgress, progressValue, unitsTotal } from "./progress";
 
-const entry = (progress: number, media: Record<string, unknown>, status = "current"): Entry =>
-  ({ progress, status, media: { media_type: "anime", ...media } }) as unknown as Entry;
+const entry = (
+  progress: number,
+  media: Record<string, unknown>,
+  status = "current",
+): Entry =>
+  ({
+    progress,
+    status,
+    media: { media_type: "anime", ...media },
+  }) as unknown as Entry;
 
 describe("progress totals", () => {
   it("measures against the units out, not the announced count", () => {
@@ -18,7 +26,10 @@ describe("progress totals", () => {
     expect(unitsTotal({ unit_count: 12 })).toBe(12);
     expect(unitsTotal({ unit_count: 12, units_out: null })).toBe(12);
     expect(unitsTotal({ unit_count: null, units_out: null })).toBeNull();
-    expect(progressValue(entry(3, { unit_count: 12 }))).toEqual({ now: 3, max: 12 });
+    expect(progressValue(entry(3, { unit_count: 12 }))).toEqual({
+      now: 3,
+      max: 12,
+    });
   });
 
   it("keeps an indeterminate bar when nothing is known", () => {

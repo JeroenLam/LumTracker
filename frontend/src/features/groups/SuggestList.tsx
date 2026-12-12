@@ -24,16 +24,27 @@ export function SuggestList({
   onConfirm: (picks: Pick[]) => void;
 }) {
   const free = suggestion.candidates.filter((c) => c.group_id === null);
-  const [checked, setChecked] = useState(() => new Set(free.map((c) => c.entry.id)));
+  const [checked, setChecked] = useState(
+    () => new Set(free.map((c) => c.entry.id)),
+  );
   const [labels, setLabels] = useState<Record<number, string>>(() =>
-    Object.fromEntries(suggestion.candidates.map((c) => [c.entry.id, c.suggested_label ?? ""])),
+    Object.fromEntries(
+      suggestion.candidates.map((c) => [c.entry.id, c.suggested_label ?? ""]),
+    ),
   );
   if (suggestion.candidates.length === 0) {
-    return <p className="text-sm text-slate-500">No related works of this franchise are in your library.</p>;
+    return (
+      <p className="text-sm text-slate-500">
+        No related works of this franchise are in your library.
+      </p>
+    );
   }
   const picks = suggestion.candidates
     .filter((c) => checked.has(c.entry.id))
-    .map((c) => ({ entry_id: c.entry.id, label: labels[c.entry.id]?.trim() || null }));
+    .map((c) => ({
+      entry_id: c.entry.id,
+      label: labels[c.entry.id]?.trim() || null,
+    }));
   return (
     <div className="space-y-2">
       <ul aria-label="Suggested members" className="space-y-1 text-sm">
@@ -55,8 +66,14 @@ export function SuggestList({
               />
               <span className="min-w-0 flex-1">
                 {c.entry.media.title}
-                <span className="ml-2 text-slate-500">{mediaType(c.entry.media.media_type).label}</span>
-                {taken && <span className="ml-2 text-xs text-slate-500">already in a group</span>}
+                <span className="ml-2 text-slate-500">
+                  {mediaType(c.entry.media.media_type).label}
+                </span>
+                {taken && (
+                  <span className="ml-2 text-xs text-slate-500">
+                    already in a group
+                  </span>
+                )}
               </span>
               <input
                 aria-label={`Label for ${c.entry.media.title}`}
@@ -64,14 +81,21 @@ export function SuggestList({
                 disabled={taken}
                 placeholder="Label"
                 maxLength={100}
-                onChange={(e) => setLabels({ ...labels, [c.entry.id]: e.target.value })}
+                onChange={(e) =>
+                  setLabels({ ...labels, [c.entry.id]: e.target.value })
+                }
                 className={`${field} w-32`}
               />
             </li>
           );
         })}
       </ul>
-      <button type="button" disabled={busy || picks.length === 0} onClick={() => onConfirm(picks)} className={primary}>
+      <button
+        type="button"
+        disabled={busy || picks.length === 0}
+        onClick={() => onConfirm(picks)}
+        className={primary}
+      >
         {confirmLabel}
       </button>
     </div>

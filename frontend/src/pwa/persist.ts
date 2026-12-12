@@ -1,4 +1,9 @@
-import { dehydrate, hydrate, type Query, type QueryClient } from "@tanstack/react-query";
+import {
+  dehydrate,
+  hydrate,
+  type Query,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { AUTH_KEY, type AuthStatus } from "@/auth/useAuth";
 
 /**
@@ -17,7 +22,8 @@ interface Blob {
 }
 
 const persistable = (q: Query) =>
-  q.state.status === "success" && (q.queryKey[0] === "library" || q.queryKey[0] === AUTH_KEY[0]);
+  q.state.status === "success" &&
+  (q.queryKey[0] === "library" || q.queryKey[0] === AUTH_KEY[0]);
 
 export function clearPersistedCache() {
   try {
@@ -37,7 +43,10 @@ export function restoreQueryCache(client: QueryClient): number | null {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const blob = JSON.parse(raw) as Blob;
-    if (typeof blob.userId !== "number" || Date.now() - blob.savedAt > MAX_AGE_MS) {
+    if (
+      typeof blob.userId !== "number" ||
+      Date.now() - blob.savedAt > MAX_AGE_MS
+    ) {
       clearPersistedCache();
       return null;
     }
@@ -54,7 +63,10 @@ export function restoreQueryCache(client: QueryClient): number | null {
  * restored for: if the server then reports someone else (or nobody), the restored data is purged.
  * Returns an unsubscribe function.
  */
-export function startPersisting(client: QueryClient, restoredFor: number | null = null): () => void {
+export function startPersisting(
+  client: QueryClient,
+  restoredFor: number | null = null,
+): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let verifiedAgainst = restoredFor;
 
@@ -63,7 +75,11 @@ export function startPersisting(client: QueryClient, restoredFor: number | null 
     const userId = userIdOf(client);
     if (userId === null) return;
     try {
-      const blob: Blob = { userId, savedAt: Date.now(), state: dehydrate(client, { shouldDehydrateQuery: persistable }) };
+      const blob: Blob = {
+        userId,
+        savedAt: Date.now(),
+        state: dehydrate(client, { shouldDehydrateQuery: persistable }),
+      };
       localStorage.setItem(CACHE_KEY, JSON.stringify(blob));
     } catch {
       // Quota exceeded or storage disabled: offline reading just won't be available.
@@ -76,7 +92,9 @@ export function startPersisting(client: QueryClient, restoredFor: number | null 
       const current = userIdOf(client);
       if (verifiedAgainst !== null && current !== verifiedAgainst) {
         // The session belongs to someone else now (or ended): never show the old user's data.
-        client.removeQueries({ predicate: (q) => q.queryKey[0] !== AUTH_KEY[0] });
+        client.removeQueries({
+          predicate: (q) => q.queryKey[0] !== AUTH_KEY[0],
+        });
         clearPersistedCache();
       }
       verifiedAgainst = null;

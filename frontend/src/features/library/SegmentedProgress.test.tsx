@@ -9,16 +9,28 @@ import { GroupCard } from "@/features/groups/GroupCard";
 import { MemberControls } from "@/features/groups/MemberControls";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const season = (n: number, unit_count: number, completed_count: number): SeasonSummary => ({
+const season = (
+  n: number,
+  unit_count: number,
+  completed_count: number,
+): SeasonSummary => ({
   season_number: n,
   unit_count,
   completed_count,
-  state: completed_count >= unit_count ? "completed" : completed_count > 0 ? "watching" : "not_started",
+  state:
+    completed_count >= unit_count
+      ? "completed"
+      : completed_count > 0
+        ? "watching"
+        : "not_started",
   score: null,
   year: null,
 });
 
-function entry(over: Record<string, unknown> = {}, media: Record<string, unknown> = {}): Entry {
+function entry(
+  over: Record<string, unknown> = {},
+  media: Record<string, unknown> = {},
+): Entry {
   return {
     id: 1,
     status: "current",
@@ -44,20 +56,31 @@ function entry(over: Record<string, unknown> = {}, media: Record<string, unknown
       year: 2023,
       ...media,
     },
-    seasons: [season(2, 12, 5), season(1, 24, 24), season(3, 2, 0), season(0, 2, 1)],
+    seasons: [
+      season(2, 12, 5),
+      season(1, 24, 24),
+      season(3, 2, 0),
+      season(0, 2, 1),
+    ],
     ...over,
   } as unknown as Entry;
 }
 
 describe("segmentShares", () => {
   it("is proportional to episode counts with a minimum share", () => {
-    const shares = segmentShares([{ unit_count: 50 }, { unit_count: 49 }, { unit_count: 1 }]);
+    const shares = segmentShares([
+      { unit_count: 50 },
+      { unit_count: 49 },
+      { unit_count: 1 },
+    ]);
     expect(shares[0]! / shares[1]!).toBeCloseTo(50 / 49);
     expect(shares[2]).toBe(MIN_SEGMENT_SHARE);
   });
 
   it("falls back to equal shares when no season has episodes", () => {
-    expect(segmentShares([{ unit_count: 0 }, { unit_count: 0 }])).toEqual([0.5, 0.5]);
+    expect(segmentShares([{ unit_count: 0 }, { unit_count: 0 }])).toEqual([
+      0.5, 0.5,
+    ]);
   });
 });
 
@@ -75,19 +98,25 @@ describe("SegmentedProgress", () => {
     const bar = screen.getByRole("progressbar", { name: "Season 2: 5 of 12" });
     expect(bar).toHaveAttribute("aria-valuenow", "5");
     expect(bar).toHaveAttribute("aria-valuemax", "12");
-    expect(screen.getByRole("group", { name: "Progress by season for Frieren" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("group", { name: "Progress by season for Frieren" }),
+    ).toBeInTheDocument();
   });
 
   it("sizes segments by episode count with a minimum width", () => {
     render(<SegmentedProgress entry={entry()} />);
-    const grow = screen.getAllByTestId("season-segment").map((s) => Number.parseFloat(s.style.flexGrow));
+    const grow = screen
+      .getAllByTestId("season-segment")
+      .map((s) => Number.parseFloat(s.style.flexGrow));
     expect(grow[0]! / grow[1]!).toBeCloseTo(2);
     expect(grow[2]).toBeCloseTo(MIN_SEGMENT_SHARE);
   });
 
   it("shows a compact legend that can be turned off", () => {
     const { rerender } = render(<SegmentedProgress entry={entry()} />);
-    expect(screen.getByTestId("season-legend")).toHaveTextContent("S1 24/24 · S2 5/12 · S3 0/2 · SP 1/2");
+    expect(screen.getByTestId("season-legend")).toHaveTextContent(
+      "S1 24/24 · S2 5/12 · S3 0/2 · SP 1/2",
+    );
     rerender(<SegmentedProgress entry={entry()} legend={false} />);
     expect(screen.queryByTestId("season-legend")).not.toBeInTheDocument();
   });
@@ -95,9 +124,13 @@ describe("SegmentedProgress", () => {
 
 describe("EntryProgress", () => {
   it("keeps the single bar without seasons or with one season", () => {
-    const { rerender } = render(<EntryProgress entry={entry({ seasons: [] })} />);
+    const { rerender } = render(
+      <EntryProgress entry={entry({ seasons: [] })} />,
+    );
     expect(screen.getAllByRole("progressbar")).toHaveLength(1);
-    expect(screen.getByRole("progressbar")).toHaveAccessibleName("Progress for Frieren");
+    expect(screen.getByRole("progressbar")).toHaveAccessibleName(
+      "Progress for Frieren",
+    );
     rerender(<EntryProgress entry={entry({ seasons: [season(1, 12, 3)] })} />);
     expect(screen.getAllByRole("progressbar")).toHaveLength(1);
     rerender(<EntryProgress entry={entry()} />);
@@ -108,8 +141,12 @@ describe("EntryProgress", () => {
 describe("release year", () => {
   it("formats year and format, tolerating unknowns", () => {
     expect(entryMeta(entry())).toBe("2023 · TV");
-    expect(entryMeta(entry({}, { year: null, format: null, media_type: "movie" }))).toBe("Movies");
-    expect(entryMeta(entry({}, { year: 1999, format: "one_shot" }))).toBe("1999 · ONE SHOT");
+    expect(
+      entryMeta(entry({}, { year: null, format: null, media_type: "movie" })),
+    ).toBe("Movies");
+    expect(entryMeta(entry({}, { year: 1999, format: "one_shot" }))).toBe(
+      "1999 · ONE SHOT",
+    );
   });
 
   it.each(["grid", "list"] as const)("shows the year on %s cards", (view) => {
@@ -128,11 +165,18 @@ describe("release year", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <MemberControls groupId={1} entry={entry()} readOnly={false} onUpdate={() => {}} />
+          <MemberControls
+            groupId={1}
+            entry={entry()}
+            readOnly={false}
+            onUpdate={() => {}}
+          />
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(within(screen.getByTestId("member-meta")).getByText(/2023 · TV/)).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("member-meta")).getByText(/2023 · TV/),
+    ).toBeInTheDocument();
     expect(screen.getAllByTestId("season-segment")).toHaveLength(4);
   });
 

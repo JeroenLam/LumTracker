@@ -37,5 +37,11 @@ export function ProgressMeter({ now, max, label }: MeterProps) {
 /** Thin progress bar for a library entry; striped and value-less when the total is unknown. */
 export function ProgressBar({ entry }: { entry: Entry }) {
   const { now, max } = progressValue(entry);
-  return <ProgressMeter now={now} max={max} label={`Progress for ${entry.media.title}`} />;
+  return (
+    <ProgressMeter
+      now={now}
+      max={max}
+      label={`Progress for ${entry.media.title}`}
+    />
+  );
 }

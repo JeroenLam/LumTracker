@@ -6,12 +6,26 @@ import { MEDIA_TYPES } from "@/config/mediaTypes";
 import { useOnline } from "@/pwa/useOnline";
 import { entriesOf, useGroupedLibrary } from "@/features/groups/api";
 import { GroupedLibrary } from "@/features/groups/GroupedLibrary";
-import { useLibraryFranchises, useLibraryList, useLibraryStats, useUpdateEntry } from "./api";
+import {
+  useLibraryFranchises,
+  useLibraryList,
+  useLibraryStats,
+  useUpdateEntry,
+} from "./api";
 import type { Entry } from "./api";
 import { EntryItem } from "./EntryItem";
-import { isDescending, PAGE_SIZE, parseParams, toSearchParams, type GroupMode, type LibraryParams } from "./params";
+import {
+  isDescending,
+  PAGE_SIZE,
+  parseParams,
+  toSearchParams,
+  type GroupMode,
+  type LibraryParams,
+  type SavedParams,
+} from "./params";
 import { SORTS, STATUSES } from "./statuses";
 import { useGroupMode } from "./useGroupMode";
+import { useSortPref } from "./useSortPref";
 import { useViewMode, type ViewMode } from "./useViewMode";
 
 const field =
@@ -38,15 +52,35 @@ function DebouncedInput({
     const t = setTimeout(() => onCommit(draft), 250);
     return () => clearTimeout(t);
   }, [draft, value, onCommit]);
-  return <input {...rest} aria-label={label} value={draft} onChange={(e) => setDraft(e.target.value)} className={field} />;
+  return (
+    <input
+      {...rest}
+      aria-label={label}
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      className={field}
+    />
+  );
 }
 
 const listClass = (view: ViewMode) =>
-  view === "grid" ? "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6" : "flex flex-col gap-2";
+  view === "grid"
+    ? "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+    : "flex flex-col gap-2";
 
-function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode) => void }) {
+function ViewToggle({
+  view,
+  onChange,
+}: {
+  view: ViewMode;
+  onChange: (v: ViewMode) => void;
+}) {
   return (
-    <div role="group" aria-label="View" className="inline-flex overflow-hidden rounded-md border border-slate-300 dark:border-slate-700">
+    <div
+      role="group"
+      aria-label="View"
+      className="inline-flex overflow-hidden rounded-md border border-slate-300 dark:border-slate-700"
+    >
       {(["grid", "list"] as const).map((v) => (
         <button
           key={v}
@@ -54,7 +88,9 @@ function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode
           aria-pressed={view === v}
           onClick={() => onChange(v)}
           className={`px-3 py-1.5 text-sm capitalize ${
-            view === v ? "bg-brand-600 text-white" : "bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800"
+            view === v
+              ? "bg-brand-600 text-white"
+              : "bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800"
           }`}
         >
           {v}
@@ -67,7 +103,9 @@ function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode
 export function LibraryView() {
   const [sp, setSp] = useSearchParams();
   const [savedMode, saveMode] = useGroupMode();
-  const params = parseParams(sp, savedMode);
+  const [savedSort, saveSort] = useSortPref();
+  const saved: SavedParams = { mode: savedMode, ...savedSort };
+  const params = parseParams(sp, saved);
   const [view, setView] = useViewMode();
   const flat = useLibraryList(params);
   const grouped = useLibraryFranchises(params);
@@ -79,13 +117,32 @@ export function LibraryView() {
   const online = useOnline();
 
   /** Change filters; anything but the page itself sends you back to page 1. */
-  const patch = (change: Partial<LibraryParams>, replace = false) =>
-    setSp(toSearchParams({ ...params, page: 1, ...change }, savedMode), { replace });
+  const patch = (change: Partial<LibraryParams>, replace = false) => {
+    const next = { ...params, page: 1, ...change };
+    let now = saved;
+    if ("sort" in change || "dir" in change) {
+      // Sort order and direction are remembered across visits, like the grouping and view.
+      now = { ...saved, sort: next.sort, dir: next.dir };
+      saveSort({ sort: next.sort, dir: next.dir });
+    }
+    setSp(toSearchParams(next, now), { replace });
+  };
 
   /** Choose the grouping, remember it for later visits and drop `group=` from the URL. */
   const chooseMode = (mode: GroupMode) => {
     saveMode(mode);
-    setSp(toSearchParams({ ...params, page: 1, mode, group: mode === "franchise", groups: mode === "custom" }, mode));
+    setSp(
+      toSearchParams(
+        {
+          ...params,
+          page: 1,
+          mode,
+          group: mode === "franchise",
+          groups: mode === "custom",
+        },
+        { ...saved, mode },
+      ),
+    );
   };
 
   const counts = stats.data?.by_status ?? {};
@@ -97,14 +154,27 @@ export function LibraryView() {
   const byType = stats.data?.by_type ?? {};
   const typeChips = [
     { id: "", label: "All", count: stats.data?.total },
-    ...MEDIA_TYPES.map((t) => ({ id: t.id, label: t.label, count: stats.data ? (byType[t.id] ?? 0) : undefined })),
+    ...MEDIA_TYPES.map((t) => ({
+      id: t.id,
+      label: t.label,
+      count: stats.data ? (byType[t.id] ?? 0) : undefined,
+    })),
   ];
 
   const total = list.data?.total ?? 0;
-  const hasGroupCards = (customGroups.data?.items ?? []).some((i) => i.kind === "group");
-  const unit = params.groups && hasGroupCards ? "item" : params.group ? "franchise" : "entry";
+  const hasGroupCards = (customGroups.data?.items ?? []).some(
+    (i) => i.kind === "group",
+  );
+  const unit =
+    params.groups && hasGroupCards
+      ? "item"
+      : params.group
+        ? "franchise"
+        : "entry";
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const filtered = Boolean(params.q || params.genre || params.type || params.status);
+  const filtered = Boolean(
+    params.q || params.genre || params.type || params.status,
+  );
   const shown: Entry[] = params.groups
     ? entriesOf(customGroups.data?.items ?? [])
     : params.group
@@ -114,7 +184,11 @@ export function LibraryView() {
 
   return (
     <div className="mt-4 space-y-4">
-      <div role="tablist" aria-label="Status" className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1">
+      <div
+        role="tablist"
+        aria-label="Status"
+        className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1"
+      >
         {tabs.map((t) => {
           const active = params.status === t.id;
           return (
@@ -131,13 +205,19 @@ export function LibraryView() {
               }`}
             >
               {t.label}
-              {t.count !== undefined && <span className="ml-1.5 opacity-75">{t.count}</span>}
+              {t.count !== undefined && (
+                <span className="ml-1.5 opacity-75">{t.count}</span>
+              )}
             </button>
           );
         })}
       </div>
 
-      <div role="group" aria-label="Media type" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1">
+      <div
+        role="group"
+        aria-label="Media type"
+        className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1"
+      >
         {typeChips.map((t) => {
           const active = params.type === t.id;
           return (
@@ -153,7 +233,9 @@ export function LibraryView() {
               }`}
             >
               {t.label}
-              {t.count !== undefined && <span className="ml-1.5 opacity-75">{t.count}</span>}
+              {t.count !== undefined && (
+                <span className="ml-1.5 opacity-75">{t.count}</span>
+              )}
             </button>
           );
         })}
@@ -182,7 +264,9 @@ export function LibraryView() {
         <select
           aria-label="Sort by"
           value={params.sort}
-          onChange={(e) => patch({ sort: e.target.value as LibraryParams["sort"], dir: "" })}
+          onChange={(e) =>
+            patch({ sort: e.target.value as LibraryParams["sort"], dir: "" })
+          }
           className={field}
         >
           {SORTS.map((s) => (
@@ -194,7 +278,11 @@ export function LibraryView() {
         <button
           type="button"
           onClick={() => patch({ dir: isDescending(params) ? "asc" : "desc" })}
-          aria-label={isDescending(params) ? "Descending, switch to ascending" : "Ascending, switch to descending"}
+          aria-label={
+            isDescending(params)
+              ? "Descending, switch to ascending"
+              : "Ascending, switch to descending"
+          }
           className={field}
         >
           {isDescending(params) ? "↓" : "↑"}
@@ -227,7 +315,11 @@ export function LibraryView() {
       ) : list.isError ? (
         <div className="space-y-2">
           <ErrorMessage error={list.error} />
-          <button type="button" onClick={() => void list.refetch()} className={field}>
+          <button
+            type="button"
+            onClick={() => void list.refetch()}
+            className={field}
+          >
             Retry
           </button>
         </div>
@@ -246,7 +338,10 @@ export function LibraryView() {
         ) : (
           <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
             <p>Your library is empty.</p>
-            <Link to="/search" className="mt-2 inline-block text-brand-600 underline dark:text-brand-500">
+            <Link
+              to="/search"
+              className="mt-2 inline-block text-brand-600 underline dark:text-brand-500"
+            >
               Search for something to add
             </Link>
           </div>
@@ -263,7 +358,11 @@ export function LibraryView() {
           ) : params.group ? (
             <div className="space-y-6">
               {grouped.data?.items.map((g) => (
-                <section key={g.key} aria-label={`Franchise ${g.title}`} className="space-y-2">
+                <section
+                  key={g.key}
+                  aria-label={`Franchise ${g.title}`}
+                  className="space-y-2"
+                >
                   <h2 className="text-lg font-semibold">
                     {g.title}
                     <span className="ml-2 text-sm font-normal text-slate-500">
@@ -297,22 +396,34 @@ export function LibraryView() {
               ))}
             </ul>
           )}
-          <nav aria-label="Pagination" className="flex items-center justify-between gap-2 text-sm">
+          <nav
+            aria-label="Pagination"
+            className="flex items-center justify-between gap-2 text-sm"
+          >
             <button
               type="button"
               disabled={params.page <= 1}
-              onClick={() => setSp(toSearchParams({ ...params, page: params.page - 1 }, savedMode))}
+              onClick={() =>
+                setSp(
+                  toSearchParams({ ...params, page: params.page - 1 }, saved),
+                )
+              }
               className={`${field} disabled:opacity-40`}
             >
               Previous
             </button>
             <span>
-              Page {params.page} of {pages} · {total} {total === 1 ? unit : unit === "entry" ? "entries" : `${unit}s`}
+              Page {params.page} of {pages} · {total}{" "}
+              {total === 1 ? unit : unit === "entry" ? "entries" : `${unit}s`}
             </span>
             <button
               type="button"
               disabled={params.page >= pages}
-              onClick={() => setSp(toSearchParams({ ...params, page: params.page + 1 }, savedMode))}
+              onClick={() =>
+                setSp(
+                  toSearchParams({ ...params, page: params.page + 1 }, saved),
+                )
+              }
               className={`${field} disabled:opacity-40`}
             >
               Next

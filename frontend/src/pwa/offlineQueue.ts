@@ -79,7 +79,13 @@ export function pendingFor(userId: number | undefined): QueuedIncrement[] {
 /** Queue an increment; returns false when an identical (user, entry, target) op is already queued. */
 export function enqueue(op: Omit<QueuedIncrement, "id" | "queuedAt">): boolean {
   const ops = read();
-  if (ops.some((o) => o.userId === op.userId && o.entryId === op.entryId && o.to === op.to)) return false;
+  if (
+    ops.some(
+      (o) =>
+        o.userId === op.userId && o.entryId === op.entryId && o.to === op.to,
+    )
+  )
+    return false;
   write([...ops, { ...op, id: crypto.randomUUID(), queuedAt: Date.now() }]);
   return true;
 }
@@ -91,12 +97,19 @@ export function clearQueue() {
 /** Drop everything queued by a user other than `userId` (shared device, switched account). */
 export function dropOthers(userId: number) {
   const ops = read();
-  if (ops.some((o) => o.userId !== userId)) write(ops.filter((o) => o.userId === userId));
+  if (ops.some((o) => o.userId !== userId))
+    write(ops.filter((o) => o.userId === userId));
 }
 
 /** A 4xx (except timeout / rate limit) means the server understood and refused: do not retry. */
 function isRejection(err: unknown): err is ApiError {
-  return err instanceof ApiError && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429;
+  return (
+    err instanceof ApiError &&
+    err.status >= 400 &&
+    err.status < 500 &&
+    err.status !== 408 &&
+    err.status !== 429
+  );
 }
 
 let flushing: Promise<FlushResult> | null = null;
@@ -106,7 +119,10 @@ let flushing: Promise<FlushResult> | null = null;
  * queue; rejections are reported in `dropped`. Any other failure stops the replay and keeps
  * the remaining operations. Concurrent calls share one run (no duplicate sends).
  */
-export function flushQueue(userId: number, send: (op: QueuedIncrement) => Promise<void>): Promise<FlushResult> {
+export function flushQueue(
+  userId: number,
+  send: (op: QueuedIncrement) => Promise<void>,
+): Promise<FlushResult> {
   if (flushing) return flushing;
   flushing = (async () => {
     const result: FlushResult = { synced: [], dropped: [], stopped: false };

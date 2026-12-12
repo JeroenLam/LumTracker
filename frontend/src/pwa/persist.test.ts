@@ -7,7 +7,16 @@ const auth = (id: number | null) => ({
   mode: "local",
   setup_required: false,
   authenticated: id !== null,
-  user: id === null ? null : { id, username: "u", is_admin: false, is_active: true, has_password: true },
+  user:
+    id === null
+      ? null
+      : {
+          id,
+          username: "u",
+          is_admin: false,
+          is_active: true,
+          has_password: true,
+        },
 });
 
 beforeEach(() => vi.useFakeTimers());
@@ -23,7 +32,9 @@ describe("query cache persistence", () => {
     vi.advanceTimersByTime(600);
     const blob = JSON.parse(localStorage.getItem(CACHE_KEY)!);
     expect(blob.userId).toBe(7);
-    const keys = blob.state.queries.map((q: { queryKey: unknown[] }) => q.queryKey[0]);
+    const keys = blob.state.queries.map(
+      (q: { queryKey: unknown[] }) => q.queryKey[0],
+    );
     expect(keys.sort()).toEqual(["auth", "library"]);
     stop();
   });
@@ -43,7 +54,11 @@ describe("query cache persistence", () => {
   it("purges restored data when the server reports a different user", () => {
     localStorage.setItem(
       CACHE_KEY,
-      JSON.stringify({ userId: 7, savedAt: Date.now(), state: { mutations: [], queries: [] } }),
+      JSON.stringify({
+        userId: 7,
+        savedAt: Date.now(),
+        state: { mutations: [], queries: [] },
+      }),
     );
     const qc = new QueryClient();
     const restoredFor = restoreQueryCache(qc);
@@ -66,7 +81,10 @@ describe("query cache persistence", () => {
   });
 
   it("ignores expired or corrupt blobs", () => {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ userId: 1, savedAt: 0, state: {} }));
+    localStorage.setItem(
+      CACHE_KEY,
+      JSON.stringify({ userId: 1, savedAt: 0, state: {} }),
+    );
     expect(restoreQueryCache(new QueryClient())).toBeNull();
     expect(localStorage.getItem(CACHE_KEY)).toBeNull();
     localStorage.setItem(CACHE_KEY, "garbage");

@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { vi } from "vitest";
 import { mockApi, renderApp, status, user, type Mocked } from "@/test/utils";
 import { moved } from "./api";
-import { GROUP_STORAGE_KEY } from "@/features/library/useGroupMode";
+import { clearPrefs, readPrefs, writePrefs } from "@/features/library/prefs";
 import { SuggestList } from "./SuggestList";
 
 const auth = { "GET /api/auth/status": status({ authenticated: true, user }) };
@@ -159,7 +159,10 @@ describe("library with groups", () => {
   });
 
   it("summarises N behind on the collapsed group card and badges each member", async () => {
-    const withBehind = (e: ReturnType<typeof entry>, behind: number) => ({ ...e, behind });
+    const withBehind = (e: ReturnType<typeof entry>, behind: number) => ({
+      ...e,
+      behind,
+    });
     const members = [
       member(0, withBehind(entry(1, 11, "Show"), 2), "Season 1"),
       member(1, withBehind(entry(2, 12, "Show 2"), 3), "Season 2"),
@@ -170,22 +173,35 @@ describe("library with groups", () => {
       "GET /api/library/stats": stats,
       "GET /api/groups/library": () => ({
         status: 200,
-        body: { items: [{ kind: "group", group: group({ members }) }], total: 1, limit: 24, offset: 0 },
+        body: {
+          items: [{ kind: "group", group: group({ members }) }],
+          total: 1,
+          limit: 24,
+          offset: 0,
+        },
       }),
     });
     renderApp("/library?group=custom");
-    const card = await screen.findByRole("listitem", { name: "Group Show Saga" });
-    expect(within(card).getAllByTestId("behind-badge").map((b) => b.textContent)).toEqual(["5 behind"]);
-    await userEvent.click(within(card).getByRole("button", { name: "Show members" }));
-    expect(within(card).getAllByTestId("behind-badge").map((b) => b.textContent)).toEqual([
-      "5 behind",
-      "2 behind",
-      "3 behind",
-    ]);
+    const card = await screen.findByRole("listitem", {
+      name: "Group Show Saga",
+    });
+    expect(
+      within(card)
+        .getAllByTestId("behind-badge")
+        .map((b) => b.textContent),
+    ).toEqual(["5 behind"]);
+    await userEvent.click(
+      within(card).getByRole("button", { name: "Show members" }),
+    );
+    expect(
+      within(card)
+        .getAllByTestId("behind-badge")
+        .map((b) => b.textContent),
+    ).toEqual(["5 behind", "2 behind", "3 behind"]);
   });
 
   it("is the default view: groups collapse with no group param, and users without groups see a plain library", async () => {
-    localStorage.removeItem(GROUP_STORAGE_KEY);
+    clearPrefs();
     const { calls } = mockApi({
       ...auth,
       "GET /api/library/stats": stats,
@@ -222,7 +238,7 @@ describe("library with groups", () => {
   });
 
   it("opts out with the toggle, remembers it and keeps the URL clean", async () => {
-    localStorage.removeItem(GROUP_STORAGE_KEY);
+    clearPrefs();
     mockApi({
       ...auth,
       "GET /api/library/stats": stats,
@@ -246,7 +262,7 @@ describe("library with groups", () => {
       screen.queryByRole("listitem", { name: "Group Show Saga" }),
     ).toBeNull();
     expect(router.state.location.search).toBe("");
-    expect(localStorage.getItem(GROUP_STORAGE_KEY)).toBe("none");
+    expect(readPrefs().group).toBe("none");
     unmount();
     // A later visit stays ungrouped; a bookmarked group=custom still wins.
     renderApp("/library");
@@ -258,7 +274,7 @@ describe("library with groups", () => {
   });
 
   it("honours explicit URLs and keeps franchise exclusive with groups", async () => {
-    localStorage.setItem(GROUP_STORAGE_KEY, "franchise");
+    writePrefs({ group: "franchise" });
     mockApi({
       ...auth,
       "GET /api/library/stats": stats,
@@ -281,7 +297,7 @@ describe("library with groups", () => {
       screen.getByRole("button", { name: "Group by franchise" }),
     );
     await screen.findByText("Your library is empty.");
-    expect(localStorage.getItem(GROUP_STORAGE_KEY)).toBe("franchise");
+    expect(readPrefs().group).toBe("franchise");
     expect(router.state.location.search).toBe("");
     expect(screen.getByRole("button", { name: "My groups" })).toHaveAttribute(
       "aria-pressed",
@@ -290,7 +306,7 @@ describe("library with groups", () => {
   });
 
   it("group=none in the URL turns grouping off without touching the saved choice", async () => {
-    localStorage.removeItem(GROUP_STORAGE_KEY);
+    clearPrefs();
     const { calls } = mockApi({
       ...auth,
       "GET /api/library/stats": stats,
@@ -307,7 +323,7 @@ describe("library with groups", () => {
     renderApp("/library?group=none");
     await screen.findByRole("list", { name: "Library entries" });
     expect(calls.some((c) => c.key === "GET /api/groups/library")).toBe(false);
-    expect(localStorage.getItem(GROUP_STORAGE_KEY)).toBeNull();
+    expect(document.cookie).not.toContain("lumtracker_library=");
   });
 });
 

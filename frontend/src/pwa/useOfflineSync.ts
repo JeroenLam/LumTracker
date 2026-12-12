@@ -1,8 +1,21 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { api, unwrap } from "@/api/client";
 import { useAuthStatus } from "@/auth/useAuth";
-import { dropOthers, flushQueue, getQueue, pendingFor, subscribeQueue, type QueuedIncrement } from "./offlineQueue";
+import {
+  dropOthers,
+  flushQueue,
+  getQueue,
+  pendingFor,
+  subscribeQueue,
+  type QueuedIncrement,
+} from "./offlineQueue";
 import { setUnreachable, useOnline } from "./useOnline";
 
 const RETRY_MS = 15_000;
@@ -31,15 +44,22 @@ export function useOfflineSync() {
   const sync = useCallback(async () => {
     if (userId === undefined) return;
     dropOthers(userId);
-    const { synced, dropped, stopped } = await flushQueue(userId, sendIncrement);
+    const { synced, dropped, stopped } = await flushQueue(
+      userId,
+      sendIncrement,
+    );
     if (!stopped && (synced.length || dropped.length)) setUnreachable(false); // the server answered
     if (dropped.length) {
       setNotices((n) => [
         ...n,
-        ...dropped.map((d) => `Could not sync "${d.op.title}" (+1): ${d.message}. The change was discarded.`),
+        ...dropped.map(
+          (d) =>
+            `Could not sync "${d.op.title}" (+1): ${d.message}. The change was discarded.`,
+        ),
       ]);
     }
-    if (synced.length || dropped.length) await qc.invalidateQueries({ queryKey: ["library"] });
+    if (synced.length || dropped.length)
+      await qc.invalidateQueries({ queryKey: ["library"] });
   }, [qc, userId]);
 
   // Replay on mount and on every reconnect; after a reconnect also refresh server data
@@ -67,6 +87,9 @@ export function useOfflineSync() {
     return () => clearInterval(t);
   }, [pending, queue.length, sync]);
 
-  const dismiss = useCallback((i: number) => setNotices((n) => n.filter((_, j) => j !== i)), []);
+  const dismiss = useCallback(
+    (i: number) => setNotices((n) => n.filter((_, j) => j !== i)),
+    [],
+  );
   return { online, pending, notices, dismiss };
 }

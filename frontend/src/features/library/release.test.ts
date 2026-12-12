@@ -54,14 +54,23 @@ describe("formatRelativeRelease", () => {
 
 describe("unitLabel", () => {
   it("formats per media type", () => {
-    expect(unitLabel({ season_number: 2, unit_number: 5 }, "series")).toBe("S02E05");
-    expect(unitLabel({ season_number: 0, unit_number: 5 }, "anime")).toBe("Ep. 5");
-    expect(unitLabel({ season_number: 0, unit_number: 112 }, "manga")).toBe("Ch. 112");
+    expect(unitLabel({ season_number: 2, unit_number: 5 }, "series")).toBe(
+      "S02E05",
+    );
+    expect(unitLabel({ season_number: 0, unit_number: 5 }, "anime")).toBe(
+      "Ep. 5",
+    );
+    expect(unitLabel({ season_number: 0, unit_number: 112 }, "manga")).toBe(
+      "Ch. 112",
+    );
     expect(unitLabel({ season_number: 0, unit_number: 1 }, "movie")).toBe("");
   });
 });
 
-function entry(over: Partial<Entry> = {}, media: Partial<Entry["media"]> = {}): Entry {
+function entry(
+  over: Partial<Entry> = {},
+  media: Partial<Entry["media"]> = {},
+): Entry {
   return {
     id: 1,
     status: "current",
@@ -72,7 +81,11 @@ function entry(over: Partial<Entry> = {}, media: Partial<Entry["media"]> = {}): 
       title: "T",
       media_type: "series",
       airing: true,
-      next_release: { released_at: at(2, 4).toISOString(), unit_number: 5, season_number: 2 },
+      next_release: {
+        released_at: at(2, 4).toISOString(),
+        unit_number: 5,
+        season_number: 2,
+      },
       ...media,
     },
     ...over,
@@ -84,7 +97,9 @@ describe("nextBadge", () => {
     const b = nextBadge(entry(), NOW, "en-US")!;
     expect(b.text).toBe("Next: S02E05 in 2d 4h");
     expect(b.detail).toContain("S02E05");
-    expect(b.detail).toBe(`Next release: S02E05, ${formatExactRelease(at(2, 4), "en-US")}`);
+    expect(b.detail).toBe(
+      `Next release: S02E05, ${formatExactRelease(at(2, 4), "en-US")}`,
+    );
   });
 
   it("is hidden for completed and dropped entries and without a date", () => {
@@ -118,6 +133,10 @@ describe("behind and caught up", () => {
 
   it("reserves the badge line only for entries that can show one", () => {
     expect(hasReleaseBadges(entry())).toBe(true);
-    expect(hasReleaseBadges(entry({ behind: 0 }, { airing: false, next_release: null }))).toBe(false);
+    expect(
+      hasReleaseBadges(
+        entry({ behind: 0 }, { airing: false, next_release: null }),
+      ),
+    ).toBe(false);
   });
 });

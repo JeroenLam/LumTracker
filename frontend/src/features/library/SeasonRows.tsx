@@ -12,13 +12,17 @@ const STATE_LABEL: Record<SeasonSummary["state"], string> = {
 };
 
 const STATE_STYLE: Record<SeasonSummary["state"], string> = {
-  not_started: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+  not_started:
+    "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
   watching: "bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200",
-  completed: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200",
+  completed:
+    "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200",
 };
 
 interface RowsProps {
-  entry: Pick<Entry, "id" | "seasons"> & { media: Pick<Entry["media"], "title"> };
+  entry: Pick<Entry, "id" | "seasons"> & {
+    media: Pick<Entry["media"], "title">;
+  };
   readOnly?: boolean;
   id?: string;
 }
@@ -29,11 +33,16 @@ export function SeasonRows({ entry, readOnly = false, id }: RowsProps) {
   const seasons = orderedSeasons(entry.seasons ?? []);
   if (seasons.length === 0) return null;
   return (
-    <ul id={id} aria-label={`Seasons of ${entry.media.title}`} className="space-y-2">
+    <ul
+      id={id}
+      aria-label={`Seasons of ${entry.media.title}`}
+      className="space-y-2"
+    >
       {seasons.map((s) => {
         const name = seasonName(s.season_number);
         const done = s.state === "completed";
-        const busy = mark.isPending && mark.variables?.season === s.season_number;
+        const busy =
+          mark.isPending && mark.variables?.season === s.season_number;
         return (
           <li
             key={s.season_number}
@@ -41,8 +50,12 @@ export function SeasonRows({ entry, readOnly = false, id }: RowsProps) {
           >
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-medium">{name}</span>
-              {s.year !== null && <span className="text-xs text-slate-500">{s.year}</span>}
-              <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATE_STYLE[s.state]}`}>
+              {s.year !== null && (
+                <span className="text-xs text-slate-500">{s.year}</span>
+              )}
+              <span
+                className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATE_STYLE[s.state]}`}
+              >
                 {STATE_LABEL[s.state]}
               </span>
               {s.score !== null && (
@@ -53,14 +66,19 @@ export function SeasonRows({ entry, readOnly = false, id }: RowsProps) {
                   ★ {formatScore(s.score)}
                 </span>
               )}
-              <span className="ml-auto text-xs text-slate-500" data-testid={`season-count-${s.season_number}`}>
+              <span
+                className="ml-auto text-xs text-slate-500"
+                data-testid={`season-count-${s.season_number}`}
+              >
                 {s.completed_count} / {s.unit_count} episodes
               </span>
               <button
                 type="button"
                 disabled={readOnly || busy}
                 title={readOnly ? "Unavailable offline" : undefined}
-                onClick={() => mark.mutate({ season: s.season_number, completed: !done })}
+                onClick={() =>
+                  mark.mutate({ season: s.season_number, completed: !done })
+                }
                 aria-label={`Mark ${name} of ${entry.media.title} as ${done ? "unwatched" : "watched"}`}
                 className="rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
               >
@@ -89,7 +107,12 @@ interface ToggleProps {
 }
 
 /** The chevron button that opens/closes a season list (`aria-expanded` + `aria-controls`). */
-export function SeasonsToggle({ expanded, onToggle, title, controls }: ToggleProps) {
+export function SeasonsToggle({
+  expanded,
+  onToggle,
+  title,
+  controls,
+}: ToggleProps) {
   return (
     <button
       type="button"
@@ -118,7 +141,12 @@ export function SeasonsExpander({ entry, readOnly }: Omit<RowsProps, "id">) {
   if (!hasSeasons(entry)) return null;
   return (
     <div className="w-full space-y-2">
-      <SeasonsToggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} title={entry.media.title} controls={panel} />
+      <SeasonsToggle
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        title={entry.media.title}
+        controls={panel}
+      />
       <div id={panel} hidden={!expanded}>
         {expanded && <SeasonRows entry={entry} readOnly={readOnly} />}
       </div>

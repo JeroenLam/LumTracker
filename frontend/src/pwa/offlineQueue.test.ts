@@ -12,7 +12,12 @@ import {
   type QueuedIncrement,
 } from "./offlineQueue";
 
-const op = (entryId: number, to: number, userId = 1) => ({ userId, entryId, to, title: `T${entryId}` });
+const op = (entryId: number, to: number, userId = 1) => ({
+  userId,
+  entryId,
+  to,
+  title: `T${entryId}`,
+});
 
 beforeEach(() => {
   localStorage.clear();
@@ -24,7 +29,11 @@ describe("enqueue", () => {
     enqueue(op(1, 4));
     enqueue(op(2, 7));
     enqueue(op(1, 5));
-    expect(getQueue().map((o) => [o.entryId, o.to])).toEqual([[1, 4], [2, 7], [1, 5]]);
+    expect(getQueue().map((o) => [o.entryId, o.to])).toEqual([
+      [1, 4],
+      [2, 7],
+      [1, 5],
+    ]);
     resetQueueCache();
     expect(getQueue()).toHaveLength(3); // re-read from storage
     expect(JSON.parse(localStorage.getItem(QUEUE_KEY)!)).toHaveLength(3);
@@ -61,7 +70,10 @@ describe("flushQueue", () => {
     enqueue(op(2, 7));
     enqueue(op(1, 5));
     const sent: string[] = [];
-    const res = await flushQueue(1, async (o) => void sent.push(`${o.entryId}:${o.to}`));
+    const res = await flushQueue(
+      1,
+      async (o) => void sent.push(`${o.entryId}:${o.to}`),
+    );
     expect(sent).toEqual(["1:4", "2:7", "1:5"]);
     expect(res.synced).toHaveLength(3);
     expect(getQueue()).toEqual([]);
