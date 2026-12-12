@@ -407,6 +407,7 @@ def backup_item(index: int, entry: Any) -> ImportItem:
             UnitMark(u.kind, u.season_number, u.number, u.source, u.completed_at)
             for u in entry.completed_units
         ),
+        season_scores=tuple((x.season_number, x.score) for x in entry.season_scores),
         exact=True,
     )
 

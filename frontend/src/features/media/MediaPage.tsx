@@ -37,6 +37,7 @@ export function MediaPage() {
 function Detail({ media }: { media: MediaDetail }) {
   const entry = useEntryDetail(media.library_entry_id);
   const completed = new Set(entry.data?.completed_unit_ids ?? []);
+  const seasonScores = new Map((entry.data?.season_scores ?? []).map((s) => [s.season_number, s.score]));
   const cover = media.images.find((i) => i.kind === "cover" || i.kind === "poster");
   const banner = media.images.find((i) => i.kind === "banner" || i.kind === "backdrop");
   const aliases = [...new Set([media.original_title, ...media.titles.map((t) => t.title)])].filter(
@@ -197,7 +198,7 @@ function Detail({ media }: { media: MediaDetail }) {
         </section>
       )}
 
-      <UnitList media={media} entryId={media.library_entry_id} completedIds={completed} />
+      <UnitList media={media} entryId={media.library_entry_id} completedIds={completed} seasonScores={seasonScores} />
     </article>
   );
 }

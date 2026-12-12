@@ -13,6 +13,17 @@ the library, search and relation links all point here.
   score via the shared 0-100 <-> 0.5-10 helpers, progress, repeat count, dates, notes) sent
   in one `PATCH`. Backend validation errors (400) are shown inline and nothing is applied.
   "Remove from library" asks for confirmation first.
+* **Seasons** (series whose episodes have `season_number > 0`): episodes are grouped under
+  "Season N" headings (season 0 is "Specials"), each showing done/total, the year of its
+  earliest release date and the episode count (derived from the units; providers do not send
+  season names yet), a progress bar, a collapse toggle, "Mark season watched" (releases only;
+  "Mark season unwatched" once complete), and, with a library entry, a score selector for that
+  season (`PUT`/`DELETE /api/library/{id}/seasons/{n}/score`, stored 0-100, shown with the
+  shared 0.5-10 helpers; independent of the overall score). With more than one season a
+  "Seasons" jump bar scrolls to and expands a season; up to 3 seasons all start expanded,
+  beyond that only the current one (first with unwatched episodes). Episodes of seasonal
+  series are labelled `S02E05` everywhere on the page (checkbox names, "Mark up to S02E05"),
+  within a season "Mark up to here" also marks the earlier seasons.
 * **Units** (`UnitList.tsx`, grouping in `units.ts`): grouped by kind, then by season when
   `season_number > 0`. Each unit has a checkbox (`unit_ids` + `completed`; unchecking
   un-marks) and "Mark up to here" (`through_number` + `kind` for unseasoned groups; in

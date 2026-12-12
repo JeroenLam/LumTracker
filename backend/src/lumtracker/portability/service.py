@@ -22,6 +22,7 @@ from lumtracker.aggregation.service import AggregationService
 from lumtracker.library.service import PROGRESS_KINDS
 from lumtracker.models import (
     LibraryEntry,
+    LibrarySeasonScore,
     MediaType,
     MediaUnit,
     ProgressSource,
@@ -47,6 +48,7 @@ from lumtracker.portability.schemas import (
     BackupEntry,
     BackupExternalId,
     BackupMedia,
+    BackupSeasonScore,
     BackupUnit,
     CommitReport,
     ConflictOut,
@@ -132,6 +134,17 @@ async def export_backup(session: AsyncSession, user_id: int) -> BackupDocument:
                 completed_at=progress.completed_at,
             )
         )
+    season_scores: dict[int, list[BackupSeasonScore]] = {}
+    score_rows = await session.scalars(
+        select(LibrarySeasonScore)
+        .join(LibraryEntry, LibraryEntry.id == LibrarySeasonScore.entry_id)
+        .where(LibraryEntry.user_id == user_id)
+        .order_by(LibrarySeasonScore.season_number)
+    )
+    for row in score_rows:
+        season_scores.setdefault(row.entry_id, []).append(
+            BackupSeasonScore(season_number=row.season_number, score=row.score)
+        )
     return BackupDocument(
         version=BACKUP_VERSION,
         exported_at=utcnow(),
@@ -157,6 +170,7 @@ async def export_backup(session: AsyncSession, user_id: int) -> BackupDocument:
                 completed_on=e.completed_on,
                 notes=e.notes,
                 completed_units=units.get(e.id, []),
+                season_scores=season_scores.get(e.id, []),
             )
             for e in entries
         ],
@@ -472,12 +486,14 @@ class PortabilityService:
             session.add(entry)
             await session.flush()
             notes.extend(await self._sync_units(session, entry, item, replace=False))
+            await self._sync_season_scores(session, entry, item, replace=False)
             return _Outcome("created", warnings=notes)
         if policy is ConflictPolicy.SKIP:
             return _Outcome("skipped", "already in your library", notes)
         overwrite = policy is ConflictPolicy.OVERWRITE
         applied = values if overwrite else merge_values(existing, values)
-        if not entry_changes(existing, applied):
+        seasons_differ = await self._sync_season_scores(session, existing, item, replace=overwrite)
+        if not entry_changes(existing, applied) and not seasons_differ:
             return _Outcome("skipped", "already up to date", notes)
         for name, value in applied.items():
             setattr(existing, name, value)
@@ -485,6 +501,41 @@ class PortabilityService:
             notes.extend(await self._sync_units(session, existing, item, replace=overwrite))
         await session.flush()
         return _Outcome("updated", warnings=notes)
+
+    async def _sync_season_scores(
+        self, session: AsyncSession, entry: LibraryEntry, item: ImportItem, *, replace: bool
+    ) -> bool:
+        """Apply a backup's season scores; returns whether anything changed.
+
+        ``replace`` makes the entry's scores exactly the incoming ones; otherwise incoming
+        scores only fill in seasons the entry has no score for.
+        """
+        if item.season_scores is None:
+            return False
+        current = {
+            r.season_number: r
+            for r in await session.scalars(
+                select(LibrarySeasonScore).where(LibrarySeasonScore.entry_id == entry.id)
+            )
+        }
+        incoming = dict(item.season_scores)
+        changed = False
+        for number, row in current.items():
+            if replace and number not in incoming:
+                await session.delete(row)
+                changed = True
+        for number, score in incoming.items():
+            known = current.get(number)
+            if known is None:
+                session.add(
+                    LibrarySeasonScore(entry_id=entry.id, season_number=number, score=score)
+                )
+                changed = True
+            elif replace and known.score != score:
+                known.score = score
+                changed = True
+        await session.flush()
+        return changed
 
     async def _sync_units(
         self, session: AsyncSession, entry: LibraryEntry, item: ImportItem, *, replace: bool

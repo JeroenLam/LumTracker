@@ -404,6 +404,13 @@
             ],
             "title": "Score"
           },
+          "season_scores": {
+            "items": {
+              "$ref": "#/components/schemas/BackupSeasonScore"
+            },
+            "title": "Season Scores",
+            "type": "array"
+          },
           "started_on": {
             "anyOf": [
               {
@@ -488,6 +495,28 @@
           "title"
         ],
         "title": "BackupMedia",
+        "type": "object"
+      },
+      "BackupSeasonScore": {
+        "description": "The user's score of one season (0 = specials).",
+        "properties": {
+          "score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "integer"
+          },
+          "season_number": {
+            "minimum": 0.0,
+            "title": "Season Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "season_number",
+          "score"
+        ],
+        "title": "BackupSeasonScore",
         "type": "object"
       },
       "BackupUnit": {
@@ -1265,7 +1294,7 @@
         "type": "object"
       },
       "EntryDetail": {
-        "description": "An entry plus the ids of the individual units marked consumed.",
+        "description": "An entry plus the ids of the individual units marked consumed and its season scores.",
         "properties": {
           "completed_on": {
             "anyOf": [
@@ -1338,6 +1367,13 @@
               }
             ],
             "title": "Score"
+          },
+          "season_scores": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonScoreOut"
+            },
+            "title": "Season Scores",
+            "type": "array"
           },
           "started_on": {
             "anyOf": [
@@ -4057,6 +4093,42 @@
         ],
         "title": "Season",
         "type": "string"
+      },
+      "SeasonScoreIn": {
+        "description": "Body of ``PUT /{entry_id}/seasons/{season_number}/score``.",
+        "properties": {
+          "score": {
+            "description": "0-100",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score"
+        ],
+        "title": "SeasonScoreIn",
+        "type": "object"
+      },
+      "SeasonScoreOut": {
+        "description": "The user's own score of one season (0 = specials), on the canonical 0-100 scale.",
+        "properties": {
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "season_number": {
+            "title": "Season Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "season_number",
+          "score"
+        ],
+        "title": "SeasonScoreOut",
+        "type": "object"
       },
       "SetupIn": {
         "description": "First-run setup body.",
@@ -7415,6 +7487,113 @@
           }
         },
         "summary": "Relink Entry",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/{entry_id}/seasons/{season_number}/score": {
+      "delete": {
+        "description": "Remove the score of one season (idempotent).",
+        "operationId": "clear_season_score_api_library__entry_id__seasons__season_number__score_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "title": "Entry Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "season_number",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "title": "Season Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clear Season Score",
+        "tags": [
+          "library"
+        ]
+      },
+      "put": {
+        "description": "Rate one season (0 = specials); the overall entry score is untouched.",
+        "operationId": "set_season_score_api_library__entry_id__seasons__season_number__score_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "title": "Entry Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "season_number",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "title": "Season Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeasonScoreIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Season Score",
         "tags": [
           "library"
         ]

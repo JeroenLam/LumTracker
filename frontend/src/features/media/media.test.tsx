@@ -211,11 +211,11 @@ describe("media detail page", () => {
       ),
     });
     renderApp("/media/5");
-    const eps = await screen.findByRole("group", { name: "Episodes" });
+    const eps = await screen.findByRole("group", { name: "Specials" });
     expect(within(eps).getAllByRole("checkbox")).toHaveLength(100);
     await userEvent.click(within(eps).getByRole("button", { name: /Show more/ }));
     expect(within(eps).getAllByRole("checkbox")).toHaveLength(200);
-    expect(screen.getByRole("group", { name: "Episodes, season 2" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Season 2" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Volumes" })).toBeInTheDocument();
   });
 
@@ -297,10 +297,126 @@ describe("movies and series", () => {
       "POST /api/library/7/units": { status: 200, body: { changed: 4, entry: entry({ completed_unit_ids: [] }) } },
     });
     renderApp("/media/5");
-    const season2 = await screen.findByRole("group", { name: "Episodes, season 2" });
-    await userEvent.click(within(season2).getAllByRole("button", { name: "Mark up to Episode 2" })[0]!);
+    const season2 = await screen.findByRole("group", { name: "Season 2" });
+    await userEvent.click(within(season2).getAllByRole("button", { name: "Mark up to S02E02" })[0]!);
     await waitFor(() =>
       expect(calls.find((c) => c.key === "POST /api/library/7/units")?.body).toEqual({ unit_ids: [31, 32, 41, 42], completed: true }),
     );
+  });
+});
+
+describe("series seasons", () => {
+  const dated = (id: number, season: number, number: number, year = 2020) =>
+    unit(id, number, { season_number: season, released_at: `${year}-03-0${number}T00:00:00Z` });
+  const eps = [
+    unit(90, 1, { season_number: 0, released_at: "2019-12-01T00:00:00Z" }),
+    dated(31, 1, 1, 2017),
+    dated(32, 1, 2, 2017),
+    dated(41, 2, 1),
+    dated(42, 2, 2),
+    dated(43, 2, 3),
+  ];
+  const series = (over: Record<string, unknown> = {}) =>
+    media({ media_type: "series", unit_count: null, units: eps, library_entry_id: 7, ...over });
+  const seriesEntry = (over: Record<string, unknown> = {}) =>
+    entry({ completed_unit_ids: [31], season_scores: [], ...over });
+
+  it("groups episodes under season headings with year, count and progress", async () => {
+    mockApi({ ...auth, "GET /api/media/5": ok(series()), "GET /api/library/7": ok(seriesEntry()) });
+    renderApp("/media/5");
+    const s1 = await screen.findByRole("group", { name: "Season 1" });
+    expect(await within(s1).findByText("1 / 2")).toBeInTheDocument();
+    expect(within(s1).getByText("2017 · 2 episodes")).toBeInTheDocument();
+    expect(within(s1).getByRole("progressbar", { name: "Season 1 progress" })).toHaveAttribute("aria-valuenow", "1");
+    const s2 = screen.getByRole("group", { name: "Season 2" });
+    expect(within(s2).getByText("2020 · 3 episodes")).toBeInTheDocument();
+    expect(within(s2).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+    expect(within(s2).getByRole("progressbar")).toHaveAttribute("aria-valuemax", "3");
+    expect(screen.getByRole("group", { name: "Specials" })).toBeInTheDocument();
+    // Season-aware unit labels.
+    expect(within(s2).getByRole("checkbox", { name: "Watched S02E03" })).toBeInTheDocument();
+    expect(within(s2).getByText("S02E03")).toBeInTheDocument();
+  });
+
+  it("collapses a season and jumps from the season bar", async () => {
+    mockApi({ ...auth, "GET /api/media/5": ok(series()), "GET /api/library/7": ok(seriesEntry()) });
+    renderApp("/media/5");
+    const s2 = await screen.findByRole("group", { name: "Season 2" });
+    await userEvent.click(within(s2).getByRole("button", { name: "Collapse Season 2" }));
+    expect(within(s2).queryAllByRole("checkbox")).toHaveLength(0);
+    expect(within(s2).getByRole("button", { name: "Expand Season 2" })).toHaveAttribute("aria-expanded", "false");
+    const bar = screen.getByRole("navigation", { name: "Seasons" });
+    await userEvent.click(within(bar).getByRole("button", { name: "Go to Season 2" }));
+    expect(within(s2).getAllByRole("checkbox")).toHaveLength(3);
+  });
+
+  it("only opens the current season of a long series by default", async () => {
+    const many = [
+      unit(299, 1, { season_number: 0 }),
+      ...Array.from({ length: 5 }, (_, i) => unit(200 + i, 1, { season_number: i + 1 })),
+    ];
+    mockApi({
+      ...auth,
+      "GET /api/media/5": ok(series({ units: many })),
+      "GET /api/library/7": ok(seriesEntry({ completed_unit_ids: [200, 201] })),
+    });
+    renderApp("/media/5");
+    const s3 = await screen.findByRole("group", { name: "Season 3" });
+    await waitFor(() => expect(within(s3).queryAllByRole("checkbox")).toHaveLength(1));
+    expect(within(screen.getByRole("group", { name: "Season 1" })).queryAllByRole("checkbox")).toHaveLength(0);
+    expect(within(screen.getByRole("group", { name: "Specials" })).queryAllByRole("checkbox")).toHaveLength(0);
+    expect(within(screen.getByRole("group", { name: "Season 5" })).queryAllByRole("checkbox")).toHaveLength(0);
+  });
+
+  it("marks a whole season watched, and unwatched once complete", async () => {
+    const { calls } = mockApi({
+      ...auth,
+      "GET /api/media/5": ok(series()),
+      "GET /api/library/7": ok(seriesEntry({ completed_unit_ids: [41, 42, 43] })),
+      "POST /api/library/7/units": { status: 200, body: { changed: 1, entry: seriesEntry({ completed_unit_ids: [41, 42, 43] }) } },
+    });
+    renderApp("/media/5");
+    const s1 = await screen.findByRole("group", { name: "Season 1" });
+    await within(s1).findByText("0 / 2");
+    await userEvent.click(within(s1).getByRole("button", { name: "Mark Season 1 watched" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.key === "POST /api/library/7/units")?.body).toEqual({ unit_ids: [31, 32], completed: true }),
+    );
+    const s2 = screen.getByRole("group", { name: "Season 2" });
+    await userEvent.click(await within(s2).findByRole("button", { name: "Mark Season 2 unwatched" }));
+    await waitFor(() =>
+      expect(calls.filter((c) => c.key === "POST /api/library/7/units").at(-1)?.body).toEqual({ unit_ids: [41, 42, 43], completed: false }),
+    );
+  });
+
+  it("shows and edits the score of one season, and clears it", async () => {
+    const { calls } = mockApi({
+      ...auth,
+      "GET /api/media/5": ok(series()),
+      "GET /api/library/7": ok(seriesEntry({ season_scores: [{ season_number: 1, score: 85 }] })),
+      "PUT /api/library/7/seasons/2/score": {
+        status: 200,
+        body: seriesEntry({ season_scores: [{ season_number: 1, score: 85 }, { season_number: 2, score: 75 }] }),
+      },
+      "DELETE /api/library/7/seasons/1/score": { status: 204, body: null },
+    });
+    renderApp("/media/5");
+    const s1 = await screen.findByRole("group", { name: "Season 1" });
+    const s2 = screen.getByRole("group", { name: "Season 2" });
+    await waitFor(() => expect(within(s1).getByRole("combobox", { name: "Score for Season 1" })).toHaveValue("8.5"));
+    expect(within(s2).getByRole("combobox", { name: "Score for Season 2" })).toHaveValue("");
+    await userEvent.selectOptions(within(s2).getByRole("combobox", { name: "Score for Season 2" }), "7.5");
+    await waitFor(() => expect(calls.find((c) => c.key === "PUT /api/library/7/seasons/2/score")?.body).toEqual({ score: 75 }));
+    await waitFor(() => expect(within(s2).getByRole("combobox", { name: "Score for Season 2" })).toHaveValue("7.5"));
+    await userEvent.selectOptions(within(s1).getByRole("combobox", { name: "Score for Season 1" }), "");
+    await waitFor(() => expect(calls.some((c) => c.key === "DELETE /api/library/7/seasons/1/score")).toBe(true));
+  });
+
+  it("keeps plain anime episode lists ungrouped by season", async () => {
+    mockApi({ ...auth, "GET /api/media/5": ok(media({ library_entry_id: 7 })), "GET /api/library/7": ok(entry()) });
+    renderApp("/media/5");
+    const group = await screen.findByRole("group", { name: "Episodes" });
+    expect(within(group).queryByRole("progressbar")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Seasons" })).toBeNull();
   });
 });

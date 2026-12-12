@@ -86,6 +86,42 @@ export function useMarkUnits(mediaId: number, entryId: number) {
   });
 }
 
+/** Rate one season (0-100); the response is the refreshed entry. */
+export function useSetSeasonScore(mediaId: number, entryId: number) {
+  const qc = useQueryClient();
+  const refresh = useRefresh(mediaId);
+  return useMutation({
+    mutationFn: async (vars: { season: number; score: number }) =>
+      unwrap(
+        await api.PUT("/api/library/{entry_id}/seasons/{season_number}/score", {
+          params: { path: { entry_id: entryId, season_number: vars.season } },
+          body: { score: vars.score },
+        }),
+      ),
+    onSuccess: (entry) => {
+      qc.setQueryData(["entry", entryId], entry);
+      refresh();
+    },
+  });
+}
+
+export function useClearSeasonScore(mediaId: number, entryId: number) {
+  const qc = useQueryClient();
+  const refresh = useRefresh(mediaId);
+  return useMutation({
+    mutationFn: async (season: number) =>
+      unwrap(
+        await api.DELETE("/api/library/{entry_id}/seasons/{season_number}/score", {
+          params: { path: { entry_id: entryId, season_number: season } },
+        }),
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["entry", entryId] });
+      refresh();
+    },
+  });
+}
+
 export type RelinkResult = Schema["RelinkOut"];
 export type SearchResult = Schema["ResultOut"];
 

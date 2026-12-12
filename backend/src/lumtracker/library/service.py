@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from lumtracker.models import (
     Genre,
     LibraryEntry,
+    LibrarySeasonScore,
     LibraryStatus,
     Media,
     MediaTitle,
@@ -377,6 +378,52 @@ async def unit_progress_ids(session: AsyncSession, entry: LibraryEntry) -> list[
         .order_by(UnitProgress.unit_id)
     )
     return list(rows)
+
+
+async def season_scores(session: AsyncSession, entry: LibraryEntry) -> list[LibrarySeasonScore]:
+    """The entry's per-season scores, by season number."""
+    rows = await session.scalars(
+        select(LibrarySeasonScore)
+        .where(LibrarySeasonScore.entry_id == entry.id)
+        .order_by(LibrarySeasonScore.season_number)
+    )
+    return list(rows)
+
+
+async def set_season_score(
+    session: AsyncSession, entry: LibraryEntry, season_number: int, score: int
+) -> None:
+    """Create or replace the score of one season (0-100); the season must have known units."""
+    known = await session.scalar(
+        select(MediaUnit.id)
+        .where(MediaUnit.media_id == entry.media_id, MediaUnit.season_number == season_number)
+        .limit(1)
+    )
+    if known is None:
+        raise LibraryError("season_not_found", f"This item has no season {season_number}")
+    existing = await session.scalar(
+        select(LibrarySeasonScore).where(
+            LibrarySeasonScore.entry_id == entry.id,
+            LibrarySeasonScore.season_number == season_number,
+        )
+    )
+    if existing is None:
+        session.add(LibrarySeasonScore(entry_id=entry.id, season_number=season_number, score=score))
+    else:
+        existing.score = score
+    await session.flush()
+
+
+async def clear_season_score(
+    session: AsyncSession, entry: LibraryEntry, season_number: int
+) -> None:
+    """Remove the score of one season (a no-op when there is none)."""
+    await session.execute(
+        delete(LibrarySeasonScore).where(
+            LibrarySeasonScore.entry_id == entry.id,
+            LibrarySeasonScore.season_number == season_number,
+        )
+    )
 
 
 @dataclass(slots=True)

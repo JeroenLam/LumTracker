@@ -11,6 +11,8 @@ another user's entry answers `404`, never `403`, so ids do not leak.
 | `PATCH` | `/api/library/{id}` | Edit status, score, progress, dates, notes |
 | `DELETE` | `/api/library/{id}` | Remove from the library (media is kept) |
 | `POST` | `/api/library/{id}/units` | Bulk mark units consumed / un-consumed |
+| `PUT` | `/api/library/{id}/seasons/{season}/score` | Rate one season (0-100) |
+| `DELETE` | `/api/library/{id}/seasons/{season}/score` | Remove a season's score |
 | `POST` | `/api/library/{id}/relink` | Fix a wrong match: point the entry at another work |
 | `GET` | `/api/library/stats` | Counts, mean score, consumption totals |
 
@@ -54,6 +56,23 @@ chapters and movies), plus `completed` (default `true`; `false` un-marks). It is
 idempotent, reports how many units changed, and recomputes `progress`/`progress_volumes`
 from the per-unit records. Per-unit records are what the Jellyfin/Plex integrations write
 (`source`), so manual and synced progress agree.
+
+## Season scores
+
+A series can be rated per season on top of the overall `score`. `GET /api/library/{id}`
+(and every endpoint returning an entry detail) carries `season_scores`, a list of
+`{season_number, score}` sorted by season (`season_number` 0 is the specials; scores use the
+canonical 0-100 scale, shown through the usual 0.5-10 display helpers in the UI).
+
+* `PUT /api/library/{id}/seasons/{season}/score` with `{"score": 0-100}` creates or replaces
+  the score and returns the entry detail. `404` when the entry is not yours or the media has
+  no unit in that season, `422` for an out-of-range score.
+* `DELETE /api/library/{id}/seasons/{season}/score` removes it (`204`, idempotent).
+
+Season scores are stored in `library_season_score` (unique per entry and season, cascade
+deleted with the entry, `CHECK` 0-100; migration `0014`). They never change the overall
+score, and stats (`mean_score`) ignore them. Backups include them (see
+[import-export.md](import-export.md)).
 
 ## Stats
 

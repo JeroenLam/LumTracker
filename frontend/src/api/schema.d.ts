@@ -758,6 +758,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/{entry_id}/seasons/{season_number}/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Season Score
+         * @description Rate one season (0 = specials); the overall entry score is untouched.
+         */
+        put: operations["set_season_score_api_library__entry_id__seasons__season_number__score_put"];
+        post?: never;
+        /**
+         * Clear Season Score
+         * @description Remove the score of one season (idempotent).
+         */
+        delete: operations["clear_season_score_api_library__entry_id__seasons__season_number__score_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library/{entry_id}/units": {
         parameters: {
             query?: never;
@@ -1294,6 +1318,8 @@ export interface components {
             repeat_count: number;
             /** Score */
             score?: number | null;
+            /** Season Scores */
+            season_scores?: components["schemas"]["BackupSeasonScore"][];
             /** Started On */
             started_on?: string | null;
             status: components["schemas"]["LibraryStatus"];
@@ -1321,6 +1347,16 @@ export interface components {
             media_type: components["schemas"]["MediaType"];
             /** Title */
             title: string;
+        };
+        /**
+         * BackupSeasonScore
+         * @description The user's score of one season (0 = specials).
+         */
+        BackupSeasonScore: {
+            /** Score */
+            score: number;
+            /** Season Number */
+            season_number: number;
         };
         /**
          * BackupUnit
@@ -1637,7 +1673,7 @@ export interface components {
         };
         /**
          * EntryDetail
-         * @description An entry plus the ids of the individual units marked consumed.
+         * @description An entry plus the ids of the individual units marked consumed and its season scores.
          */
         EntryDetail: {
             /** Completed On */
@@ -1662,6 +1698,8 @@ export interface components {
             repeat_count: number;
             /** Score */
             score: number | null;
+            /** Season Scores */
+            season_scores?: components["schemas"]["SeasonScoreOut"][];
             /** Started On */
             started_on: string | null;
             status: components["schemas"]["LibraryStatus"];
@@ -2553,6 +2591,27 @@ export interface components {
          * @enum {string}
          */
         Season: "winter" | "spring" | "summer" | "fall";
+        /**
+         * SeasonScoreIn
+         * @description Body of ``PUT /{entry_id}/seasons/{season_number}/score``.
+         */
+        SeasonScoreIn: {
+            /**
+             * Score
+             * @description 0-100
+             */
+            score: number;
+        };
+        /**
+         * SeasonScoreOut
+         * @description The user's own score of one season (0 = specials), on the canonical 0-100 scale.
+         */
+        SeasonScoreOut: {
+            /** Score */
+            score: number;
+            /** Season Number */
+            season_number: number;
+        };
         /**
          * SetupIn
          * @description First-run setup body.
@@ -4323,6 +4382,72 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RelinkOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_season_score_api_library__entry_id__seasons__season_number__score_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+                season_number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeasonScoreIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_season_score_api_library__entry_id__seasons__season_number__score_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+                season_number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
