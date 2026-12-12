@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { mediaType } from "@/config/mediaTypes";
 import type { Entry, EntryPatch } from "./api";
 import { atMax, formatProgress } from "./progress";
-import { ProgressBar } from "./ProgressBar";
+import { entryMeta } from "./meta";
+import { EntryProgress } from "./SegmentedProgress";
 import { SeasonsExpander } from "./SeasonRows";
 import { formatScore, scoreToStars, SCORE_OPTIONS, starsToScore } from "./score";
 import { STATUSES, type LibraryStatus } from "./statuses";
@@ -122,11 +123,11 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
           <div className="min-w-0">
             {heading}
             <p className="text-sm text-slate-500">
-              {type.label} · <span data-testid="progress">{formatProgress(entry)}</span>{" "}
+              <span data-testid="entry-meta">{entryMeta(entry)}</span> · <span data-testid="progress">{formatProgress(entry)}</span>{" "}
               <ScoreBadge score={entry.score} />
             </p>
             <div className="mt-1.5 w-full max-w-xs">
-              <ProgressBar entry={entry} />
+              <EntryProgress entry={entry} />
             </div>
             <div className="mt-2">
               <SeasonsExpander entry={entry} readOnly={readOnly} />
@@ -149,10 +150,13 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
         {heading}
+        <p data-testid="entry-meta" className="-mt-1 text-xs text-slate-500">
+          {entryMeta(entry)}
+        </p>
         <p data-testid="progress" className="text-sm text-slate-500">
           {formatProgress(entry)}
         </p>
-        <ProgressBar entry={entry} />
+        <EntryProgress entry={entry} />
         <div className="mt-auto">{controls}</div>
         <SeasonsExpander entry={entry} readOnly={readOnly} />
       </div>

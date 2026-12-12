@@ -2621,6 +2621,8 @@ export interface components {
             unit_count: number | null;
             /** Volume Count */
             volume_count: number | null;
+            /** Year */
+            year?: number | null;
         };
         /**
          * MediaType

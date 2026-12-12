@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import { mediaType } from "@/config/mediaTypes";
 import type { Entry, EntryPatch } from "@/features/library/api";
 import { atMax, formatProgress } from "@/features/library/progress";
-import { ProgressBar } from "@/features/library/ProgressBar";
+import { entryMeta } from "@/features/library/meta";
+import { EntryProgress } from "@/features/library/SegmentedProgress";
 import { formatScore, scoreToStars, SCORE_OPTIONS, starsToScore } from "@/features/library/score";
 import { STATUSES, type LibraryStatus } from "@/features/library/statuses";
 import { useRemoveMember } from "./api";
@@ -31,8 +32,11 @@ export function MemberControls({
   const offline = readOnly ? "Unavailable offline" : undefined;
   return (
     <div className="space-y-1.5">
-      <ProgressBar entry={entry} />
+      <EntryProgress entry={entry} />
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span data-testid="member-meta" className="text-xs text-slate-500">
+          {entryMeta(entry)} ·
+        </span>
         <span data-testid="member-progress" className="text-xs text-slate-500">
           {formatProgress(entry)}
         </span>

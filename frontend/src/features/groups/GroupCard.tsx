@@ -21,6 +21,8 @@ export function GroupCard({
 }) {
   const [open, setOpen] = useState(false);
   const panelId = `group-${group.id}-members`;
+  const years = group.members.map((m) => m.entry.media.year).filter((y): y is number => typeof y === "number");
+  const groupYear = years.length > 0 ? Math.min(...years) : null;
   const hidden = group.member_count - group.members.length;
   const cover = group.cover_url ? (
     <img src={group.cover_url} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -41,6 +43,7 @@ export function GroupCard({
         {group.name}
       </Link>
       <p className="text-sm text-slate-500">
+        {groupYear && `${groupYear} · `}
         {group.member_count} {group.member_count === 1 ? "entry" : "entries"} · {group.completed_members} completed
       </p>
       <GroupProgress
