@@ -300,7 +300,8 @@ def test_migration_0014_upgrades_a_populated_database(tmp_path: Path) -> None:
     asyncio.run(run_migrations(url))
     with closing(sqlite3.connect(db)) as con:
         con.execute("pragma foreign_keys=on")
-        assert con.execute("select version_num from alembic_version").fetchone() == ("0014",)
+        # 0014 added the table; later migrations may sit on top of it.
+        assert con.execute("select version_num from alembic_version").fetchone()[0] >= "0014"
         assert con.execute("select status, progress from library_entry").fetchall() == [
             ("current", 2)
         ]
