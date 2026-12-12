@@ -18,12 +18,8 @@ permissions:
 
 jobs:
   backend:
-    name: Backend (py${{ matrix.python }})
+    name: Backend (py3.13)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.12", "3.13"]
     defaults:
       run:
         working-directory: backend
@@ -33,7 +29,7 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
-          python-version: ${{ matrix.python }}
+          python-version: "3.13"
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
@@ -45,7 +41,6 @@ jobs:
           uv build --wheel --out-dir dist
           unzip -l dist/*.whl | grep -q 'lumtracker/migrations/versions/0001_baseline.py'
       - uses: actions/upload-artifact@v7
-        if: matrix.python == '3.12'
         with:
           name: coverage-xml
           path: backend/coverage.xml

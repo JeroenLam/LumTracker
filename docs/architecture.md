@@ -6,7 +6,7 @@ Living document. Decisions are tracked in the [roadmap epic](https://github.com/
 
 | Concern | Choice |
 |---|---|
-| Backend | Python 3.12+, FastAPI |
+| Backend | Python 3.13+, FastAPI |
 | Storage | SQLite (WAL) in `/data`, SQLAlchemy 2 + Alembic |
 | Frontend | React + TypeScript + Vite, served by the backend |
 | Jobs | In-process scheduler (APScheduler), see [scheduler.md](scheduler.md) |

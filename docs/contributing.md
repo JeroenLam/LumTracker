@@ -2,7 +2,7 @@
 
 ## Setup
 
-Requires Python 3.12+, [uv](https://docs.astral.sh/uv/) and Node 22+.
+Requires Python 3.13+, [uv](https://docs.astral.sh/uv/) and Node 22+.
 
 ```sh
 make install            # backend dependencies

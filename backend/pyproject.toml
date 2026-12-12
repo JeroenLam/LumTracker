@@ -2,7 +2,7 @@
 name = "lumtracker"
 version = "0.1.0"
 description = "Self-hosted anime & manga tracker"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
     "aiosqlite>=0.22.1",
     "alembic>=1.20.1",
@@ -25,6 +25,7 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "pytest-asyncio>=1.5.0",
+    "pytest-timeout>=2.4.0",
 ]
 
 [build-system]
@@ -37,6 +38,9 @@ packages = ["src/lumtracker"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+# A hung test fails (with a traceback of every thread) instead of stalling CI for hours.
+timeout = 120
+timeout_method = "thread"
 pythonpath = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
@@ -50,7 +54,7 @@ src = ["src", "tests"]
 select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.13"
 strict = true
 mypy_path = "src"
 files = ["src", "tests"]

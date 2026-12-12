@@ -75,7 +75,7 @@ whatever it is called:
 
 | Job | What it checks |
 |---|---|
-| **Backend** (Python 3.12 and 3.13) | ruff lint and format, strict mypy, pytest with a 90% coverage floor, and that the built wheel ships the Alembic migrations |
+| **Backend** (Python 3.13) | ruff lint and format, strict mypy, pytest with a 90% coverage floor, and that the built wheel ships the Alembic migrations |
 | **Frontend** | lint, typecheck, test and build. Skipped automatically until `frontend/package.json` exists |
 | **Docker image smoke test** | builds the image and runs `docker/test-image.sh`: health, non-root user, data persistence across restarts, read-only root filesystem |
 | **CI passed** | a single aggregate check. Require this one in branch protection |
