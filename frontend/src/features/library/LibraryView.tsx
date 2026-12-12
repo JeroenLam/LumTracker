@@ -9,8 +9,9 @@ import { GroupedLibrary } from "@/features/groups/GroupedLibrary";
 import { useLibraryFranchises, useLibraryList, useLibraryStats, useUpdateEntry } from "./api";
 import type { Entry } from "./api";
 import { EntryItem } from "./EntryItem";
-import { isDescending, PAGE_SIZE, parseParams, toSearchParams, type LibraryParams } from "./params";
+import { isDescending, PAGE_SIZE, parseParams, toSearchParams, type GroupMode, type LibraryParams } from "./params";
 import { SORTS, STATUSES } from "./statuses";
+import { useGroupMode } from "./useGroupMode";
 import { useViewMode, type ViewMode } from "./useViewMode";
 
 const field =
@@ -65,7 +66,8 @@ function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode
 
 export function LibraryView() {
   const [sp, setSp] = useSearchParams();
-  const params = parseParams(sp);
+  const [savedMode, saveMode] = useGroupMode();
+  const params = parseParams(sp, savedMode);
   const [view, setView] = useViewMode();
   const flat = useLibraryList(params);
   const grouped = useLibraryFranchises(params);
@@ -78,7 +80,13 @@ export function LibraryView() {
 
   /** Change filters; anything but the page itself sends you back to page 1. */
   const patch = (change: Partial<LibraryParams>, replace = false) =>
-    setSp(toSearchParams({ ...params, page: 1, ...change }), { replace });
+    setSp(toSearchParams({ ...params, page: 1, ...change }, savedMode), { replace });
+
+  /** Choose the grouping, remember it for later visits and drop `group=` from the URL. */
+  const chooseMode = (mode: GroupMode) => {
+    saveMode(mode);
+    setSp(toSearchParams({ ...params, page: 1, mode, group: mode === "franchise", groups: mode === "custom" }, mode));
+  };
 
   const counts = stats.data?.by_status ?? {};
   const tabs = [
@@ -93,7 +101,8 @@ export function LibraryView() {
   ];
 
   const total = list.data?.total ?? 0;
-  const unit = params.groups ? "item" : params.group ? "franchise" : "entry";
+  const hasGroupCards = (customGroups.data?.items ?? []).some((i) => i.kind === "group");
+  const unit = params.groups && hasGroupCards ? "item" : params.group ? "franchise" : "entry";
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const filtered = Boolean(params.q || params.genre || params.type || params.status);
   const shown: Entry[] = params.groups
@@ -193,7 +202,7 @@ export function LibraryView() {
         <button
           type="button"
           aria-pressed={params.group}
-          onClick={() => patch({ group: !params.group, groups: false })}
+          onClick={() => chooseMode(params.group ? "none" : "franchise")}
           className={`${field} ${params.group ? "!bg-brand-600 !text-white" : ""}`}
         >
           Group by franchise
@@ -201,10 +210,10 @@ export function LibraryView() {
         <button
           type="button"
           aria-pressed={params.groups}
-          onClick={() => patch({ groups: !params.groups, group: false })}
+          onClick={() => chooseMode(params.groups ? "none" : "custom")}
           className={`${field} ${params.groups ? "!bg-brand-600 !text-white" : ""}`}
         >
-          Group
+          My groups
         </button>
         <div className="ml-auto">
           <ViewToggle view={view} onChange={setView} />
@@ -292,7 +301,7 @@ export function LibraryView() {
             <button
               type="button"
               disabled={params.page <= 1}
-              onClick={() => setSp(toSearchParams({ ...params, page: params.page - 1 }))}
+              onClick={() => setSp(toSearchParams({ ...params, page: params.page - 1 }, savedMode))}
               className={`${field} disabled:opacity-40`}
             >
               Previous
@@ -303,7 +312,7 @@ export function LibraryView() {
             <button
               type="button"
               disabled={params.page >= pages}
-              onClick={() => setSp(toSearchParams({ ...params, page: params.page + 1 }))}
+              onClick={() => setSp(toSearchParams({ ...params, page: params.page + 1 }, savedMode))}
               className={`${field} disabled:opacity-40`}
             >
               Next

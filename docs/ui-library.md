@@ -23,6 +23,13 @@ signed-in user's entries from `GET /api/library`.
   `GET /api/library/franchises` ([franchise.md](franchise.md)). Entries are shown in one
   section per franchise, in watch/read order, with "N of M in your library"; pagination counts
   franchises. Filters, sort and view mode still apply.
-* **Group**: a toggle (URL `group=custom`, exclusive with the franchise toggle) shows your own
-  [groups](groups.md) as collapsed cards with an aggregate progress bar, expandable to labelled
-  members; entries in no group look as usual. Backed by `GET /api/groups/library`.
+* **My groups** (the default view): your own [groups](groups.md) are shown as collapsed cards
+  with an aggregate progress bar, expandable to the members; entries in no group look as usual
+  (a user without groups sees the plain library, counted in entries). Backed by
+  `GET /api/groups/library`. The grouping is `group=custom|franchise|none` in the URL; without
+  a `group` param the saved choice applies (localStorage `lumtracker.library.group`, default
+  `custom`). The *My groups* and *Group by franchise* toggles are exclusive; clicking an active
+  one switches grouping off (`none`). Choosing a mode saves it and removes `group=` from the
+  URL, an explicit `group=` in a bookmark wins without changing the saved choice.
+  Each expanded member row has its own progress bar and edits the entry in place (-1/+1, status,
+  score, open, remove); see [groups.md](groups.md#ui).

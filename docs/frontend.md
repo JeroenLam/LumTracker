@@ -74,6 +74,10 @@ and an unknown total gives a striped, value-less bar. It is a `role="progressbar
 "Progress for <title>" with `aria-valuenow`/`aria-valuemax` (omitted when indeterminate). Its
 height is fixed, so there is no layout shift.
 
+The library opens with your own groups collapsed into cards (the default; `group=none` or the
+*My groups* toggle turns it off, the choice is saved in localStorage). Group member rows reuse
+the same progress bar and entry mutation, see [groups.md](groups.md#ui).
+
 Above the other filters sits a row of media-type chips (All plus one per entry in
 `config/mediaTypes.ts`, with counts from `GET /api/library/stats`). The chip is stored as `type=`
 in the URL together with `status`, `q`, `genre`, `sort`, `dir` and `page`, and sent to the list

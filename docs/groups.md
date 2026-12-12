@@ -86,9 +86,18 @@ the plain listing. With filters, the group's `members` lists only the members th
 
 ## UI
 
-* **Library**: a *Group* toggle (URL `group=custom`, exclusive with *Group by franchise*) shows
-  each group as one card (cover, name, "N entries", aggregate progress bar) that expands to its
-  members with their labels, status and progress. Entries in no group look as usual.
+* **Library**: grouped is the **default view**. Without a `group` URL param each group is one
+  card (cover, name, "N entries", aggregate progress bar) that expands to its members; entries
+  in no group look as usual, and a user without groups sees a plain library. *My groups* turns it
+  off (`group=none`), *Group by franchise* selects franchise grouping (`group=franchise`); the
+  choice is remembered in localStorage (`lumtracker.library.group`) and an explicit `group=`
+  in the URL (e.g. an old `group=custom` bookmark) wins for that visit.
+* **Member rows** (expanded library card and group page): label, title, a progress bar
+  (`ProgressBar` of the library), the progress text and score, and in-place editing through the
+  same entry mutation as the library cards: -1/+1, status, score, *Open* (media page) and
+  *Remove* from the group. The mutation updates every cached group optimistically (member row
+  and aggregate bar) and then refetches everything under the `["library", ...]` query key.
+  Reordering, labels and cover stay on the group page.
 * **Groups page** (`/groups`, in the navigation): all groups and a form to create one.
 * **Group page** (`/groups/:id`): rename, delete, aggregate progress and the manager: reorder by
   dragging or with the up/down buttons, edit labels (saved on blur), choose the cover, remove
