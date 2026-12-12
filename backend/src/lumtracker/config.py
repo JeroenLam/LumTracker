@@ -87,6 +87,15 @@ class AuthSettings(BaseModel):
     #: If set, first-run setup requires this token, so nobody else who reaches a freshly
     #: deployed instance first can claim the admin account.
     setup_token: SecretStr | None = None
+
+    @field_validator("setup_token", mode="before")
+    @classmethod
+    def _blank_setup_token_is_unset(cls, value: object) -> object:
+        # ``LUMTRACKER_AUTH__SETUP_TOKEN=`` (an empty compose placeholder) means "no token".
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
     min_password_length: int = Field(default=10, ge=8)
     #: Failed logins allowed per (username, client address) within the window.
     login_max_failures: int = Field(default=5, ge=1)

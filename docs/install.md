@@ -9,8 +9,13 @@ Image details, user mapping and the read-only filesystem are covered in [docker.
 git clone https://github.com/JeroenLam/LumTracker.git
 cd LumTracker
 mkdir -p data
-PUID=$(id -u) PGID=$(id -g) TZ=Europe/Amsterdam docker compose up -d --build
+cp .env.example .env     # then edit .env: user id, time zone, API keys
+docker compose up -d --build
 ```
+
+`.env.example` lists every variable the compose file passes through (user id, time zone,
+logging, secret key, setup token and the provider keys), each with a comment. `.env` is
+git-ignored, so keys stay out of the repository. Empty values mean "not set".
 
 Once images are published you can use `image: ghcr.io/jeroenlam/lumtracker:latest` in
 `docker-compose.yml` instead of building (see [releasing.md](releasing.md)).
@@ -19,15 +24,18 @@ Open <http://localhost:8000>. The first visit asks you to create the admin accou
 server is reachable from other machines, set `LUMTRACKER_AUTH__SETUP_TOKEN` first so nobody
 else can claim that account.
 
-## 2. Add a TMDB key (optional)
+## 2. Add provider keys (optional)
 
-Anime and manga work out of the box. Movies and series need a free
-[TMDB](https://www.themoviedb.org/settings/api) key:
+Anime and manga work out of the box through AniList, MangaDex and Jikan. Two sources need a
+free key, which you put in `.env`:
 
-```yaml
-    environment:
-      LUMTRACKER_PROVIDERS__TMDB__API_KEY: your-key
-```
+| Source | Variable | Where to get it |
+|---|---|---|
+| TMDB (movies and series) | `LUMTRACKER_PROVIDERS__TMDB__API_KEY` | <https://www.themoviedb.org/settings/api> (v3 key or v4 read token) |
+| MyAnimeList, official API | `LUMTRACKER_PROVIDERS__MAL__CLIENT_ID` | <https://myanimelist.net/apiconfig> (Client ID) |
+
+A source without its key stays off and is shown as such under *Settings > Sources*. Restart
+with `docker compose up -d` after changing `.env`.
 
 ## 3. Put it behind a reverse proxy (optional)
 

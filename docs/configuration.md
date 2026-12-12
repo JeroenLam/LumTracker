@@ -25,6 +25,9 @@ stored in the database, not here.
 | `LUMTRACKER_PREVIOUS_SECRET_KEYS` | none | Older keys, still accepted for decryption after a rotation. |
 | `TZ` | `UTC` | Container time zone (compose passes it through). |
 
+The repository ships a `.env.example` with the variables the compose file forwards; copy it to
+`.env` to set them.
+
 ## Authentication (`auth`)
 
 See [auth.md](auth.md) for the model. Prefix `LUMTRACKER_AUTH__`.
@@ -57,7 +60,7 @@ api_key = "..."
 enabled = false
 ```
 
-TMDB is the only provider that needs a key; it is shown as disabled, with the reason, in
+TMDB (`api_key`) and MyAnimeList (`client_id`) are the providers that need a key; it is shown as disabled, with the reason, in
 `GET /api/providers` until one is set.
 
 ## Aggregation (`aggregation`)

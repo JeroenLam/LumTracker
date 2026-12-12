@@ -51,3 +51,12 @@ def test_data_dir_from_init_locates_toml(tmp_path: Path, monkeypatch: pytest.Mon
     monkeypatch.delenv("LUMTRACKER_DATA_DIR")
     (tmp_path / "config.toml").write_text("port = 7001\n")
     assert Settings(data_dir=tmp_path).port == 7001
+
+
+def test_blank_setup_token_means_no_token(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("LUMTRACKER_AUTH__SETUP_TOKEN", "")
+    assert Settings(data_dir=tmp_path).auth.setup_token is None
+    monkeypatch.setenv("LUMTRACKER_AUTH__SETUP_TOKEN", "s3cret")
+    token = Settings(data_dir=tmp_path).auth.setup_token
+    assert token is not None
+    assert token.get_secret_value() == "s3cret"
