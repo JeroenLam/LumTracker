@@ -3,6 +3,13 @@
 `/media/:id` (`frontend/src/features/media/`) shows one item from `GET /api/media/{id}`;
 the library, search and relation links all point here.
 
+* **Section order** (top to bottom): header (cover, title, library status, facts: format, status,
+  season, dates, units, average score), genre and tag chips (wrapping row directly under the
+  header), *Your library* (plus integrations), *Groups*, *Units* (grouped by season; omitted when
+  the work has no units and no known unit count), *Description*, *Also known as*, *Credits*,
+  *Sources*, then the franchise, similar works and relations blocks. Empty sections render
+  nothing. *Wrong match?* (the relink panel) is opened from the library form and appears at the
+  end of the *Your library* section. Single column at every width.
 * **Metadata**: cover and banner, display title plus every other title as an alias list,
   format, release status, season, dates, description, genres and tags, credits grouped by
   role, sources (external ids, linked when the provider gave a URL) and relations (linked to
@@ -30,7 +37,7 @@ the library, search and relation links all point here.
   season groups, where numbers restart, the ids of the group's units up to that one).
   Units with a future `released_at` are italic, dimmed and labelled "Unreleased". Groups
   render 100 rows at a time with "Show more". Without an entry the toggles are disabled;
-  with no units a "No units known yet" note is shown.
+  a work with a known unit count but no entries shows a note, and a work with neither omits the section.
 * **Franchise** (`features/franchise/FranchisePanel.tsx`, `GET /api/media/{id}/franchise`,
   see [franchise.md](franchise.md)): an ordered list of the franchise's works with your status
   and progress per part, links to each, the current work highlighted, and a note when the

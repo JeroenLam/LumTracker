@@ -86,16 +86,6 @@ function Detail({ media }: { media: MediaDetail }) {
           {entry.data && (
             <p className="text-sm text-slate-500">In your library: {statusLabel(entry.data.status)}</p>
           )}
-          {aliases.length > 0 && (
-            <div>
-              <h2 className="text-xs font-medium uppercase tracking-wide text-slate-500">Also known as</h2>
-              <ul aria-label="Alternative titles" className="space-y-0.5 text-sm text-slate-600 dark:text-slate-400">
-                {aliases.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-            </div>
-          )}
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             {facts
               .filter((f): f is [string, string] => f[1] !== null)
@@ -109,24 +99,9 @@ function Detail({ media }: { media: MediaDetail }) {
         </div>
       </header>
 
-      <LibraryPanel media={media} entry={entry} />
-      <MediaIntegrations mediaId={media.id} />
-      <FranchisePanel mediaId={media.id} />
-      <GroupsPanel mediaId={media.id} entryId={media.library_entry_id} />
-      <SimilarWorks mediaId={media.id} />
-
-      {media.description && (
-        <section aria-labelledby="desc-heading" className="space-y-1">
-          <h2 id="desc-heading" className="text-lg font-semibold">
-            Description
-          </h2>
-          <p className="whitespace-pre-line text-sm leading-relaxed">{media.description}</p>
-        </section>
-      )}
-
       {(media.genres.length > 0 || media.tags.length > 0) && (
         <section aria-labelledby="tags-heading" className="space-y-2">
-          <h2 id="tags-heading" className="text-lg font-semibold">
+          <h2 id="tags-heading" className="text-xs font-medium uppercase tracking-wide text-slate-500">
             Genres and tags
           </h2>
           <ul className="flex flex-wrap gap-1.5 text-xs">
@@ -139,6 +114,37 @@ function Detail({ media }: { media: MediaDetail }) {
               <li key={`t-${t.name}`} className="rounded-full border border-slate-300 px-2 py-0.5 dark:border-slate-700">
                 {t.name}
               </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <LibraryPanel media={media} entry={entry} />
+      <MediaIntegrations mediaId={media.id} />
+
+      <GroupsPanel mediaId={media.id} entryId={media.library_entry_id} />
+
+      {(media.units.length > 0 || !!media.unit_count) && (
+        <UnitList media={media} entryId={media.library_entry_id} completedIds={completed} seasonScores={seasonScores} />
+      )}
+
+      {media.description && (
+        <section aria-labelledby="desc-heading" className="space-y-1">
+          <h2 id="desc-heading" className="text-lg font-semibold">
+            Description
+          </h2>
+          <p className="whitespace-pre-line text-sm leading-relaxed">{media.description}</p>
+        </section>
+      )}
+
+      {aliases.length > 0 && (
+        <section aria-labelledby="aka-heading" className="space-y-1">
+          <h2 id="aka-heading" className="text-lg font-semibold">
+            Also known as
+          </h2>
+          <ul aria-label="Alternative titles" className="space-y-0.5 text-sm text-slate-600 dark:text-slate-400">
+            {aliases.map((t) => (
+              <li key={t}>{t}</li>
             ))}
           </ul>
         </section>
@@ -157,24 +163,6 @@ function Detail({ media }: { media: MediaDetail }) {
               </div>
             ))}
           </dl>
-        </section>
-      )}
-
-      {media.relations.length > 0 && (
-        <section aria-labelledby="rel-heading" className="space-y-1">
-          <h2 id="rel-heading" className="text-lg font-semibold">
-            Related
-          </h2>
-          <ul className="space-y-1 text-sm">
-            {media.relations.map((r) => (
-              <li key={`${r.relation_type}-${r.media.id}`}>
-                <span className="mr-2 text-slate-500">{label(r.relation_type)}</span>
-                <Link to={`/media/${r.media.id}`} className="text-brand-600 underline dark:text-brand-500">
-                  {r.media.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
         </section>
       )}
 
@@ -200,7 +188,27 @@ function Detail({ media }: { media: MediaDetail }) {
         </section>
       )}
 
-      <UnitList media={media} entryId={media.library_entry_id} completedIds={completed} seasonScores={seasonScores} />
+      <FranchisePanel mediaId={media.id} />
+
+      <SimilarWorks mediaId={media.id} />
+
+      {media.relations.length > 0 && (
+        <section aria-labelledby="rel-heading" className="space-y-1">
+          <h2 id="rel-heading" className="text-lg font-semibold">
+            Related
+          </h2>
+          <ul className="space-y-1 text-sm">
+            {media.relations.map((r) => (
+              <li key={`${r.relation_type}-${r.media.id}`}>
+                <span className="mr-2 text-slate-500">{label(r.relation_type)}</span>
+                <Link to={`/media/${r.media.id}`} className="text-brand-600 underline dark:text-brand-500">
+                  {r.media.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </article>
   );
 }

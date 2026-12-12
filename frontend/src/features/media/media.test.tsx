@@ -220,9 +220,63 @@ describe("media detail page", () => {
   });
 
   it("says units are unknown when there are none", async () => {
-    mockApi({ ...auth, "GET /api/media/5": ok(media({ units: [], unit_count: null })) });
+    mockApi({ ...auth, "GET /api/media/5": ok(media({ units: [], unit_count: 12 })) });
     renderApp("/media/5");
-    expect(await screen.findByText("No units known yet.")).toBeInTheDocument();
+    expect(await screen.findByText(/individual entries are not known yet/)).toBeInTheDocument();
+  });
+});
+
+describe("section order", () => {
+  const names = [
+    "Genres and tags",
+    "Your library",
+    "Groups",
+    "Units",
+    "Description",
+    "Also known as",
+    "Credits",
+    "Sources",
+    "Similar works",
+    "Related",
+  ];
+  const groupsApi = { "GET /api/groups": ok({ items: [] }) };
+  const similar = {
+    "GET /api/media/5/franchise": ok({ parts: [] }),
+  };
+
+  function expectOrder(present: string[]) {
+    const heads = present.map((n) => screen.getByRole("heading", { level: 2, name: n }));
+    for (let i = 1; i < heads.length; i++) {
+      expect(heads[i - 1]!.compareDocumentPosition(heads[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  }
+
+  it("lists tags, library, groups, units, description, aliases, credits, sources in that order", async () => {
+    mockApi({ ...auth, ...groupsApi, ...similar, ...tracked });
+    renderApp("/media/5");
+    await screen.findByRole("heading", { level: 2, name: "Groups" });
+    const present = names.filter((n) => screen.queryByRole("heading", { level: 2, name: n }));
+    expect(present).toEqual(["Genres and tags", "Your library", "Groups", "Units", "Description", "Also known as", "Credits", "Sources", "Related"]);
+    expectOrder(present);
+    // The header still carries the title and facts, before the tag row.
+    const h1 = screen.getByRole("heading", { level: 1, name: "Frieren" });
+    expect(h1.compareDocumentPosition(screen.getByRole("heading", { name: "Genres and tags" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Fall 2023")).toBeInTheDocument();
+  });
+
+  it("omits Units without units and the tag row without tags or genres", async () => {
+    mockApi({
+      ...auth,
+      ...groupsApi,
+      ...similar,
+      "GET /api/media/5": ok(media({ library_entry_id: 7, units: [], unit_count: null, genres: [], tags: [] })),
+      "GET /api/library/7": ok(entry()),
+    });
+    renderApp("/media/5");
+    await screen.findByRole("heading", { level: 2, name: "Groups" });
+    expect(screen.queryByRole("heading", { name: "Genres and tags" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Units" })).not.toBeInTheDocument();
+    expectOrder(["Your library", "Groups", "Description", "Also known as", "Credits", "Sources"]);
   });
 });
 
