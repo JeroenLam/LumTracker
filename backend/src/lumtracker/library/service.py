@@ -426,6 +426,127 @@ async def clear_season_score(
     )
 
 
+class SeasonState(StrEnum):
+    """Where a user stands in one season."""
+
+    NOT_STARTED = "not_started"
+    WATCHING = "watching"
+    COMPLETED = "completed"
+
+
+@dataclass(slots=True)
+class SeasonSummary:
+    """One season of an entry's media: size, the user's progress, score and first-release year."""
+
+    season_number: int  # 0 = specials
+    unit_count: int
+    completed_count: int
+    state: SeasonState
+    score: int | None
+    year: int | None
+
+
+def _season_state(completed: int, total: int) -> SeasonState:
+    if completed <= 0:
+        return SeasonState.NOT_STARTED
+    return SeasonState.COMPLETED if completed >= total else SeasonState.WATCHING
+
+
+def _year_of(value: Any) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value)
+    return int(value.year)
+
+
+async def season_summaries(
+    session: AsyncSession, entries: Sequence[LibraryEntry]
+) -> dict[int, list[SeasonSummary]]:
+    """Per-season summaries for many entries in a constant number of queries (3).
+
+    Only media with at least one unit in a real season (``season_number > 0``) get a summary;
+    seasonless media (anime, films, manga ...) are left out of the result. Seasons come
+    sorted by number with the specials (season 0) last.
+    """
+    if not entries:
+        return {}
+    media_ids = {e.media_id for e in entries}
+    entry_ids = [e.id for e in entries]
+    per_season: dict[int, dict[int, tuple[int, int | None]]] = {}
+    for media_id, season, n, first in await session.execute(
+        select(
+            MediaUnit.media_id,
+            MediaUnit.season_number,
+            func.count(),
+            func.min(MediaUnit.released_at),
+        )
+        .where(MediaUnit.media_id.in_(media_ids), MediaUnit.kind.in_(PROGRESS_KINDS))
+        .group_by(MediaUnit.media_id, MediaUnit.season_number)
+    ):
+        per_season.setdefault(media_id, {})[season] = (n, _year_of(first))
+    seasonal = {m: seasons for m, seasons in per_season.items() if any(sn > 0 for sn in seasons)}
+    if not seasonal:
+        return {}
+    done: dict[tuple[int, int], int] = {
+        (entry_id, season): n
+        for entry_id, season, n in await session.execute(
+            select(UnitProgress.entry_id, MediaUnit.season_number, func.count())
+            .join(MediaUnit, MediaUnit.id == UnitProgress.unit_id)
+            .where(UnitProgress.entry_id.in_(entry_ids), MediaUnit.kind.in_(PROGRESS_KINDS))
+            .group_by(UnitProgress.entry_id, MediaUnit.season_number)
+        )
+    }
+    scores: dict[tuple[int, int], int] = {
+        (entry_id, season): score
+        for entry_id, season, score in await session.execute(
+            select(
+                LibrarySeasonScore.entry_id,
+                LibrarySeasonScore.season_number,
+                LibrarySeasonScore.score,
+            ).where(LibrarySeasonScore.entry_id.in_(entry_ids))
+        )
+    }
+    out: dict[int, list[SeasonSummary]] = {}
+    for entry in entries:
+        seasons = seasonal.get(entry.media_id)
+        if not seasons:
+            continue
+        # Specials (0) last: key (season == 0, season).
+        out[entry.id] = [
+            SeasonSummary(
+                season_number=sn,
+                unit_count=total,
+                completed_count=min(done.get((entry.id, sn), 0), total),
+                state=_season_state(done.get((entry.id, sn), 0), total),
+                score=scores.get((entry.id, sn)),
+                year=year,
+            )
+            for sn, (total, year) in sorted(seasons.items(), key=lambda kv: (kv[0] == 0, kv[0]))
+        ]
+    return out
+
+
+async def mark_season(
+    session: AsyncSession, entry: LibraryEntry, season_number: int, *, completed: bool
+) -> int:
+    """Mark every episode of one season consumed (or not); returns units changed."""
+    unit_ids = list(
+        await session.scalars(
+            select(MediaUnit.id).where(
+                MediaUnit.media_id == entry.media_id,
+                MediaUnit.season_number == season_number,
+                MediaUnit.kind.in_(PROGRESS_KINDS),
+            )
+        )
+    )
+    if not unit_ids:
+        raise LibraryError("season_not_found", f"This item has no season {season_number}")
+    return await mark_units(
+        session, entry, unit_ids=unit_ids, through_number=None, kind=None, completed=completed
+    )
+
+
 @dataclass(slots=True)
 class LibraryStats:
     """Aggregate numbers for a user's library."""

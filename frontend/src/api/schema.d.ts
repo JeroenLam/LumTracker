@@ -945,6 +945,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/{entry_id}/seasons/{season_number}/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Season
+         * @description Mark a whole season (0 = specials) watched, or un-watched with ``completed: false``.
+         */
+        post: operations["mark_season_api_library__entry_id__seasons__season_number__units_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library/{entry_id}/units": {
         parameters: {
             query?: never;
@@ -1892,6 +1912,8 @@ export interface components {
             score: number | null;
             /** Season Scores */
             season_scores?: components["schemas"]["SeasonScoreOut"][];
+            /** Seasons */
+            seasons?: components["schemas"]["SeasonSummaryOut"][];
             /** Started On */
             started_on: string | null;
             status: components["schemas"]["LibraryStatus"];
@@ -1950,6 +1972,8 @@ export interface components {
             repeat_count: number;
             /** Score */
             score: number | null;
+            /** Seasons */
+            seasons?: components["schemas"]["SeasonSummaryOut"][];
             /** Started On */
             started_on: string | null;
             status: components["schemas"]["LibraryStatus"];
@@ -2429,6 +2453,17 @@ export interface components {
             /** Changed */
             changed: number;
             entry: components["schemas"]["EntryDetail"];
+        };
+        /**
+         * MarkSeason
+         * @description Body of ``POST /{entry_id}/seasons/{season_number}/units``.
+         */
+        MarkSeason: {
+            /**
+             * Completed
+             * @default true
+             */
+            completed: boolean;
         };
         /**
          * MarkUnits
@@ -2944,6 +2979,38 @@ export interface components {
             score: number;
             /** Season Number */
             season_number: number;
+        };
+        /**
+         * SeasonState
+         * @description Where a user stands in one season.
+         * @enum {string}
+         */
+        SeasonState: "not_started" | "watching" | "completed";
+        /**
+         * SeasonSummaryOut
+         * @description One season of a series: size, the user's progress, score and first-release year.
+         */
+        SeasonSummaryOut: {
+            /** Completed Count */
+            completed_count: number;
+            /**
+             * Score
+             * @description The user's season score, 0-100
+             */
+            score: number | null;
+            /**
+             * Season Number
+             * @description 0 is the specials
+             */
+            season_number: number;
+            state: components["schemas"]["SeasonState"];
+            /** Unit Count */
+            unit_count: number;
+            /**
+             * Year
+             * @description Year of the earliest known release in the season
+             */
+            year: number | null;
         };
         /**
          * SetupIn
@@ -5159,6 +5226,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_season_api_library__entry_id__seasons__season_number__units_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+                season_number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkSeason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkResult"];
+                };
             };
             /** @description Validation Error */
             422: {

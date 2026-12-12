@@ -1,10 +1,15 @@
 import type { Entry } from "./api";
 import { progressValue } from "./progress";
 
-/** Thin progress bar with a fixed height (no layout shift); striped and value-less when the total is unknown. */
-export function ProgressBar({ entry }: { entry: Entry }) {
-  const { now, max } = progressValue(entry);
-  const label = `Progress for ${entry.media.title}`;
+interface MeterProps {
+  now: number;
+  /** Total units, or null when unknown (striped, value-less bar). */
+  max: number | null;
+  label: string;
+}
+
+/** The bar itself: fixed height (no layout shift), labelled for assistive technology. */
+export function ProgressMeter({ now, max, label }: MeterProps) {
   const done = max !== null && now >= max;
   return (
     <div
@@ -22,9 +27,15 @@ export function ProgressBar({ entry }: { entry: Entry }) {
         <div
           data-testid="progress-fill"
           className={`h-full rounded-full ${done ? "bg-emerald-500" : "bg-brand-600"}`}
-          style={{ width: `${(now / max) * 100}%` }}
+          style={{ width: `${max > 0 ? (now / max) * 100 : 0}%` }}
         />
       )}
     </div>
   );
+}
+
+/** Thin progress bar for a library entry; striped and value-less when the total is unknown. */
+export function ProgressBar({ entry }: { entry: Entry }) {
+  const { now, max } = progressValue(entry);
+  return <ProgressMeter now={now} max={max} label={`Progress for ${entry.media.title}`} />;
 }

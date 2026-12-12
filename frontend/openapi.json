@@ -1449,6 +1449,13 @@
             "title": "Season Scores",
             "type": "array"
           },
+          "seasons": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonSummaryOut"
+            },
+            "title": "Seasons",
+            "type": "array"
+          },
           "started_on": {
             "anyOf": [
               {
@@ -1658,6 +1665,13 @@
               }
             ],
             "title": "Score"
+          },
+          "seasons": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonSummaryOut"
+            },
+            "title": "Seasons",
+            "type": "array"
           },
           "started_on": {
             "anyOf": [
@@ -3031,6 +3045,18 @@
           "entry"
         ],
         "title": "MarkResult",
+        "type": "object"
+      },
+      "MarkSeason": {
+        "description": "Body of ``POST /{entry_id}/seasons/{season_number}/units``.",
+        "properties": {
+          "completed": {
+            "default": true,
+            "title": "Completed",
+            "type": "boolean"
+          }
+        },
+        "title": "MarkSeason",
         "type": "object"
       },
       "MarkUnits": {
@@ -4582,6 +4608,71 @@
           "score"
         ],
         "title": "SeasonScoreOut",
+        "type": "object"
+      },
+      "SeasonState": {
+        "description": "Where a user stands in one season.",
+        "enum": [
+          "not_started",
+          "watching",
+          "completed"
+        ],
+        "title": "SeasonState",
+        "type": "string"
+      },
+      "SeasonSummaryOut": {
+        "description": "One season of a series: size, the user's progress, score and first-release year.",
+        "properties": {
+          "completed_count": {
+            "title": "Completed Count",
+            "type": "integer"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The user's season score, 0-100",
+            "title": "Score"
+          },
+          "season_number": {
+            "description": "0 is the specials",
+            "title": "Season Number",
+            "type": "integer"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SeasonState"
+          },
+          "unit_count": {
+            "title": "Unit Count",
+            "type": "integer"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Year of the earliest known release in the season",
+            "title": "Year"
+          }
+        },
+        "required": [
+          "season_number",
+          "unit_count",
+          "completed_count",
+          "state",
+          "score",
+          "year"
+        ],
+        "title": "SeasonSummaryOut",
         "type": "object"
       },
       "SetupIn": {
@@ -8710,6 +8801,69 @@
           }
         },
         "summary": "Set Season Score",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/{entry_id}/seasons/{season_number}/units": {
+      "post": {
+        "description": "Mark a whole season (0 = specials) watched, or un-watched with ``completed: false``.",
+        "operationId": "mark_season_api_library__entry_id__seasons__season_number__units_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "title": "Entry Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "season_number",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "title": "Season Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkSeason"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark Season",
         "tags": [
           "library"
         ]

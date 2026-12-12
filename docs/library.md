@@ -13,6 +13,7 @@ another user's entry answers `404`, never `403`, so ids do not leak.
 | `POST` | `/api/library/{id}/units` | Bulk mark units consumed / un-consumed |
 | `PUT` | `/api/library/{id}/seasons/{season}/score` | Rate one season (0-100) |
 | `DELETE` | `/api/library/{id}/seasons/{season}/score` | Remove a season's score |
+| `POST` | `/api/library/{id}/seasons/{season}/units` | Mark a whole season watched / unwatched |
 | `POST` | `/api/library/{id}/relink` | Fix a wrong match: point the entry at another work |
 | `GET` | `/api/library/stats` | Counts, mean score, consumption totals |
 
@@ -73,6 +74,30 @@ Season scores are stored in `library_season_score` (unique per entry and season,
 deleted with the entry, `CHECK` 0-100; migration `0014`). They never change the overall
 score, and stats (`mean_score`) ignore them. Backups include them (see
 [import-export.md](import-export.md)).
+
+## Season summaries
+
+Series whose episodes are split into real seasons (some episode has `season_number > 0`) carry
+`seasons` on every entry response: the library list, `GET /api/library/franchises` and the entry
+detail returned by the other endpoints. Each item is `{season_number, unit_count,
+completed_count, state, score, year}`:
+
+* `unit_count` / `completed_count` count episodes, chapters and movies of that season (volumes
+  are ignored); `completed_count` comes from the per-unit records of the calling user.
+* `state` is `not_started` (nothing watched), `watching` or `completed` (all watched).
+* `score` is the [season score](#season-scores) or `null`; `year` is the earliest known release
+  year in the season or `null`.
+* Seasons are sorted ascending with the specials (`season_number` 0) last. Media without a real
+  season (anime, manga, films, series that only have specials) get an empty list.
+
+Summaries are computed for a whole page with three batched queries, whatever its size, and only
+ever from the caller's own entries.
+
+`POST /api/library/{id}/seasons/{season}/units` with `{"completed": true|false}` (default `true`)
+marks every episode of that season (`0` = specials) consumed or un-consumed through the same
+service as [Marking units](#marking-units), so counters, status and dates follow the usual
+coherence rules. It answers `{changed, entry}` like the bulk endpoint, `404` for someone else's
+entry or a season the media does not have, `422` for a negative season.
 
 ## Stats
 

@@ -74,6 +74,22 @@ and an unknown total gives a striped, value-less bar. It is a `role="progressbar
 "Progress for <title>" with `aria-valuenow`/`aria-valuemax` (omitted when indeterminate). Its
 height is fixed, so there is no layout shift.
 
+### Season rows
+
+`features/library/SeasonRows.tsx` splits a series per season, Sonarr style. `EntryItem` mounts
+`SeasonsExpander` (grid card and list row): a "Seasons" chevron button with `aria-expanded` /
+`aria-controls`, collapsed by default and not persisted anywhere. It renders nothing when
+`entry.seasons` is empty, so seasonless media (anime, manga, films) show no expander. Open, it shows
+`SeasonRows`: one row per season (specials last) with the season name and year, a state badge
+(not started / watching / completed), the season score, "done / total episodes", a
+`ProgressMeter` labelled "Progress for Season N of <title>" and a "Watched" / "Unwatch" button
+(`useMarkSeason`, `POST /api/library/{id}/seasons/{n}/units`; disabled while offline). The data
+comes from the `seasons` summary on the library responses (see `docs/library.md`).
+
+`SeasonRows`, `SeasonsToggle` and `SeasonsExpander` are exported for reuse (for example by group
+members): they only need `{id, seasons, media: {title}}`. `ProgressMeter` is the entry-independent
+progress bar that `ProgressBar` is built on.
+
 Above the other filters sits a row of media-type chips (All plus one per entry in
 `config/mediaTypes.ts`, with counts from `GET /api/library/stats`). The chip is stored as `type=`
 in the URL together with `status`, `q`, `genre`, `sort`, `dir` and `page`, and sent to the list
