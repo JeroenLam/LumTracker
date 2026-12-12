@@ -261,7 +261,7 @@ class JikanProvider(MetadataProvider):
         media_types=frozenset({MediaType.ANIME, MediaType.MANGA}),
         has_units=True,
         has_schedule=True,
-        options=("sfw", "timeout_seconds", "retries", "deadline_seconds"),
+        options=("sfw", "timeout_seconds", "retries", "deadline_seconds", "force_ipv4"),
         discovery=frozenset(DiscoveryKind),
         has_recommendations=True,
     )
@@ -284,6 +284,7 @@ class JikanProvider(MetadataProvider):
             timeout=_number(self.options.get("timeout_seconds"), 20.0, 1.0, 120.0),
             retries=int(_number(self.options.get("retries"), 2, 0, 6)),
             deadline=_number(self.options.get("deadline_seconds"), 28.0, 5.0, 300.0),
+            force_ipv4=bool(self.options.get("force_ipv4", False)),
         )
 
     @property

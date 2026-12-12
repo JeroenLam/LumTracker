@@ -19,6 +19,7 @@ REST API. No API key is needed. Module: `lumtracker.providers.sources.jikan`.
 | `timeout_seconds` | `20` | Time allowed for one request (1-120). |
 | `retries` | `2` | Extra attempts after a timeout, 429 or 5xx (0-6). |
 | `deadline_seconds` | `28` | Overall budget for one call including retries (5-300). |
+| `force_ipv4` | `false` | Connect over IPv4 only. Turn on when the log shows `ConnectTimeout` and the container has no working IPv6 route. |
 
 ```toml
 [providers.jikan]
@@ -68,7 +69,8 @@ docker exec lumtracker python -m lumtracker.providers.diagnose          # all so
 docker exec lumtracker python -m lumtracker.providers.diagnose jikan    # just Jikan
 ```
 
-If only the IPv6 TCP lines time out, disable IPv6 for the container (`sysctls:
+If only the IPv6 TCP lines time out, set `force_ipv4 = true` under `[providers.jikan]` (or
+`LUMTRACKER_PROVIDERS__JIKAN__FORCE_IPV4=true`), or disable IPv6 for the container (`sysctls:
 net.ipv6.conf.all.disable_ipv6: 1` in the compose file) or fix the host's IPv6 route.
 
 If Jikan keeps timing out for you, each user can switch it off under *Settings > Sources* so

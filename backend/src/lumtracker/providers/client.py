@@ -158,6 +158,7 @@ class ProviderHttpClient:
         default_params: Mapping[str, Any] | None = None,
         secrets: Sequence[str] = (),
         auth_error: str | None = None,
+        force_ipv4: bool = False,
     ) -> None:
         self.provider = provider
         self._default_params = dict(default_params or {})
@@ -179,6 +180,11 @@ class ProviderHttpClient:
             retries,
             f"{deadline:.0f}s" if deadline is not None else "none",
         )
+        if transport is None and force_ipv4:
+            # Binding the local side to 0.0.0.0 makes the socket IPv4-only, so a host whose AAAA
+            # record resolves but whose IPv6 route is dead (common in Docker) cannot stall us.
+            logger.info("%s: forcing IPv4 connections", provider)
+            transport = httpx.AsyncHTTPTransport(local_address="0.0.0.0")  # noqa: S104
         self._client = httpx.AsyncClient(
             base_url=base_url,
             timeout=timeout,

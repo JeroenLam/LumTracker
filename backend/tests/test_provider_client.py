@@ -324,3 +324,15 @@ async def test_no_deadline_keeps_the_old_behaviour() -> None:
     with pytest.raises(ProviderUnavailable, match="HTTP 500"):
         await client.get_json("/x")
     assert len(seen) == 3
+
+
+def test_force_ipv4_binds_the_local_side_to_an_ipv4_address() -> None:
+    client = ProviderHttpClient("x", base_url="https://example.invalid", force_ipv4=True)
+    pool = client._client._transport._pool  # type: ignore[attr-defined]
+    assert pool._local_address == "0.0.0.0"  # noqa: S104
+
+
+def test_default_client_does_not_force_an_address_family() -> None:
+    client = ProviderHttpClient("x", base_url="https://example.invalid")
+    pool = client._client._transport._pool  # type: ignore[attr-defined]
+    assert pool._local_address is None
