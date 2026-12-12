@@ -125,3 +125,24 @@ function definedOnly(patch: EntryPatch): Partial<Entry> {
   }
   return out as Partial<Entry>;
 }
+
+export type SeasonSummary = Schema["SeasonSummaryOut"];
+
+/** Mark a whole season (0 = specials) watched or unwatched, then refresh everything library-shaped. */
+export function useMarkSeason(entryId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { season: number; completed: boolean }) =>
+      unwrap(
+        await api.POST("/api/library/{entry_id}/seasons/{season_number}/units", {
+          params: { path: { entry_id: entryId, season_number: vars.season } },
+          body: { completed: vars.completed },
+        }),
+      ),
+    onSuccess: (result) => {
+      qc.setQueryData(["entry", entryId], result.entry);
+      void qc.invalidateQueries({ queryKey: KEY });
+      void qc.invalidateQueries({ queryKey: ["media", result.entry.media.id] });
+    },
+  });
+}

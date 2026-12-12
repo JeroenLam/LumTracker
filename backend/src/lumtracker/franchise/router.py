@@ -13,7 +13,7 @@ from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.franchise import service
 from lumtracker.library import service as library_service
-from lumtracker.library.router import EntryOut, MediaSummary
+from lumtracker.library.router import EntryOut, MediaSummary, attach_seasons
 from lumtracker.library.service import LibraryFilter, SortKey
 from lumtracker.models import LibraryStatus, Media, MediaType, User
 from lumtracker.preferences.deps import TitlePreference
@@ -155,16 +155,18 @@ async def list_library_franchises(
     groups = await service.group_entries(session, entries)
     page = groups[offset : offset + limit]
     shown = await localized_titles(session, [g.title_media_id for g in page], language)
+    items = [
+        FranchiseGroupOut(
+            key=g.key,
+            title=shown.get(g.title_media_id, g.title),
+            size=g.size,
+            entries=[EntryOut.of(e, language) for e in g.entries],
+        )
+        for g in page
+    ]
+    await attach_seasons(session, [e for g in items for e in g.entries])
     return FranchisePage(
-        items=[
-            FranchiseGroupOut(
-                key=g.key,
-                title=shown.get(g.title_media_id, g.title),
-                size=g.size,
-                entries=[EntryOut.of(e, language) for e in g.entries],
-            )
-            for g in page
-        ],
+        items=items,
         total=len(groups),
         limit=limit,
         offset=offset,

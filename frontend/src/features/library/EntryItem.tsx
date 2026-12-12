@@ -4,6 +4,7 @@ import { mediaType } from "@/config/mediaTypes";
 import type { Entry, EntryPatch } from "./api";
 import { atMax, formatProgress } from "./progress";
 import { ProgressBar } from "./ProgressBar";
+import { SeasonsExpander } from "./SeasonRows";
 import { formatScore, scoreToStars, SCORE_OPTIONS, starsToScore } from "./score";
 import { STATUSES, type LibraryStatus } from "./statuses";
 import type { ViewMode } from "./useViewMode";
@@ -127,6 +128,9 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
             <div className="mt-1.5 w-full max-w-xs">
               <ProgressBar entry={entry} />
             </div>
+            <div className="mt-2">
+              <SeasonsExpander entry={entry} readOnly={readOnly} />
+            </div>
           </div>
         </div>
         {controls}
@@ -150,6 +154,7 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
         </p>
         <ProgressBar entry={entry} />
         <div className="mt-auto">{controls}</div>
+        <SeasonsExpander entry={entry} readOnly={readOnly} />
       </div>
     </li>
   );

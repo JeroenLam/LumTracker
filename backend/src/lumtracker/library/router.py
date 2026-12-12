@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date, datetime
 from typing import Annotated, Any, Self
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 from pydantic import BaseModel, Field, model_validator
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumtracker.aggregation.service import AggregationService
@@ -84,6 +86,28 @@ class MediaSummary(BaseModel):
         )
 
 
+class SeasonSummaryOut(BaseModel):
+    """One season of a series: size, the user's progress, score and first-release year."""
+
+    season_number: int = Field(description="0 is the specials")
+    unit_count: int
+    completed_count: int
+    state: service.SeasonState
+    score: int | None = Field(description="The user's season score, 0-100")
+    year: int | None = Field(description="Year of the earliest known release in the season")
+
+    @classmethod
+    def of(cls, s: service.SeasonSummary) -> Self:
+        return cls(
+            season_number=s.season_number,
+            unit_count=s.unit_count,
+            completed_count=s.completed_count,
+            state=s.state,
+            score=s.score,
+            year=s.year,
+        )
+
+
 class EntryOut(BaseModel):
     """A library entry with its media summary."""
 
@@ -99,6 +123,8 @@ class EntryOut(BaseModel):
     notes: str | None
     created_at: datetime
     updated_at: datetime
+    #: Per-season summary for series with real seasons (specials last); empty otherwise.
+    seasons: list[SeasonSummaryOut] = Field(default_factory=list)
 
     @classmethod
     def of(cls, entry: LibraryEntry, language: TitleLanguage) -> Self:
@@ -137,6 +163,12 @@ class EntryDetail(EntryOut):
     completed_unit_ids: list[int]
     #: Per-season scores, independent of the overall ``score``.
     season_scores: list[SeasonScoreOut] = Field(default_factory=list)
+
+
+class MarkSeason(BaseModel):
+    """Body of ``POST /{entry_id}/seasons/{season_number}/units``."""
+
+    completed: bool = True
 
 
 class Page(BaseModel):
@@ -294,9 +326,27 @@ async def _detail(
         SeasonScoreOut(season_number=r.season_number, score=r.score)
         for r in await service.season_scores(session, entry)
     ]
+    seasons = (await service.season_summaries(session, [entry])).get(entry.id, [])
     return EntryDetail(
-        **EntryOut.of(entry, language).model_dump(), completed_unit_ids=ids, season_scores=scores
+        **EntryOut.of(entry, language).model_dump(exclude={"seasons"}),
+        completed_unit_ids=ids,
+        season_scores=scores,
+        seasons=[SeasonSummaryOut.of(s) for s in seasons],
     )
+
+
+async def attach_seasons(session: AsyncSession, items: Sequence[EntryOut]) -> None:
+    """Fill ``seasons`` on listed entries with one batched lookup (no per-entry queries)."""
+    if not items:
+        return
+    rows = (
+        await session.scalars(
+            select(LibraryEntry).where(LibraryEntry.id.in_([i.id for i in items]))
+        )
+    ).unique()
+    summaries = await service.season_summaries(session, rows.all())
+    for item in items:
+        item.seasons = [SeasonSummaryOut.of(s) for s in summaries.get(item.id, [])]
 
 
 async def _owned(session: AsyncSession, user: User, entry_id: int) -> LibraryEntry:
@@ -331,9 +381,11 @@ async def list_library(
         user.id,
         LibraryFilter(media_type, status, genre, q, sort, desc, limit, offset, language),
     )
-    return Page(
-        items=[EntryOut.of(e, language) for e in entries], total=total, limit=limit, offset=offset
-    )
+    summaries = await service.season_summaries(session, entries)
+    items = [EntryOut.of(e, language) for e in entries]
+    for item in items:
+        item.seasons = [SeasonSummaryOut.of(s) for s in summaries.get(item.id, [])]
+    return Page(items=items, total=total, limit=limit, offset=offset)
 
 
 @router.get("/stats", response_model=StatsOut)
@@ -478,6 +530,26 @@ async def clear_season_score(
     await service.clear_season_score(session, entry, season_number)
     await session.commit()
     return Response(status_code=204)
+
+
+@router.post("/{entry_id}/seasons/{season_number}/units", response_model=MarkResult)
+async def mark_season(
+    entry_id: int,
+    season_number: Annotated[int, Path(ge=0)],
+    body: MarkSeason,
+    session: DbSession,
+    user: CurrentUser,
+    language: TitlePreference,
+) -> MarkResult:
+    """Mark a whole season (0 = specials) watched, or un-watched with ``completed: false``."""
+    entry = await _owned(session, user, entry_id)
+    try:
+        changed = await service.mark_season(session, entry, season_number, completed=body.completed)
+    except LibraryError as exc:
+        await session.rollback()
+        raise _http(exc) from exc
+    await session.commit()
+    return MarkResult(changed=changed, entry=await _detail(session, entry, language))
 
 
 @router.post("/{entry_id}/units", response_model=MarkResult)
