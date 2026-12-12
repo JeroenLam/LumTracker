@@ -93,7 +93,7 @@ describe("library page", () => {
 
     await userEvent.click(screen.getByRole("tab", { name: /Completed/ }));
     await waitFor(() => expect(router.state.location.search).toContain("status=completed"));
-    await userEvent.selectOptions(screen.getByLabelText("Media type"), "manga");
+    await userEvent.click(within(screen.getByRole("group", { name: "Media type" })).getByRole("button", { name: /Manga/ }));
     await userEvent.selectOptions(screen.getByLabelText("Sort by"), "score");
     await userEvent.click(screen.getByRole("button", { name: /switch to ascending/ }));
     await waitFor(() => {
@@ -110,12 +110,38 @@ describe("library page", () => {
     });
   });
 
-  it("offers a filter per configured media type", async () => {
+  it("offers a quick filter chip per configured media type, with counts", async () => {
     mockApi({ ...auth, "GET /api/library": page([entry(1)]), "GET /api/library/stats": stats });
+    renderApp("/library?type=manga");
+    await screen.findByRole("link", { name: "Title 1" });
+    const group = screen.getByRole("group", { name: "Media type" });
+    await waitFor(() => expect(within(group).getByRole("button", { name: /Anime\s*5/ })).toBeInTheDocument());
+    const chips = within(group).getAllByRole("button");
+    expect(chips.map((c) => c.textContent)).toEqual(["All7", "Anime5", "Manga2", "Movies0", "Series0"]);
+    expect(within(group).getByRole("button", { name: /Manga/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(group).getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows an accessible progress bar on every entry", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/library": page([
+        entry(1, { progress: 3 }),
+        entry(2, { progress: 5 }, { media_type: "manga", unit_count: null, title: "Berserk" }),
+        entry(3, { progress: 0, status: "completed" }, { title: "Done" }),
+      ]),
+      "GET /api/library/stats": stats,
+    });
     renderApp("/library");
     await screen.findByRole("link", { name: "Title 1" });
-    const opts = within(screen.getByLabelText("Media type")).getAllByRole("option");
-    expect(opts.map((o) => o.textContent)).toEqual(["All types", "Anime", "Manga", "Movies", "Series"]);
+    const known = screen.getByRole("progressbar", { name: "Progress for Title 1" });
+    expect(known).toHaveAttribute("aria-valuenow", "3");
+    expect(known).toHaveAttribute("aria-valuemax", "12");
+    const unknown = screen.getByRole("progressbar", { name: "Progress for Berserk" });
+    expect(unknown).not.toHaveAttribute("aria-valuenow");
+    const done = screen.getByRole("progressbar", { name: "Progress for Done" });
+    expect(done).toHaveAttribute("aria-valuenow", "12");
+    expect(done).toHaveAttribute("aria-valuemax", "12");
   });
 
   it("debounces the text filter into the URL and the request", async () => {

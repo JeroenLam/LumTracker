@@ -83,6 +83,12 @@ export function LibraryView() {
     ...STATUSES.map((s) => ({ id: s.id, label: s.label, count: counts[s.id] })),
   ];
 
+  const byType = stats.data?.by_type ?? {};
+  const typeChips = [
+    { id: "", label: "All", count: stats.data?.total },
+    ...MEDIA_TYPES.map((t) => ({ id: t.id, label: t.label, count: stats.data ? (byType[t.id] ?? 0) : undefined })),
+  ];
+
   const total = list.data?.total ?? 0;
   const unit = params.group ? "franchise" : "entry";
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -117,6 +123,28 @@ export function LibraryView() {
         })}
       </div>
 
+      <div role="group" aria-label="Media type" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1">
+        {typeChips.map((t) => {
+          const active = params.type === t.id;
+          return (
+            <button
+              key={t.id || "all"}
+              type="button"
+              aria-pressed={active}
+              onClick={() => patch({ type: t.id })}
+              className={`shrink-0 rounded-full border px-3 py-1 text-sm ${
+                active
+                  ? "border-brand-600 bg-brand-600 text-white"
+                  : "border-slate-300 text-slate-600 hover:bg-slate-200 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              }`}
+            >
+              {t.label}
+              {t.count !== undefined && <span className="ml-1.5 opacity-75">{t.count}</span>}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="flex flex-wrap items-center gap-2">
         <DebouncedInput
           type="search"
@@ -125,19 +153,6 @@ export function LibraryView() {
           value={params.q}
           onCommit={(q) => patch({ q }, true)}
         />
-        <select
-          aria-label="Media type"
-          value={params.type}
-          onChange={(e) => patch({ type: e.target.value })}
-          className={field}
-        >
-          <option value="">All types</option>
-          {MEDIA_TYPES.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.label}
-            </option>
-          ))}
-        </select>
         <DebouncedInput
           label="Genre"
           placeholder="Genre"
