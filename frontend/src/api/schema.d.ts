@@ -2619,6 +2619,8 @@ export interface components {
             title: string;
             /** Unit Count */
             unit_count: number | null;
+            /** Units Out */
+            units_out?: number | null;
             /** Volume Count */
             volume_count: number | null;
         };

@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
 import { mediaType } from "@/config/mediaTypes";
+import { unitsTotal } from "@/features/library/progress";
 import { statusLabel } from "@/features/library/statuses";
 import { useFranchise, type FranchisePart } from "./api";
 
 function progressText(p: FranchisePart): string {
   if (!p.library) return "Not in your library";
-  const total = p.media.unit_count;
+  const total = unitsTotal(p.media);
   const done = `${p.library.progress}${total ? ` / ${total}` : ""}`;
   return `${statusLabel(p.library.status)} · ${done}`;
 }

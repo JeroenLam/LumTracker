@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from lumtracker.aggregation.service import AggregationService
 from lumtracker.config import SchedulerSettings
+from lumtracker.library.service import reopen_completed
 from lumtracker.models import LibraryEntry, Media, MediaUnit, ReleaseStatus
 from lumtracker.scheduler.announce import announce_pending
 from lumtracker.scheduler.events import EventBus
@@ -90,6 +91,7 @@ async def _refresh_media(
                     # Stale, but the providers could not help: retry next run, flag the run.
                     result.errors.append(f"media {media_id}: {'; '.join(outcome.warnings)}")
                 events = await announce_pending(session, media_id, ctx.clock()) if announce else []
+                await reopen_completed(session, [media_id], now=ctx.clock())
                 await session.commit()
             except Exception as exc:
                 await session.rollback()
@@ -125,7 +127,11 @@ async def refresh_stale(ctx: JobContext) -> JobResult:
 
 
 async def detect_new_units(ctx: JobContext) -> JobResult:
-    """Announce units that on-demand refreshes stored since the last sweep (no provider calls)."""
+    """Announce units that on-demand refreshes stored since the last sweep (no provider calls).
+
+    Also reopens completed entries whose media has more units out than they consumed, which
+    catches episodes whose release date has simply passed since the last refresh.
+    """
     async with ctx.session_factory() as session:
         stmt = (
             select(MediaUnit.media_id)
@@ -146,6 +152,9 @@ async def detect_new_units(ctx: JobContext) -> JobResult:
         for event in events:
             await ctx.events.publish(event)
             result.events += 1
+    async with ctx.session_factory() as session:
+        await reopen_completed(session, now=ctx.clock())
+        await session.commit()
     return result
 
 

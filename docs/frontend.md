@@ -69,7 +69,8 @@ breaking. Set `single: true` for a one-unit type (films): progress renders as
 ## Library
 
 Every entry (grid card and list row) shows a thin progress bar under the progress text: completed
-units over the work's `unit_count` (a movie counts as one unit). A completed entry is drawn full,
+units over the units that are out now (`media.units_out`, falling back to `unit_count`; see
+`unitsTotal` in `features/library/progress.ts` and [library.md](library.md#values)) (a movie counts as one unit). A completed entry is drawn full,
 and an unknown total gives a striped, value-less bar. It is a `role="progressbar"` labelled
 "Progress for <title>" with `aria-valuenow`/`aria-valuemax` (omitted when indeterminate). Its
 height is fixed, so there is no layout shift.

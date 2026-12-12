@@ -7,7 +7,7 @@ not in the HTTP layer. Deleting a group (or a member) never deletes library entr
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
@@ -64,11 +64,22 @@ class Progress:
     unknown_total_members: int
 
 
-def aggregate_progress(entries: Iterable[LibraryEntry]) -> Progress:
-    """Sum of completed units over sum of total units (members with unknown totals skipped)."""
+def aggregate_progress(
+    entries: Iterable[LibraryEntry], units_out: Mapping[int, int | None] | None = None
+) -> Progress:
+    """Sum of completed units over sum of units out now (unknown totals skipped).
+
+    ``units_out`` maps media id to its released-unit count
+    (:func:`lumtracker.library.released.units_out_for`); a media missing from it falls back
+    to the announced ``unit_count``.
+    """
     done = total = unknown = 0
     for entry in entries:
-        count = entry.media.unit_count
+        count = (
+            units_out[entry.media_id]
+            if units_out and entry.media_id in units_out
+            else entry.media.unit_count
+        )
         if count is None or count <= 0:
             unknown += 1
             continue

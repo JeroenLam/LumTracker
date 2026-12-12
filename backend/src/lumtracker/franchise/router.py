@@ -13,7 +13,8 @@ from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.franchise import service
 from lumtracker.library import service as library_service
-from lumtracker.library.router import EntryOut, MediaSummary, attach_seasons
+from lumtracker.library.released import units_out_for
+from lumtracker.library.router import EntryOut, MediaSummary, attach_derived
 from lumtracker.library.service import LibraryFilter, SortKey
 from lumtracker.models import LibraryStatus, Media, MediaType, User
 from lumtracker.preferences.deps import TitlePreference
@@ -97,13 +98,16 @@ async def get_franchise(
         m.id: m for m in (await session.scalars(select(Media).where(Media.id.in_(franchise.parts))))
     }
     entries = await service.user_entries_by_media(session, user.id, franchise.parts)
+    outs = await units_out_for(session, medias.values())
     parts: list[FranchisePartOut] = []
     for position, mid in enumerate(franchise.parts, start=1):
         entry = entries.get(mid)
+        summary = MediaSummary.of(medias[mid], language)
+        summary.units_out = outs.get(mid)
         parts.append(
             FranchisePartOut(
                 position=position,
-                media=MediaSummary.of(medias[mid], language),
+                media=summary,
                 is_current=mid == media_id,
                 library=PartProgressOut(
                     entry_id=entry.id,
@@ -164,7 +168,7 @@ async def list_library_franchises(
         )
         for g in page
     ]
-    await attach_seasons(session, [e for g in items for e in g.entries])
+    await attach_derived(session, [e for g in items for e in g.entries])
     return FranchisePage(
         items=items,
         total=len(groups),
