@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { mediaType } from "@/config/mediaTypes";
 import type { Entry, EntryPatch } from "./api";
 import { atMax, formatProgress } from "./progress";
+import { ProgressBar } from "./ProgressBar";
 import { formatScore, scoreToStars, SCORE_OPTIONS, starsToScore } from "./score";
 import { STATUSES, type LibraryStatus } from "./statuses";
 import type { ViewMode } from "./useViewMode";
@@ -123,6 +124,9 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
               {type.label} · <span data-testid="progress">{formatProgress(entry)}</span>{" "}
               <ScoreBadge score={entry.score} />
             </p>
+            <div className="mt-1.5 w-full max-w-xs">
+              <ProgressBar entry={entry} />
+            </div>
           </div>
         </div>
         {controls}
@@ -144,6 +148,7 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
         <p data-testid="progress" className="text-sm text-slate-500">
           {formatProgress(entry)}
         </p>
+        <ProgressBar entry={entry} />
         <div className="mt-auto">{controls}</div>
       </div>
     </li>

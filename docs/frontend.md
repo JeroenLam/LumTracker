@@ -66,6 +66,20 @@ breaking. Set `single: true` for a one-unit type (films): progress renders as
 4. Test with `mockApi` and `renderApp` (see `src/auth/auth.test.tsx`); unmocked requests
    fail the test instead of reaching the network.
 
+## Library
+
+Every entry (grid card and list row) shows a thin progress bar under the progress text: completed
+units over the work's `unit_count` (a movie counts as one unit). A completed entry is drawn full,
+and an unknown total gives a striped, value-less bar. It is a `role="progressbar"` labelled
+"Progress for <title>" with `aria-valuenow`/`aria-valuemax` (omitted when indeterminate). Its
+height is fixed, so there is no layout shift.
+
+Above the other filters sits a row of media-type chips (All plus one per entry in
+`config/mediaTypes.ts`, with counts from `GET /api/library/stats`). The chip is stored as `type=`
+in the URL together with `status`, `q`, `genre`, `sort`, `dir` and `page`, and sent to the list
+endpoint as `media_type`. Counts are per type across the whole library, not narrowed by the
+other filters.
+
 ## Calendar
 
 See [ui-calendar](ui-calendar.md).

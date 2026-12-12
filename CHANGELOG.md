@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Library: a progress bar on every entry (completed / total units, full when completed, striped when the total is unknown, accessible `progressbar`) and a quick media-type filter row with counts that combines with status, search and sort and lives in the URL (`type=`). See `docs/frontend.md`.
 - `.env.example` and compose placeholders for the timezone, secret key, setup token and provider keys (TMDB, MyAnimeList). An empty `LUMTRACKER_AUTH__SETUP_TOKEN` now means no token.
 - MyAnimeList provider `mal` (official API v2, needs a Client ID via `providers.mal.client_id` / `LUMTRACKER_PROVIDERS__MAL__CLIENT_ID`; reported as disabled until set, like TMDB): anime and manga search, details, relations, seasonal/ranking discovery and recommendations. Providers can now declare their credential option (`credential_option`) and a `default_priority`. See `docs/providers/mal.md`.
 - Jikan `force_ipv4` option: connect over IPv4 only, for hosts where `ConnectTimeout` is caused by a dead IPv6 route.
