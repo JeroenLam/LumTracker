@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from lumtracker.models import LibraryEntry, Media, MediaUnit, UnitKind, UnitProgress
+from lumtracker.models import LibraryEntry, LibraryStatus, Media, MediaUnit, UnitKind, UnitProgress
 
 MAX_RANGE_DAYS = 62
 
@@ -67,9 +68,17 @@ async def releases(
 
 
 async def releases_between(
-    session: AsyncSession, user_id: int, lo: datetime, hi: datetime
+    session: AsyncSession,
+    user_id: int,
+    lo: datetime,
+    hi: datetime,
+    *,
+    statuses: Collection[LibraryStatus] | None = None,
 ) -> list[CalendarRow]:
-    """Units released in ``[lo, hi)`` for media in the user's library (no span limit)."""
+    """Units released in ``[lo, hi)`` for media in the user's library (no span limit).
+
+    ``statuses`` restricts the entries considered (default: every status).
+    """
     stmt = (
         select(MediaUnit, Media, UnitProgress.unit_id.is_not(None))
         .join(Media, Media.id == MediaUnit.media_id)
@@ -81,6 +90,8 @@ async def releases_between(
         .where(MediaUnit.released_at >= lo, MediaUnit.released_at < hi)
         .order_by(MediaUnit.released_at, Media.title, MediaUnit.season_number, MediaUnit.number)
     )
+    if statuses is not None:
+        stmt = stmt.where(LibraryEntry.status.in_(statuses))
     return [CalendarRow(u, m, bool(c)) for u, m, c in (await session.execute(stmt)).all()]
 
 

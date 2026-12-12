@@ -30,6 +30,7 @@ from lumtracker.discovery.router import router as discovery_router
 from lumtracker.errors import register_exception_handlers
 from lumtracker.franchise.router import router as franchise_router
 from lumtracker.groups.router import router as groups_router
+from lumtracker.home.router import router as home_router
 from lumtracker.integrations import build_integrations
 from lumtracker.integrations.crypto import load_secret_box
 from lumtracker.integrations.router import media_router as integrations_media_router
@@ -137,6 +138,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(library_router)
     app.include_router(groups_router)
     app.include_router(calendar_router)
+    app.include_router(home_router)
     app.include_router(stats_router)
     app.include_router(search_router)
     app.include_router(sources_router)

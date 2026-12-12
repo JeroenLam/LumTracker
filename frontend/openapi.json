@@ -1173,6 +1173,40 @@
         "title": "ConnectorOut",
         "type": "object"
       },
+      "ContinueItem": {
+        "description": "One entry to pick up again.",
+        "properties": {
+          "behind": {
+            "title": "Behind",
+            "type": "integer"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/EntryOut"
+          },
+          "next_progress": {
+            "title": "Next Progress",
+            "type": "integer"
+          },
+          "next_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextUnitOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entry",
+          "next_unit",
+          "next_progress",
+          "behind"
+        ],
+        "title": "ContinueItem",
+        "type": "object"
+      },
       "Counters": {
         "description": "Live progress counters of an import.",
         "properties": {
@@ -2348,6 +2382,48 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HomeOut": {
+        "description": "Everything the home page shows, in one response.",
+        "properties": {
+          "continue": {
+            "items": {
+              "$ref": "#/components/schemas/ContinueItem"
+            },
+            "title": "Continue",
+            "type": "array"
+          },
+          "entry_count": {
+            "title": "Entry Count",
+            "type": "integer"
+          },
+          "new_since": {
+            "$ref": "#/components/schemas/FeedOut"
+          },
+          "planned": {
+            "items": {
+              "$ref": "#/components/schemas/EntryOut"
+            },
+            "title": "Planned",
+            "type": "array"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarItem"
+            },
+            "title": "Upcoming",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entry_count",
+          "continue",
+          "new_since",
+          "upcoming",
+          "planned"
+        ],
+        "title": "HomeOut",
         "type": "object"
       },
       "ImageKind": {
@@ -3760,6 +3836,60 @@
           "entry_id"
         ],
         "title": "NewMember",
+        "type": "object"
+      },
+      "NextUnitOut": {
+        "description": "The unit to consume next.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/UnitKind"
+          },
+          "number": {
+            "title": "Number",
+            "type": "number"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "season_number": {
+            "description": "0 when the media has no seasons",
+            "title": "Season Number",
+            "type": "integer"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "unit_id": {
+            "title": "Unit Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unit_id",
+          "kind",
+          "season_number",
+          "number",
+          "title",
+          "released_at"
+        ],
+        "title": "NextUnitOut",
         "type": "object"
       },
       "OrderBody": {
@@ -7391,6 +7521,85 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/home": {
+      "get": {
+        "description": "The signed-in user's home page: continue, new since last visit, coming up, planned.",
+        "operationId": "get_home_api_home_get",
+        "parameters": [
+          {
+            "description": "Most entries in `continue`",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 12,
+              "description": "Most entries in `continue`",
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Units announced after this instant (default 7 days)",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Units announced after this instant (default 7 days)",
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "planned_limit",
+            "required": false,
+            "schema": {
+              "default": 6,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Planned Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Home",
+        "tags": [
+          "home"
+        ]
       }
     },
     "/api/import/backup": {

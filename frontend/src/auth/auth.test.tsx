@@ -2,6 +2,19 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockApi, renderApp, status, user } from "@/test/utils";
 
+const emptyHome = {
+  "GET /api/home": {
+    status: 200,
+    body: {
+      entry_count: 1,
+      continue: [],
+      new_since: { groups: [], total_units: 0, latest: null },
+      upcoming: [],
+      planned: [],
+    },
+  },
+};
+
 describe("auth guard", () => {
   it("sends anonymous visitors to the login page", async () => {
     mockApi({ "GET /api/auth/status": status() });
@@ -18,11 +31,11 @@ describe("auth guard", () => {
     expect(screen.getAllByRole("link", { name: "Search" }).length).toBeGreaterThan(0);
   });
 
-  it("redirects / to the library and unknown paths to a 404 page", async () => {
-    mockApi({ "GET /api/auth/status": status({ authenticated: true, user }) });
+  it("redirects / to the home page and unknown paths to a 404 page", async () => {
+    mockApi({ "GET /api/auth/status": status({ authenticated: true, user }), ...emptyHome });
     const { router } = renderApp("/");
-    await screen.findByRole("heading", { name: "Library" });
-    expect(router.state.location.pathname).toBe("/library");
+    await screen.findByRole("heading", { name: "Home" });
+    expect(router.state.location.pathname).toBe("/home");
     await router.navigate("/nope");
     expect(await screen.findByText("Page not found")).toBeInTheDocument();
   });
@@ -97,10 +110,10 @@ describe("login page", () => {
   });
 
   it("skips the form when already signed in", async () => {
-    mockApi({ "GET /api/auth/status": status({ authenticated: true, user }) });
+    mockApi({ "GET /api/auth/status": status({ authenticated: true, user }), ...emptyHome });
     const { router } = renderApp("/login");
-    await screen.findByRole("heading", { name: "Library" });
-    expect(router.state.location.pathname).toBe("/library");
+    await screen.findByRole("heading", { name: "Home" });
+    expect(router.state.location.pathname).toBe("/home");
   });
 });
 

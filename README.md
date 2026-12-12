@@ -31,6 +31,7 @@ Open <http://localhost:8000> and create the admin account. Data lives in `./data
 | [Installation](docs/install.md) | compose, reverse proxy, backup, upgrade |
 | [Configuration](docs/configuration.md) | every setting and environment variable |
 | [FAQ](docs/faq.md) | common problems |
+| [Home page](docs/home.md) | the "Continue watching" landing page |
 | [Library groups](docs/groups.md) | combine seasons, movies and spin-offs into one series |
 | [Providers](docs/providers.md), [Integrations](docs/integrations.md) | sources and connected services |
 | [Contributing](docs/contributing.md) | development, adding a provider or integration |

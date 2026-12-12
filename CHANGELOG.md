@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Home page: `/` (and the landing page after sign-in) is now a "Continue watching" page with compact cards for your current entries (cover, title, year, the next unit as `S02E05 - Title`, an "N behind" badge, a progress bar and a one-tap +1 that also works offline), plus new releases since your last visit, what is coming up this week and a few planned picks, each with an empty state. New `GET /api/home` computes it in a fixed number of queries; *Home* is first in the navigation. See `docs/home.md`.
 - Groups page: sort by name, recently updated, most or least complete, or number of entries (`?sort=` in the URL).
 - Media page: sections now follow a fixed order: genres and tags, your library, groups, units (omitted when the work has none), description, also known as, credits, sources, then franchise, similar works and relations. Genres and tags are a chip row directly under the header and *Also known as* moved out of the header. See `docs/ui-media.md`.
 - Library: multi-season series show one progress segment per season instead of a single bar (widths proportional to episode counts with a minimum, specials last and dimmed, labelled "Season 2: 5 of 12", with a compact `S1 12/12` legend) on library cards and group members; everything else keeps the single bar. Library entries gained an additive `media.year` (start date year, else season year) which is shown as "2023 · TV" on cards, list rows, group members and group cards. See `docs/frontend.md`.
