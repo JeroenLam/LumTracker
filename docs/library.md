@@ -121,6 +121,24 @@ service as [Marking units](#marking-units), so counters, status and dates follow
 coherence rules. It answers `{changed, entry}` like the bulk endpoint, `404` for someone else's
 entry or a season the media does not have, `422` for a negative season.
 
+## Behind and next release
+
+Library list/detail, franchise and group-member entries carry three additive fields, filled
+by `attach_derived` in a constant number of batched queries (the same as `units_out`, whatever
+the page size, and only from the caller's own progress):
+
+* `behind` (on the entry): `media.units_out` minus the units the user completed, never
+  negative; `null` when `units_out` is unknown. Media with real seasons count the completed
+  units of the real seasons only (specials ignored, as in `units_out`); the rest use the entry's
+  `progress` counter (manga chapters, anime episodes, films).
+* `media.airing`: `true` while `release_status` is `releasing`.
+* `media.next_release` = `{released_at, unit_number, season_number}`: the earliest unit of the
+  media's own kind dated in the future (UTC; whole numbers only, specials ignored for seasoned
+  media; `season_number` 0 when seasonless), or `null` when no future date is known (undated
+  rows and past dates never count). It comes from `released.next_releases_for`.
+
+Plain `MediaSummary` use (search, calendar, relations) has `airing` but `next_release: null`.
+
 ## Stats
 
 `total`, `by_status` (every status present, zero-filled), `by_type`, `mean_score` (unscored

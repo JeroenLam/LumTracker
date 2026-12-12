@@ -31,8 +31,9 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import Integer, case, cast, func, or_, select
+from sqlalchemy import Integer, and_, case, cast, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from lumtracker.models import Media, MediaType, MediaUnit, ReleaseStatus, UnitKind
 from lumtracker.models.types import utcnow
@@ -127,3 +128,76 @@ async def units_out_for(
     medias = list(medias)
     rows = await unit_rows_for(session, medias, now=now)
     return {m.id: compute_units_out(m.release_status, m.unit_count, rows.get(m.id)) for m in medias}
+
+
+@dataclass(frozen=True, slots=True)
+class NextRelease:
+    """The earliest unit of a media item that is dated in the future."""
+
+    released_at: datetime
+    unit_number: float
+    season_number: int
+
+
+async def next_releases_for(
+    session: AsyncSession, medias: Iterable[Media], *, now: datetime | None = None
+) -> dict[int, NextRelease]:
+    """Earliest future-dated counted unit per media id, in one query (none known = absent).
+
+    Counted units follow the same rules as :func:`unit_rows_for`: the media's own unit kind,
+    whole numbers only, and the specials ignored when the media has real seasons.
+    """
+    kinds = {m.id: PROGRESS_KIND[m.media_type] for m in medias}
+    if not kinds:
+        return {}
+    now = now or utcnow()
+    other = aliased(MediaUnit)
+    has_seasons = exists().where(
+        and_(
+            other.media_id == MediaUnit.media_id,
+            other.kind == MediaUnit.kind,
+            other.season_number > 0,
+        )
+    )
+    rank = (
+        func.row_number()
+        .over(
+            partition_by=(MediaUnit.media_id, MediaUnit.kind),
+            order_by=(MediaUnit.released_at, MediaUnit.season_number, MediaUnit.number),
+        )
+        .label("rank")
+    )
+    ranked = (
+        select(
+            MediaUnit.media_id.label("media_id"),
+            MediaUnit.kind.label("kind"),
+            MediaUnit.released_at.label("released_at"),
+            MediaUnit.number.label("number"),
+            MediaUnit.season_number.label("season_number"),
+            rank,
+        )
+        .where(
+            MediaUnit.media_id.in_(kinds),
+            MediaUnit.kind.in_(set(kinds.values())),
+            cast(MediaUnit.number, Integer) == MediaUnit.number,
+            MediaUnit.released_at > now,
+            or_(MediaUnit.season_number > 0, ~has_seasons),
+        )
+        .subquery()
+    )
+    result: dict[int, NextRelease] = {}
+    for media_id, kind, released_at, number, season in await session.execute(
+        select(
+            ranked.c.media_id,
+            ranked.c.kind,
+            ranked.c.released_at,
+            ranked.c.number,
+            ranked.c.season_number,
+        ).where(ranked.c.rank == 1)
+    ):
+        if kind is not kinds[media_id]:
+            continue
+        when = _aware(released_at)
+        assert when is not None
+        result[media_id] = NextRelease(when, float(number), int(season))
+    return result

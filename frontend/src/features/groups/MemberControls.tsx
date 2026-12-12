@@ -3,6 +3,7 @@ import { mediaType } from "@/config/mediaTypes";
 import type { Entry, EntryPatch } from "@/features/library/api";
 import { atMax, formatProgress } from "@/features/library/progress";
 import { entryMeta } from "@/features/library/meta";
+import { ReleaseBadges } from "@/features/library/ReleaseBadges";
 import { EntryProgress } from "@/features/library/SegmentedProgress";
 import { formatScore, scoreToStars, SCORE_OPTIONS, starsToScore } from "@/features/library/score";
 import { STATUSES, type LibraryStatus } from "@/features/library/statuses";
@@ -48,6 +49,7 @@ export function MemberControls({
             ★ {formatScore(entry.score)}
           </span>
         )}
+        <ReleaseBadges entry={entry} />
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <button

@@ -15,7 +15,7 @@ from lumtracker.aggregation.service import AggregationService
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.library import relink, service
-from lumtracker.library.released import units_out_for
+from lumtracker.library.released import next_releases_for, units_out_for
 from lumtracker.library.service import LibraryError, LibraryFilter, SortKey
 from lumtracker.models import (
     ImageKind,
@@ -53,6 +53,14 @@ def _http(exc: LibraryError) -> HTTPException:
 # --- schemas -----------------------------------------------------------------------------
 
 
+class NextReleaseOut(BaseModel):
+    """The earliest future-dated unit of a media item (``docs/library.md``)."""
+
+    released_at: datetime = Field(description="When it comes out (UTC)")
+    unit_number: float
+    season_number: int = Field(description="0 when the media has no real seasons")
+
+
 class MediaSummary(BaseModel):
     """The slice of a media item shown in library listings."""
 
@@ -69,6 +77,10 @@ class MediaSummary(BaseModel):
     #: Units that are out now: what progress and bars are measured against
     #: (``docs/library.md``). ``null`` when not computed or unknown; use ``unit_count`` then.
     units_out: int | None = None
+    #: Still being released (``release_status`` is ``releasing``).
+    airing: bool = False
+    #: Earliest future-dated unit; only filled where entries are listed (``attach_derived``).
+    next_release: NextReleaseOut | None = None
     volume_count: int | None
     cover_url: str | None
     genres: list[str]
@@ -87,6 +99,7 @@ class MediaSummary(BaseModel):
             original_title=media.title,
             release_status=media.release_status,
             unit_count=media.unit_count,
+            airing=media.release_status is ReleaseStatus.RELEASING,
             volume_count=media.volume_count,
             cover_url=cover.url if cover else None,
             genres=sorted(g.name for g in media.genres),
@@ -133,6 +146,9 @@ class EntryOut(BaseModel):
     updated_at: datetime
     #: Per-season summary for series with real seasons (specials last); empty otherwise.
     seasons: list[SeasonSummaryOut] = Field(default_factory=list)
+    #: Units out now minus the user's completed ones (never negative); ``null`` when the
+    #: number of released units is unknown.
+    behind: int | None = None
 
     @classmethod
     def of(cls, entry: LibraryEntry, language: TitleLanguage) -> Self:
@@ -344,7 +360,10 @@ async def _detail(
 
 
 async def attach_derived(session: AsyncSession, items: Sequence[EntryOut]) -> None:
-    """Fill ``seasons`` and ``media.units_out`` on listed entries in a few batched queries."""
+    """Fill ``seasons``, ``behind``, ``media.units_out`` and ``media.next_release``.
+
+    A constant number of batched queries, whatever the number of entries.
+    """
     if not items:
         return
     rows = (
@@ -354,10 +373,31 @@ async def attach_derived(session: AsyncSession, items: Sequence[EntryOut]) -> No
     ).unique()
     entries = rows.all()
     summaries = await service.season_summaries(session, entries)
-    outs = await units_out_for(session, {e.media_id: e.media for e in entries}.values())
+    medias = {e.media_id: e.media for e in entries}.values()
+    outs = await units_out_for(session, medias)
+    upcoming = await next_releases_for(session, medias)
     for item in items:
-        item.seasons = [SeasonSummaryOut.of(s) for s in summaries.get(item.id, [])]
-        item.media.units_out = outs.get(item.media.id)
+        seasons = summaries.get(item.id, [])
+        item.seasons = [SeasonSummaryOut.of(s) for s in seasons]
+        out = outs.get(item.media.id)
+        item.media.units_out = out
+        nxt = upcoming.get(item.media.id)
+        item.media.next_release = (
+            NextReleaseOut(
+                released_at=nxt.released_at,
+                unit_number=nxt.unit_number,
+                season_number=nxt.season_number,
+            )
+            if nxt
+            else None
+        )
+        # Seasoned media count per-unit progress (specials ignored); the rest the counter.
+        done = (
+            sum(s.completed_count for s in seasons if s.season_number > 0)
+            if seasons
+            else item.progress
+        )
+        item.behind = None if out is None else max(0, out - done)
 
 
 async def _owned(session: AsyncSession, user: User, entry_id: int) -> LibraryEntry:
