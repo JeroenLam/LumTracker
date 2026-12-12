@@ -35,6 +35,18 @@ stored title) and `sort=title` orders by that displayed title, in SQL, so paging
 
 * **Score** is 0–100, the canonical scale; the UI maps it to stars or 10-point displays.
 * **Progress** counts episodes/chapters/movies; **progress_volumes** counts volumes.
+* **Units out.** Progress is measured against the units that are *out now*, not the announced
+  total. Every `media` summary carries both `unit_count` (announced, may be ahead or unknown)
+  and `units_out`; clients use `units_out` for "3 / 12" labels and progress bars (falling back
+  to `unit_count` when it is `null`). It is computed by `lumtracker.library.released`, the one
+  definition:
+  * counted rows are the media's units of its own kind (episodes for anime and series,
+    chapters for manga, the film itself for movies), whole numbers only (`12.5` extras are
+    ignored) and, when the media has real seasons, without the specials (season 0);
+  * a row is out when its `released_at` is unknown or not in the future;
+  * `finished` media: everything is out (`unit_count`, else the rows);
+  * otherwise the number of rows that are out; with no rows at all, the announced `unit_count`
+    (or `null` when that is unknown too).
 * `null` clears `score`, `notes`, dates and `progress_volumes`; it is ignored for
   `status`, `progress` and `repeat_count`.
 
@@ -45,7 +57,17 @@ Anything sent explicitly in a request wins over the automatic behaviour below.
 * Progress above a known unit/volume count is rejected (`400`).
 * First progress while `planning` moves the entry to `current` and sets `started_on`.
 * Reaching the last unit completes the entry and sets `completed_on`.
-* Setting `completed` fills progress up to the known count and sets both dates.
+* Setting `completed` fills progress up to the units out and sets both dates.
+* When more units come out than a `completed` entry has consumed (a new episode airs, or a
+  scheduled release date passes), the [scheduler](scheduler.md#jobs) moves it back to `current`
+  (16/16 completed becomes 16/17 watching; manga use the same `current` status, shown as
+  reading). `completed_on` and `repeat_count` are left as they were, the same as when a user
+  moves an entry back by hand; finishing again sets a new `completed_on`. Entries that already
+  consumed everything that is out, and entries in other statuses, are never touched. For
+  `finished` media this only happens when a counted unit was stored after the entry was last
+  updated, so corrections to old data do not reopen completed entries. Reaching the last unit
+  still completes an entry only against the announced `unit_count`, as before: catching up
+  with a show that is still airing leaves it `current`.
 * `completed_on` before `started_on` is rejected.
 * A rejected update changes nothing.
 
@@ -82,8 +104,8 @@ Series whose episodes are split into real seasons (some episode has `season_numb
 detail returned by the other endpoints. Each item is `{season_number, unit_count,
 completed_count, state, score, year}`:
 
-* `unit_count` / `completed_count` count episodes, chapters and movies of that season (volumes
-  are ignored); `completed_count` comes from the per-unit records of the calling user.
+* `unit_count` / `completed_count` count episodes, chapters and movies of that season that are
+  out now (volumes are ignored; a season with nothing out yet is left out); `completed_count` comes from the per-unit records of the calling user.
 * `state` is `not_started` (nothing watched), `watching` or `completed` (all watched).
 * `score` is the [season score](#season-scores) or `null`; `year` is the earliest known release
   year in the season or `null`.

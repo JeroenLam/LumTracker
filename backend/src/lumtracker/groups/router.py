@@ -14,7 +14,8 @@ from lumtracker.db import get_session
 from lumtracker.groups import service
 from lumtracker.groups.service import GroupError
 from lumtracker.library import service as library_service
-from lumtracker.library.router import EntryOut, attach_seasons
+from lumtracker.library.released import units_out_for
+from lumtracker.library.router import EntryOut, attach_derived
 from lumtracker.library.service import LibraryFilter, SortKey
 from lumtracker.models import LibraryEntry, LibraryGroup, LibraryStatus, Media, MediaType, User
 from lumtracker.preferences.deps import TitlePreference
@@ -162,7 +163,8 @@ async def _group_out(
 ) -> GroupOut:
     entries = preloaded or await service.entries_by_id(session, [m.entry_id for m in group.members])
     members = [(m, entries[m.entry_id]) for m in group.members if m.entry_id in entries]
-    progress = service.aggregate_progress(e for _, e in members)
+    outs = await units_out_for(session, {e.media_id: e.media for _, e in members}.values())
+    progress = service.aggregate_progress((e for _, e in members), outs)
     cover = group.cover_media_id
     cover_entry = next((e for _, e in members if e.media_id == cover), None) if cover else None
     if cover_entry is None and members:
@@ -186,7 +188,7 @@ async def _group_out(
         updated_at=group.updated_at,
     )
     # Season rows for series members (one batched lookup per group).
-    await attach_seasons(session, [m.entry for m in out.members])
+    await attach_derived(session, [m.entry for m in out.members])
     return out
 
 
@@ -257,7 +259,7 @@ async def grouped_library(
             items.append(GroupedGroupItem(group=out))
         else:
             items.append(GroupedEntryItem(entry=EntryOut.of(slot, language)))
-    await attach_seasons(session, [i.entry for i in items if isinstance(i, GroupedEntryItem)])
+    await attach_derived(session, [i.entry for i in items if isinstance(i, GroupedEntryItem)])
     return GroupedPage(items=items, total=len(slots), limit=limit, offset=offset)
 
 

@@ -15,6 +15,7 @@ from lumtracker.aggregation.service import AggregationService
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.library import relink, service
+from lumtracker.library.released import units_out_for
 from lumtracker.library.service import LibraryError, LibraryFilter, SortKey
 from lumtracker.models import (
     ImageKind,
@@ -63,7 +64,11 @@ class MediaSummary(BaseModel):
     #: The title as stored (the provider's main title), whatever the preference.
     original_title: str
     release_status: ReleaseStatus
+    #: Announced total (may be ahead of what is out, or unknown).
     unit_count: int | None
+    #: Units that are out now: what progress and bars are measured against
+    #: (``docs/library.md``). ``null`` when not computed or unknown; use ``unit_count`` then.
+    units_out: int | None = None
     volume_count: int | None
     cover_url: str | None
     genres: list[str]
@@ -329,17 +334,17 @@ async def _detail(
         SeasonScoreOut(season_number=r.season_number, score=r.score)
         for r in await service.season_scores(session, entry)
     ]
-    seasons = (await service.season_summaries(session, [entry])).get(entry.id, [])
+    out = EntryOut.of(entry, language)
+    await attach_derived(session, [out])
     return EntryDetail(
-        **EntryOut.of(entry, language).model_dump(exclude={"seasons"}),
+        **out.model_dump(),
         completed_unit_ids=ids,
         season_scores=scores,
-        seasons=[SeasonSummaryOut.of(s) for s in seasons],
     )
 
 
-async def attach_seasons(session: AsyncSession, items: Sequence[EntryOut]) -> None:
-    """Fill ``seasons`` on listed entries with one batched lookup (no per-entry queries)."""
+async def attach_derived(session: AsyncSession, items: Sequence[EntryOut]) -> None:
+    """Fill ``seasons`` and ``media.units_out`` on listed entries in a few batched queries."""
     if not items:
         return
     rows = (
@@ -347,9 +352,12 @@ async def attach_seasons(session: AsyncSession, items: Sequence[EntryOut]) -> No
             select(LibraryEntry).where(LibraryEntry.id.in_([i.id for i in items]))
         )
     ).unique()
-    summaries = await service.season_summaries(session, rows.all())
+    entries = rows.all()
+    summaries = await service.season_summaries(session, entries)
+    outs = await units_out_for(session, {e.media_id: e.media for e in entries}.values())
     for item in items:
         item.seasons = [SeasonSummaryOut.of(s) for s in summaries.get(item.id, [])]
+        item.media.units_out = outs.get(item.media.id)
 
 
 async def _owned(session: AsyncSession, user: User, entry_id: int) -> LibraryEntry:
@@ -384,10 +392,8 @@ async def list_library(
         user.id,
         LibraryFilter(media_type, status, genre, q, sort, desc, limit, offset, language),
     )
-    summaries = await service.season_summaries(session, entries)
     items = [EntryOut.of(e, language) for e in entries]
-    for item in items:
-        item.seasons = [SeasonSummaryOut.of(s) for s in summaries.get(item.id, [])]
+    await attach_derived(session, items)
     return Page(items=items, total=total, limit=limit, offset=offset)
 
 
@@ -487,7 +493,8 @@ async def update_entry(
     """Edit status, score, progress, dates or notes."""
     entry = await _owned(session, user, entry_id)
     try:
-        service.apply_changes(entry, entry.media, body.changes())
+        out = (await units_out_for(session, [entry.media]))[entry.media_id]
+        service.apply_changes(entry, entry.media, body.changes(), units_out=out)
         await service.sync_single_unit(session, entry)
     except LibraryError as exc:
         await session.rollback()
@@ -616,6 +623,7 @@ async def relink_entry(
         await session.rollback()
         raise _http(exc) from exc
     summary = MediaSummary.of(target, language)
+    summary.units_out = (await units_out_for(session, [target]))[target.id]
     detail = None if body.dry_run else await _detail(session, report.entry, language)
     out = RelinkOut(
         dry_run=body.dry_run,

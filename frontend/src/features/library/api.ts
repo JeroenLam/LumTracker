@@ -4,6 +4,7 @@ import { AUTH_KEY, type AuthStatus } from "@/auth/useAuth";
 import { enqueue } from "@/pwa/offlineQueue";
 import { setUnreachable } from "@/pwa/useOnline";
 import { PAGE_SIZE, type LibraryParams } from "./params";
+import { unitsTotal } from "./progress";
 
 export type Entry = Schema["EntryOut"];
 export type EntryPatch = Schema["EntryFields"];
@@ -28,7 +29,7 @@ function patchGroupData(data: unknown, id: number, change: Partial<Entry>): unkn
     if (!hit) return data;
     const before = hit.entry;
     const after = { ...before, ...change } as Entry;
-    const count = after.media.unit_count;
+    const count = unitsTotal(after.media);
     const done = (e: Entry) => (count ? Math.min(e.progress, count) : 0);
     return {
       ...data,

@@ -3,10 +3,14 @@
 Rules for keeping status and progress coherent when a user edits an entry. Values the user
 sets *explicitly in the same request* always win over the automatic adjustments below.
 
-* Moving to ``completed`` fills progress up to the known unit count and sets ``completed_on``.
+* Moving to ``completed`` fills progress up to the units that are out now (see
+  :mod:`lumtracker.library.released`) and sets ``completed_on``.
 * Moving to ``current`` (or first progress while ``planning``) sets ``started_on``.
 * Reaching the final unit while ``current`` completes the entry.
 * Progress can never exceed a known unit count.
+* :func:`reopen_completed` (run by the scheduler) moves a ``completed`` entry back to
+  ``current`` when more units come out than it has consumed. ``completed_on`` is kept, as
+  when a user moves an entry back by hand; it is overwritten on the next completion.
 """
 
 from __future__ import annotations
@@ -17,9 +21,10 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import ColumnElement, Select, delete, func, or_, select
+from sqlalchemy import ColumnElement, Select, case, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from lumtracker.library.released import compute_units_out, unit_rows_for, units_out_for
 from lumtracker.models import (
     Genre,
     LibraryEntry,
@@ -30,9 +35,11 @@ from lumtracker.models import (
     MediaType,
     MediaUnit,
     ProgressSource,
+    ReleaseStatus,
     UnitKind,
     UnitProgress,
 )
+from lumtracker.models.types import utcnow
 from lumtracker.titles import TitleLanguage, fallback_kinds
 
 #: Unit kinds counted by ``LibraryEntry.progress`` (volumes have their own counter).
@@ -179,7 +186,8 @@ async def add_entry(
         raise LibraryError("already_in_library", "This item is already in your library")
     entry = LibraryEntry(user_id=user_id, media_id=media_id, media=media)
     entry.unit_progress = []
-    apply_changes(entry, media, fields, creating=True)
+    out = (await units_out_for(session, [media]))[media.id]
+    apply_changes(entry, media, fields, creating=True, units_out=out)
     session.add(entry)
     await session.flush()
     await sync_single_unit(session, entry)
@@ -219,9 +227,18 @@ async def sync_single_unit(session: AsyncSession, entry: LibraryEntry) -> None:
 
 
 def apply_changes(
-    entry: LibraryEntry, media: Media, fields: dict[str, Any], *, creating: bool = False
+    entry: LibraryEntry,
+    media: Media,
+    fields: dict[str, Any],
+    *,
+    creating: bool = False,
+    units_out: int | None = None,
 ) -> None:
-    """Apply user-supplied ``fields`` (only those present) with the coherence rules."""
+    """Apply user-supplied ``fields`` (only those present) with the coherence rules.
+
+    ``units_out`` is the released-unit count (:func:`units_out_for`); completing an entry
+    fills its progress up to it. It defaults to the announced ``unit_count``.
+    """
     previous_status = None if creating else entry.status
     if creating:
         entry.status = LibraryStatus.PLANNING
@@ -255,8 +272,9 @@ def apply_changes(
         status_changed = True
 
     if status_changed and entry.status == LibraryStatus.COMPLETED:
-        if media.unit_count and entry.progress < media.unit_count and "progress" not in explicit:
-            entry.progress = media.unit_count
+        fill = units_out if units_out is not None else media.unit_count
+        if fill and entry.progress < fill and "progress" not in explicit:
+            entry.progress = fill
         if "completed_on" not in explicit:
             entry.completed_on = today
         if entry.started_on is None and "started_on" not in explicit:
@@ -366,7 +384,8 @@ async def resync_progress(session: AsyncSession, entry: LibraryEntry) -> None:
     # Per-unit records may exceed the (possibly stale) advertised count: trust the units.
     if media.unit_count is not None and fields["progress"] > media.unit_count:
         fields["progress"] = media.unit_count
-    apply_changes(entry, media, fields)
+    out = (await units_out_for(session, [media]))[media.id]
+    apply_changes(entry, media, fields, units_out=out)
     await session.flush()
 
 
@@ -465,6 +484,8 @@ async def season_summaries(
 ) -> dict[int, list[SeasonSummary]]:
     """Per-season summaries for many entries in a constant number of queries (3).
 
+    A season's ``unit_count`` is the number of its units that are out now (not the announced
+    total), and seasons with nothing out yet are left out.
     Only media with at least one unit in a real season (``season_number > 0``) get a summary;
     seasonless media (anime, films, manga ...) are left out of the result. Seasons come
     sorted by number with the specials (season 0) last.
@@ -473,18 +494,22 @@ async def season_summaries(
         return {}
     media_ids = {e.media_id for e in entries}
     entry_ids = [e.id for e in entries]
+    now = utcnow()
+    out_now = case((or_(MediaUnit.released_at.is_(None), MediaUnit.released_at <= now), 1), else_=0)
     per_season: dict[int, dict[int, tuple[int, int | None]]] = {}
     for media_id, season, n, first in await session.execute(
         select(
             MediaUnit.media_id,
             MediaUnit.season_number,
-            func.count(),
+            func.sum(out_now),
             func.min(MediaUnit.released_at),
         )
         .where(MediaUnit.media_id.in_(media_ids), MediaUnit.kind.in_(PROGRESS_KINDS))
         .group_by(MediaUnit.media_id, MediaUnit.season_number)
     ):
-        per_season.setdefault(media_id, {})[season] = (n, _year_of(first))
+        # A season whose episodes are all still to come is not shown yet.
+        if n:
+            per_season.setdefault(media_id, {})[season] = (int(n), _year_of(first))
     seasonal = {m: seasons for m, seasons in per_season.items() if any(sn > 0 for sn in seasons)}
     if not seasonal:
         return {}
@@ -600,3 +625,50 @@ async def stats(session: AsyncSession, user_id: int) -> LibraryStats:
         units_consumed=consumed,
         minutes_watched=int(minutes or 0),
     )
+
+
+async def reopen_completed(
+    session: AsyncSession, media_ids: Sequence[int] | None = None, *, now: datetime | None = None
+) -> int:
+    """Move ``completed`` entries back to ``current`` when more units are out than consumed.
+
+    The scheduler's one write path for this (it already finds new units; dates passing is
+    caught by the periodic sweep): an entry that was completed at 16/16 becomes 16/17 and
+    ``current`` when episode 17 comes out. ``media_ids`` limits the sweep (default: every
+    media with a completed entry). Does not commit; returns the number of entries moved.
+
+    Entries are left alone when the user has consumed everything that is out, and for
+    ``FINISHED`` media unless a counted unit was first stored after the entry was last
+    touched (so data corrections to a finished show do not reopen old completions).
+    ``completed_on`` and ``repeat_count`` are not touched. Emits no events.
+    """
+    stmt = (
+        select(LibraryEntry)
+        .join(Media, Media.id == LibraryEntry.media_id)
+        .where(LibraryEntry.status == LibraryStatus.COMPLETED)
+    )
+    if media_ids is not None:
+        if not media_ids:
+            return 0
+        stmt = stmt.where(LibraryEntry.media_id.in_(set(media_ids)))
+    entries = list((await session.scalars(stmt)).unique())
+    if not entries:
+        return 0
+    medias = {e.media_id: e.media for e in entries}.values()
+    rows = await unit_rows_for(session, medias, now=now)
+    moved = 0
+    for entry in entries:
+        media = entry.media
+        counted = rows.get(media.id)
+        out = compute_units_out(media.release_status, media.unit_count, counted)
+        if out is None or entry.progress >= out:
+            continue
+        if media.release_status is ReleaseStatus.FINISHED and not (
+            counted and counted.newest_seen and counted.newest_seen > entry.updated_at
+        ):
+            continue
+        entry.status = LibraryStatus.CURRENT
+        moved += 1
+    if moved:
+        await session.flush()
+    return moved

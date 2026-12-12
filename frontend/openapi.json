@@ -3621,6 +3621,17 @@
             ],
             "title": "Unit Count"
           },
+          "units_out": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units Out"
+          },
           "volume_count": {
             "anyOf": [
               {
