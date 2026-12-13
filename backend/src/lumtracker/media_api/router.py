@@ -195,6 +195,29 @@ class MediaDetailOut(BaseModel):
         )
 
 
+async def load_media_detail(
+    session: AsyncSession, media_id: int, user_id: int, language: TitleLanguage
+) -> MediaDetailOut:
+    """The detail view of ``media_id`` for ``user_id`` (404 when it does not exist)."""
+    media = await session.scalar(
+        select(Media)
+        .where(Media.id == media_id)
+        .options(
+            selectinload(Media.units),
+            selectinload(Media.relations).selectinload(MediaRelation.target),
+        )
+        .execution_options(populate_existing=True)
+    )
+    if media is None:
+        raise HTTPException(status_code=404, detail="Media not found")
+    entry_id = await session.scalar(
+        select(LibraryEntry.id).where(
+            LibraryEntry.user_id == user_id, LibraryEntry.media_id == media_id
+        )
+    )
+    return MediaDetailOut.of(media, entry_id, language)
+
+
 @router.get("/{media_id}", response_model=MediaDetailOut)
 async def get_media(
     media_id: int,
@@ -207,19 +230,4 @@ async def get_media(
     ``title`` follows the caller's title language; ``titles`` lists every stored title with its
     kind so the UI can show the alternates.
     """
-    media = await session.scalar(
-        select(Media)
-        .where(Media.id == media_id)
-        .options(
-            selectinload(Media.units),
-            selectinload(Media.relations).selectinload(MediaRelation.target),
-        )
-    )
-    if media is None:
-        raise HTTPException(status_code=404, detail="Media not found")
-    entry_id = await session.scalar(
-        select(LibraryEntry.id).where(
-            LibraryEntry.user_id == user.id, LibraryEntry.media_id == media_id
-        )
-    )
-    return MediaDetailOut.of(media, entry_id, language)
+    return await load_media_detail(session, media_id, user.id, language)

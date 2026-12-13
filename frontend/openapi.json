@@ -4333,6 +4333,178 @@
         "title": "RefOut",
         "type": "object"
       },
+      "RefreshJobOut": {
+        "description": "A bulk refresh run: state and live counters.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "more_warnings": {
+            "title": "More Warnings",
+            "type": "integer"
+          },
+          "processed": {
+            "title": "Processed",
+            "type": "integer"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/RefreshScope"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RefreshState"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "state",
+          "total",
+          "processed",
+          "updated",
+          "unchanged",
+          "failed",
+          "errors",
+          "warnings",
+          "more_warnings",
+          "error",
+          "created_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "RefreshJobOut",
+        "type": "object"
+      },
+      "RefreshRequest": {
+        "description": "Start a bulk refresh.",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/RefreshScope",
+            "default": "manga"
+          }
+        },
+        "title": "RefreshRequest",
+        "type": "object"
+      },
+      "RefreshScope": {
+        "description": "Which of the user's library items a bulk refresh covers.",
+        "enum": [
+          "all",
+          "anime",
+          "manga",
+          "movie",
+          "series",
+          "needs_update"
+        ],
+        "title": "RefreshScope",
+        "type": "string"
+      },
+      "RefreshState": {
+        "description": "Lifecycle of a refresh job.",
+        "enum": [
+          "pending",
+          "running",
+          "done",
+          "failed"
+        ],
+        "title": "RefreshState",
+        "type": "string"
+      },
+      "RefreshStatus": {
+        "description": "Whether a refresh is running and the caller's latest run.",
+        "properties": {
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefreshJobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "running",
+          "job"
+        ],
+        "title": "RefreshStatus",
+        "type": "object"
+      },
       "RegionOut": {
         "description": "A country \"where to watch\" can be asked for.",
         "properties": {
@@ -9064,6 +9236,68 @@
         ]
       }
     },
+    "/api/library/refresh": {
+      "get": {
+        "description": "Progress of the caller's latest source data refresh (poll while it runs).",
+        "operationId": "refresh_status_api_library_refresh_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Refresh Status",
+        "tags": [
+          "refresh"
+        ]
+      },
+      "post": {
+        "description": "Re-fetch source data for part of the caller's library, ignoring TTLs and caches.\n\nRuns in the background, one item at a time; only one run may be active at once (409).\nThe caller's disabled sources are skipped. Poll ``GET /api/library/refresh``.",
+        "operationId": "start_refresh_api_library_refresh_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Refresh",
+        "tags": [
+          "refresh"
+        ]
+      }
+    },
     "/api/library/stats": {
       "get": {
         "description": "Counts per status and type, mean score and consumption totals.",
@@ -9682,6 +9916,49 @@
         "summary": "Media Integrations",
         "tags": [
           "integrations"
+        ]
+      }
+    },
+    "/api/media/{media_id}/refresh": {
+      "post": {
+        "description": "Force-refresh one media item from its sources (no TTLs, no caches) and return it.",
+        "operationId": "refresh_media_api_media__media_id__refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh Media",
+        "tags": [
+          "refresh"
         ]
       }
     },

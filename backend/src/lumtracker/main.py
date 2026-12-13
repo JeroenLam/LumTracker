@@ -46,6 +46,8 @@ from lumtracker.portability.jobs import ImportJobManager
 from lumtracker.portability.router import router as portability_router
 from lumtracker.preferences.router import router as preferences_router
 from lumtracker.providers import ProviderRegistry, load_builtin_providers
+from lumtracker.refresh.jobs import RefreshJobManager
+from lumtracker.refresh.router import router as refresh_router
 from lumtracker.scheduler import EventBus, SchedulerService
 from lumtracker.scheduler.router import router as scheduler_router
 from lumtracker.search.router import router as search_router
@@ -94,6 +96,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     app.state.automation.attach(app.state.events)
     app.state.imports = ImportJobManager()
+    app.state.refresh_jobs = RefreshJobManager()
     logger.info("Database ready (%s)", engine.url.render_as_string())
     await app.state.integrations.start()
     await app.state.scheduler.start()
@@ -101,6 +104,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await app.state.imports.shutdown()
+        await app.state.refresh_jobs.shutdown()
         await app.state.scheduler.stop()
         await app.state.integrations.stop()
         app.state.automation.detach()
@@ -136,6 +140,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(users_router)
     # Before the library router: ``/api/library/franchises`` must win over ``/{entry_id}``.
     app.include_router(franchise_router)
+    app.include_router(refresh_router)  # before the library: /library/refresh vs /{entry_id}
     app.include_router(library_router)
     app.include_router(groups_router)
     app.include_router(calendar_router)
