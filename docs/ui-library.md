@@ -11,7 +11,7 @@ signed-in user's entries from `GET /api/library`.
   page, `limit`/`offset`, Previous/Next).
 * **URL state**: `status`, `type`, `q`, `genre`, `sort`, `dir`, `page`; defaults are omitted.
   Changing any filter resets to page 1. Unknown values in the URL are ignored.
-* **Views**: grid or list, remembered in the library settings cookie (see below).
+* **Views**: grid or list, remembered in the library settings cookie (see below). The [mobile layout](frontend.md#mobile-mode) is always a single-column list (the toggle is hidden) and moves genre, sort, grouping and hide-completed into a *Filter and sort* bottom sheet.
 * **Quick edits** (`useUpdateEntry`, PATCH `/api/library/{id}`): `+1` progress (disabled at a
   known `unit_count`), score select and status select. The cached lists are updated
   immediately and restored if the request fails (an error is shown); lists and counts are

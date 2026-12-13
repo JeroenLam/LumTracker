@@ -23,7 +23,7 @@ Integrations tab and are redirected to General if they open its URL. The old `/a
 
 ## Display
 
-*Display* (`src/features/preferences/`) has one control, **Title language**: English (default),
+*Display* (`src/features/preferences/`) has two controls. **Layout** (Auto / Mobile / Desktop) chooses the mobile or desktop layout and is saved at once like the other, see [Mobile mode](frontend.md#mobile-mode). **Title language**: English (default),
 Romaji, Native or Provider default, with a one-line explanation of the fallback (English falls
 back to romaji, then to the source's title). The choice is saved the moment it changes
 (`PATCH /api/me/preferences`), the select updates optimistically and is restored with an error

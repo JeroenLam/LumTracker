@@ -63,12 +63,13 @@ breaking. Set `single: true` for a one-unit type (films): progress renders as
 1. Create `src/pages/FooPage.tsx`.
 2. Add a route under the shell in `src/routes.tsx`.
 3. Add a `NAV_ITEMS` entry in `src/navigation.ts` (with an icon from `src/layout/icons.tsx`) if it belongs in the sidebar, or a `SETTINGS_TABS` entry plus a child route of `settings` if it is a Settings tab.
-4. Test with `mockApi` and `renderApp` (see `src/auth/auth.test.tsx`); unmocked requests
+4. Give it a mobile layout if the desktop one does not work on a phone (see [Mobile mode](#mobile-mode)).
+5. Test with `mockApi` and `renderApp` (see `src/auth/auth.test.tsx`); unmocked requests
    fail the test instead of reaching the network.
 
 ## Navigation
 
-`src/layout/Shell.tsx` renders a Sonarr-style layout: a fixed dark sidebar (220px, dark in both
+`src/layout/Shell.tsx` picks the chrome from the [UI mode](#mobile-mode): `DesktopShell` (below) or `MobileShell`. `DesktopShell` is a Sonarr-style layout: a fixed dark sidebar (220px, dark in both
 themes) with the logo, the primary entries (Home, Library, Groups, Search, Discover, Calendar,
 Stats) and Settings pinned at the bottom, and a slim header above the content with the section
 name, theme toggle, user name and *Sign out* (local mode). The active entry has a coloured left
@@ -81,6 +82,60 @@ The offline banner and install hint sit under the header.
 Settings is a single entry; its pages are route-based tabs, see [ui-settings](ui-settings.md#tabs).
 The old `/automation` and `/import-export` URLs redirect to `/settings/automation` and
 `/settings/import-export` (query string and hash kept).
+
+## Mobile mode
+
+The frontend has two layouts, **desktop** and **mobile**. Which one is used is the *UI mode*:
+`useUiMode()` (`src/ui/useUiMode.ts`) returns `{ mode, setting, detected, setSetting }`, where
+`setting` is what the user chose (**Auto**, **Mobile** or **Desktop**), `detected` is what Auto
+would pick right now and `mode` is the layout in use. `UiModeProvider` (mounted once, as the root
+route element in `src/routes.tsx`) keeps it up to date and mirrors `mode` onto
+`<html data-ui-mode="mobile|desktop">`. `useIsMobile()` is the shorthand for `mode === "mobile"`.
+
+**Detection (Auto).** Mobile when the viewport is narrower than 768px (`(max-width: 767.98px)`)
+**or** the device is touch-first (`(pointer: coarse) and (hover: none)`); desktop otherwise. Both
+are `matchMedia` queries with change listeners (`src/ui/detect.ts`), so a window resized across
+the breakpoint or a rotated phone switches layout without a reload. There is no user-agent
+sniffing.
+
+**Override.** *Settings > General > Display > Layout* (Auto / Mobile / Desktop) is stored per user
+on the server (`ui_mode` in `GET` / `PATCH /api/me/preferences`, in the generic `user_preference`
+table, so no migration) and mirrored in the `lumtracker_ui` cookie (`{"mode":"mobile"}`, one year,
+`SameSite=Lax`, `Secure` over https; `src/ui/prefs.ts`, same pattern as the library cookie). The
+provider starts from the cookie, so the first paint already uses the saved mode; once the
+preferences have loaded the server value wins and the cookie is rewritten (`UiModeSync`, so another
+device's choice reaches this one). A missing or corrupt cookie reads as Auto. Forcing Mobile on a
+desktop browser gives a centred, phone-width (480px) column; forcing Desktop on a phone gives the
+normal responsive desktop layout (hamburger menu, no horizontal scrolling).
+
+**Escape hatch.** The footer of the mobile layout has *Switch to desktop view*; the desktop footer
+shows *Switch to mobile view* whenever Auto would pick mobile (a narrow window or a phone forced to
+desktop). Both save the choice like the setting does (`useSetUiMode`).
+
+**What the mobile layout does** (`src/layout/MobileShell.tsx`): a slim top bar (page title, back
+button on detail pages, theme toggle), a bottom tab bar (Home, Library, Search, Calendar, *More*;
+`MOBILE_TAB_PATHS` in `src/navigation.ts`) and a *More* sheet with the other `NAV_ITEMS` (Groups,
+Discover, Stats, Settings) and sign-out. Controls are at least 44px (a rule in `src/index.css`
+keyed on `data-ui-mode`, plus component classes), nothing is hover-only, the bar and sheets honour
+`env(safe-area-inset-*)` (the viewport meta has `viewport-fit=cover`) and use `dvh` so the on-screen
+keyboard does not shift them. The offline banner, install hint, offline queue and +1 sync are
+shared with the desktop layout. Page headings (`PageTitle`) are screen-reader-only because the top
+bar shows the title. Specific changes:
+
+- Library: always a single-column list with progress bars and collapsed season rows; filter, sort,
+  grouping and hide-completed move into a bottom sheet (*Filter and sort*) next to the search box.
+- Media page: sections (`Section`) are accordions in the usual order, *Genres and tags* and *Your
+  library* open, the rest closed, under a compact poster and title header.
+- Forms (`FormSheet`): the automation rule form and the connector form open as full-screen sheets.
+
+**Adding a mobile layout to a page.** Prefer one component that switches on `useIsMobile()` over
+two pages, and avoid raw media queries for what the mode controls (Tailwind `sm:`/`md:` classes
+are still fine for ordinary responsiveness inside one layout). The building blocks:
+`components/Section` (heading on desktop, accordion on mobile), `components/Sheet` (`bottom` or
+`full` modal sheet, Escape/backdrop/close button), `components/FormSheet` (inline on desktop, full
+sheet on mobile), `components/PageTitle`. In tests, `mockViewport({ narrow, touch })` from
+`src/test/utils.tsx` fakes `matchMedia` for the detection queries (and `set` simulates a resize);
+without it jsdom matches nothing, so tests get the desktop layout.
 
 ## Home
 
