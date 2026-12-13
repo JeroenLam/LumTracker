@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import { PageTitle } from "@/components/PageTitle";
 import { BecausePicker } from "@/features/discover/BecausePicker";
 import { DiscoverResults } from "@/features/discover/DiscoverResults";
 import { MediaTypeTabs } from "@/features/search/MediaTypeTabs";
@@ -40,7 +41,7 @@ export function DiscoverPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Discover</h1>
+      <PageTitle>Discover</PageTitle>
       <div role="tablist" aria-label="Discovery lists" className="flex flex-wrap gap-1">
         {TABS.map((t) => (
           <button

@@ -80,7 +80,9 @@ describe("settings tabs", () => {
     expect(within(tabs).getAllByRole("link").map((l) => l.textContent)).toEqual([
       "General", "Automation", "Import / export", "Integrations",
     ]);
-    expect(within(tabs).getByRole("link", { name: "General" })).toHaveAttribute("aria-current", "page");
+    await waitFor(() =>
+      expect(within(tabs).getByRole("link", { name: "General" })).toHaveAttribute("aria-current", "page"),
+    );
     expect(within(tabs).getByRole("link", { name: "Automation" })).not.toHaveAttribute("aria-current");
   });
 

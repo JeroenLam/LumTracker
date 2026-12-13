@@ -74,7 +74,7 @@ export function ContinueCard({ item, onStep, busy }: Props) {
             disabled={busy}
             onClick={() => onStep(item)}
             aria-label={type.single ? `Mark ${title} as watched` : `Mark ${label} of ${title} as ${type.verb.toLowerCase()}`}
-            className="min-h-10 min-w-16 rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-12 min-w-20 rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {type.single ? "Watched" : "+1"}
           </button>

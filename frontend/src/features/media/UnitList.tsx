@@ -1,3 +1,4 @@
+import { Section } from "@/components/Section";
 import { useState } from "react";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { mediaType } from "@/config/mediaTypes";
@@ -61,16 +62,13 @@ export function UnitList({ media, entryId, completedIds, seasonScores }: Props) 
 
   if (groups.length === 0) {
     return (
-      <section aria-labelledby="units-heading" className="space-y-2">
-        <h2 id="units-heading" className="text-lg font-semibold">
-          {cap(type.unit.plural)}
-        </h2>
+      <Section id="units-heading" title={cap(type.unit.plural)}>
         <p className="text-sm text-slate-500">
           {media.unit_count
             ? `${media.unit_count} ${type.unit.plural}, individual entries are not known yet.`
             : "No units known yet."}
         </p>
-      </section>
+      </Section>
     );
   }
 
@@ -87,10 +85,7 @@ export function UnitList({ media, entryId, completedIds, seasonScores }: Props) 
   };
 
   return (
-    <section aria-labelledby="units-heading" className="space-y-4">
-      <h2 id="units-heading" className="text-lg font-semibold">
-        Units
-      </h2>
+    <Section id="units-heading" title="Units" className="space-y-4">
       {entryId === null && (
         <p className="text-sm text-slate-500">Add this to your library to track individual units.</p>
       )}
@@ -154,7 +149,7 @@ export function UnitList({ media, entryId, completedIds, seasonScores }: Props) 
           />
         );
       })}
-    </section>
+    </Section>
   );
 }
 

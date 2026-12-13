@@ -50,3 +50,6 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
   { to: "/settings/import-export", label: "Import / export" },
   { to: "/settings/integrations", label: "Integrations", adminOnly: true },
 ];
+
+/** Destinations with their own tab in the mobile bottom bar; every other entry lives under "More". */
+export const MOBILE_TAB_PATHS: readonly string[] = ["/home", "/library", "/search", "/calendar"];

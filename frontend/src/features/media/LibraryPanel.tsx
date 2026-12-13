@@ -1,3 +1,4 @@
+import { Section } from "@/components/Section";
 import { useState, type FormEvent } from "react";
 import { RelinkPanel } from "./RelinkPanel";
 import { ErrorMessage } from "@/components/ErrorMessage";
@@ -33,13 +34,12 @@ export function LibraryPanel({
   entry: UseQueryResult<EntryDetail>;
 }) {
   return (
-    <section
-      aria-labelledby="library-heading"
+    <Section
+      id="library-heading"
+      title="Your library"
+      defaultOpen
       className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800"
     >
-      <h2 id="library-heading" className="text-lg font-semibold">
-        Your library
-      </h2>
       {media.library_entry_id === null ? (
         <AddForm media={media} />
       ) : entry.isPending ? (
@@ -53,7 +53,7 @@ export function LibraryPanel({
           entry={entry.data}
         />
       )}
-    </section>
+    </Section>
   );
 }
 

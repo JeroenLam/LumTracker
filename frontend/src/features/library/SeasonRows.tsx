@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useIsMobile } from "@/ui/useUiMode";
 import { seasonName } from "@/features/media/units";
 import { useMarkSeason, type Entry, type SeasonSummary } from "./api";
 import { hasSeasons, orderedSeasons } from "./seasons";
@@ -30,6 +31,7 @@ interface RowsProps {
 /** One row per season: episodes done/total, a progress bar, state, score and a quick mark-watched toggle. */
 export function SeasonRows({ entry, readOnly = false, id }: RowsProps) {
   const mark = useMarkSeason(entry.id);
+  const mobile = useIsMobile();
   const seasons = orderedSeasons(entry.seasons ?? []);
   if (seasons.length === 0) return null;
   return (
@@ -80,7 +82,9 @@ export function SeasonRows({ entry, readOnly = false, id }: RowsProps) {
                   mark.mutate({ season: s.season_number, completed: !done })
                 }
                 aria-label={`Mark ${name} of ${entry.media.title} as ${done ? "unwatched" : "watched"}`}
-                className="rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+                className={`rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800${
+                  mobile ? " min-h-11 min-w-16" : ""
+                }`}
               >
                 {done ? "Unwatch" : "Watched"}
               </button>
@@ -113,6 +117,7 @@ export function SeasonsToggle({
   title,
   controls,
 }: ToggleProps) {
+  const mobile = useIsMobile();
   return (
     <button
       type="button"
@@ -120,7 +125,9 @@ export function SeasonsToggle({
       aria-controls={controls}
       aria-label={`${expanded ? "Hide" : "Show"} seasons of ${title}`}
       onClick={onToggle}
-      className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+      className={`inline-flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800${
+        mobile ? " min-h-11 px-3" : ""
+      }`}
     >
       <svg
         aria-hidden="true"

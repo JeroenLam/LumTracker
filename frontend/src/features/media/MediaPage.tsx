@@ -1,3 +1,5 @@
+import { Section } from "@/components/Section";
+import { useIsMobile } from "@/ui/useUiMode";
 import { Link, useParams } from "react-router-dom";
 import { ApiError } from "@/api/client";
 import { ErrorMessage } from "@/components/ErrorMessage";
@@ -40,6 +42,7 @@ export function MediaPage() {
 
 function Detail({ media }: { media: MediaDetail }) {
   const entry = useEntryDetail(media.library_entry_id);
+  const mobile = useIsMobile();
   const completed = new Set(entry.data?.completed_unit_ids ?? []);
   const seasonScores = new Map((entry.data?.season_scores ?? []).map((s) => [s.season_number, s.score]));
   const cover = media.images.find((i) => i.kind === "cover" || i.kind === "poster");
@@ -70,23 +73,23 @@ function Detail({ media }: { media: MediaDetail }) {
   ];
 
   return (
-    <article className="space-y-6">
+    <article className={mobile ? "space-y-3" : "space-y-6"}>
       {banner && (
-        <img src={banner.url} alt="" className="h-32 w-full rounded-lg object-cover sm:h-48" />
+        <img src={banner.url} alt="" className={`w-full rounded-lg object-cover ${mobile ? "h-24" : "h-32 sm:h-48"}`} />
       )}
-      <header className="flex flex-col gap-4 sm:flex-row">
+      <header className={`flex gap-4 ${mobile ? "gap-3" : "flex-col sm:flex-row"}`}>
         {cover ? (
-          <img src={cover.url} alt={`Cover of ${media.title}`} className="w-40 shrink-0 self-start rounded-lg object-cover" />
+          <img src={cover.url} alt={`Cover of ${media.title}`} className={`shrink-0 self-start rounded-lg object-cover ${mobile ? "w-28" : "w-40"}`} />
         ) : (
           <div
             aria-hidden="true"
-            className="flex h-56 w-40 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-4xl text-slate-400 dark:bg-slate-800"
+            className={`flex shrink-0 ${mobile ? "h-40 w-28" : "h-56 w-40"} items-center justify-center rounded-lg bg-slate-200 text-4xl text-slate-400 dark:bg-slate-800`}
           >
             {media.title.charAt(0).toUpperCase()}
           </div>
         )}
         <div className="min-w-0 space-y-3">
-          <h1 className="text-2xl font-bold">{media.title}</h1>
+          <h1 className={mobile ? "text-xl font-bold" : "text-2xl font-bold"}>{media.title}</h1>
           {entry.data && (
             <p className="text-sm text-slate-500">In your library: {statusLabel(entry.data.status)}</p>
           )}
@@ -104,10 +107,12 @@ function Detail({ media }: { media: MediaDetail }) {
       </header>
 
       {(media.genres.length > 0 || media.tags.length > 0) && (
-        <section aria-labelledby="tags-heading" className="space-y-2">
-          <h2 id="tags-heading" className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Genres and tags
-          </h2>
+        <Section
+          id="tags-heading"
+          title="Genres and tags"
+          defaultOpen
+          headingClass="text-xs font-medium uppercase tracking-wide text-slate-500"
+        >
           <ul className="flex flex-wrap gap-1.5 text-xs">
             {media.genres.map((g) => (
               <li key={`g-${g}`} className="rounded-full bg-brand-100 px-2 py-0.5 text-brand-800 dark:bg-slate-800 dark:text-slate-200">
@@ -120,7 +125,7 @@ function Detail({ media }: { media: MediaDetail }) {
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       )}
 
       <LibraryPanel media={media} entry={entry} />
@@ -135,32 +140,23 @@ function Detail({ media }: { media: MediaDetail }) {
       {hasTmdbId(media) && <WhereToWatch mediaId={media.id} />}
 
       {media.description && (
-        <section aria-labelledby="desc-heading" className="space-y-1">
-          <h2 id="desc-heading" className="text-lg font-semibold">
-            Description
-          </h2>
+        <Section id="desc-heading" title="Description" className="space-y-1">
           <p className="whitespace-pre-line text-sm leading-relaxed">{media.description}</p>
-        </section>
+        </Section>
       )}
 
       {aliases.length > 0 && (
-        <section aria-labelledby="aka-heading" className="space-y-1">
-          <h2 id="aka-heading" className="text-lg font-semibold">
-            Also known as
-          </h2>
+        <Section id="aka-heading" title="Also known as" className="space-y-1">
           <ul aria-label="Alternative titles" className="space-y-0.5 text-sm text-slate-600 dark:text-slate-400">
             {aliases.map((t) => (
               <li key={t}>{t}</li>
             ))}
           </ul>
-        </section>
+        </Section>
       )}
 
       {credits.length > 0 && (
-        <section aria-labelledby="credits-heading" className="space-y-1">
-          <h2 id="credits-heading" className="text-lg font-semibold">
-            Credits
-          </h2>
+        <Section id="credits-heading" title="Credits" className="space-y-1">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             {credits.map(([role, names]) => (
               <div key={role} className="contents">
@@ -169,14 +165,11 @@ function Detail({ media }: { media: MediaDetail }) {
               </div>
             ))}
           </dl>
-        </section>
+        </Section>
       )}
 
       {media.external_ids.length > 0 && (
-        <section aria-labelledby="src-heading" className="space-y-1">
-          <h2 id="src-heading" className="text-lg font-semibold">
-            Sources
-          </h2>
+        <Section id="src-heading" title="Sources" className="space-y-1">
           <ul className="space-y-1 text-sm">
             {media.external_ids.map((x) => (
               <li key={`${x.provider}-${x.external_id}`}>
@@ -191,7 +184,7 @@ function Detail({ media }: { media: MediaDetail }) {
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       )}
 
       <FranchisePanel mediaId={media.id} />
@@ -199,10 +192,7 @@ function Detail({ media }: { media: MediaDetail }) {
       <SimilarWorks mediaId={media.id} />
 
       {media.relations.length > 0 && (
-        <section aria-labelledby="rel-heading" className="space-y-1">
-          <h2 id="rel-heading" className="text-lg font-semibold">
-            Related
-          </h2>
+        <Section id="rel-heading" title="Related" className="space-y-1">
           <ul className="space-y-1 text-sm">
             {media.relations.map((r) => (
               <li key={`${r.relation_type}-${r.media.id}`}>
@@ -213,7 +203,7 @@ function Detail({ media }: { media: MediaDetail }) {
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       )}
     </article>
   );

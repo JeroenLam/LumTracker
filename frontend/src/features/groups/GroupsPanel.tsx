@@ -1,3 +1,4 @@
+import { Section } from "@/components/Section";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ErrorMessage } from "@/components/ErrorMessage";
@@ -29,13 +30,11 @@ export function GroupsPanel({
   );
   const member = current?.members.find((m) => m.entry.id === entryId);
   return (
-    <section
-      aria-labelledby="groups-heading"
+    <Section
+      id="groups-heading"
+      title="Groups"
       className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800"
     >
-      <h2 id="groups-heading" className="text-lg font-semibold">
-        Groups
-      </h2>
       {current && member ? (
         <p className="text-sm">
           In the group{" "}
@@ -57,7 +56,7 @@ export function GroupsPanel({
         current={current}
         all={groups.data}
       />
-    </section>
+    </Section>
   );
 }
 

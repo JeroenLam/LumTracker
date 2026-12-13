@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
+import { Sheet } from "@/components/Sheet";
+import { useIsMobile } from "@/ui/useUiMode";
 import { MEDIA_TYPES } from "@/config/mediaTypes";
 import { useOnline } from "@/pwa/useOnline";
 import { entriesOf, useGroupedLibrary } from "@/features/groups/api";
@@ -15,6 +17,7 @@ import {
 import type { Entry } from "./api";
 import { EntryItem } from "./EntryItem";
 import {
+  DEFAULT_SORT,
   isDescending,
   PAGE_SIZE,
   parseParams,
@@ -59,6 +62,7 @@ function DebouncedInput({
       aria-label={label}
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => draft !== value && onCommit(draft)}
       className={field}
     />
   );
@@ -112,7 +116,12 @@ export function LibraryView() {
     hideCompleted: savedHide,
   };
   const params = parseParams(sp, saved);
-  const [view, setView] = useViewMode();
+  const [savedView, setView] = useViewMode();
+  const mobile = useIsMobile();
+  // The mobile layout is always a single-column list.
+  const view: ViewMode = mobile ? "list" : savedView;
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const touch = mobile ? " [&_button]:min-h-11" : "";
   const flat = useLibraryList(params);
   const grouped = useLibraryFranchises(params);
   // Both hooks share the page/filter state; only the active one is fetched.
@@ -190,6 +199,12 @@ export function LibraryView() {
     : params.group
       ? (grouped.data?.items ?? []).flatMap((g) => g.entries)
       : (flat.data?.items ?? []);
+  const activeFilters = [
+    params.genre,
+    params.hideCompleted,
+    params.group,
+    params.sort !== DEFAULT_SORT || params.dir !== "",
+  ].filter(Boolean).length;
   const genres = [...new Set(shown.flatMap((e) => e.media.genres))].sort();
 
   return (
@@ -197,7 +212,7 @@ export function LibraryView() {
       <div
         role="tablist"
         aria-label="Status"
-        className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1"
+        className={`-mx-4 flex gap-1 overflow-x-auto px-4 pb-1${touch}`}
       >
         {tabs.map((t) => {
           const active = params.status === t.id;
@@ -226,7 +241,7 @@ export function LibraryView() {
       <div
         role="group"
         aria-label="Media type"
-        className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1"
+        className={`-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1${touch}`}
       >
         {typeChips.map((t) => {
           const active = params.type === t.id;
@@ -251,85 +266,195 @@ export function LibraryView() {
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <DebouncedInput
-          type="search"
-          label="Search library"
-          placeholder="Filter by title"
-          value={params.q}
-          onCommit={(q) => patch({ q }, true)}
-        />
-        <DebouncedInput
-          label="Genre"
-          placeholder="Genre"
-          list="library-genres"
-          value={params.genre}
-          onCommit={(genre) => patch({ genre }, true)}
-        />
-        <datalist id="library-genres">
-          {genres.map((g) => (
-            <option key={g} value={g} />
-          ))}
-        </datalist>
-        <select
-          aria-label="Sort by"
-          value={params.sort}
-          onChange={(e) =>
-            patch({ sort: e.target.value as LibraryParams["sort"], dir: "" })
-          }
-          className={field}
-        >
-          {SORTS.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          onClick={() => patch({ dir: isDescending(params) ? "asc" : "desc" })}
-          aria-label={
-            isDescending(params)
-              ? "Descending, switch to ascending"
-              : "Ascending, switch to descending"
-          }
-          className={field}
-        >
-          {isDescending(params) ? "↓" : "↑"}
-        </button>
-        <button
-          type="button"
-          aria-pressed={params.group}
-          onClick={() => chooseMode(params.group ? "none" : "franchise")}
-          className={`${field} ${params.group ? "!bg-brand-600 !text-white" : ""}`}
-        >
-          Group by franchise
-        </button>
-        <button
-          type="button"
-          aria-pressed={params.groups}
-          onClick={() => chooseMode(params.groups ? "none" : "custom")}
-          className={`${field} ${params.groups ? "!bg-brand-600 !text-white" : ""}`}
-        >
-          My groups
-        </button>
-        <button
-          type="button"
-          aria-pressed={params.hideCompleted}
-          title={
-            params.status === "completed"
-              ? "Not applied while the Completed tab is selected"
-              : "Leave completed entries out of the library"
-          }
-          onClick={() => patch({ hideCompleted: !params.hideCompleted })}
-          className={`${field} ${params.hideCompleted ? "!bg-brand-600 !text-white" : ""}`}
-        >
-          Hide completed
-        </button>
-        <div className="ml-auto">
-          <ViewToggle view={view} onChange={setView} />
+      {mobile ? (
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1 [&_input]:min-h-11 [&_input]:w-full">
+            <DebouncedInput
+              type="search"
+              label="Search library"
+              placeholder="Filter by title"
+              value={params.q}
+              onCommit={(q) => patch({ q }, true)}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            aria-haspopup="dialog"
+            className={`${field} min-h-11 shrink-0 px-4 font-medium`}
+          >
+            Filter and sort
+            {activeFilters > 0 && (
+              <span className="ml-1.5 rounded-full bg-brand-600 px-1.5 text-xs text-white">
+                {activeFilters}
+              </span>
+            )}
+          </button>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <DebouncedInput
+            type="search"
+            label="Search library"
+            placeholder="Filter by title"
+            value={params.q}
+            onCommit={(q) => patch({ q }, true)}
+          />
+          <DebouncedInput
+            label="Genre"
+            placeholder="Genre"
+            list="library-genres"
+            value={params.genre}
+            onCommit={(genre) => patch({ genre }, true)}
+          />
+          <datalist id="library-genres">
+            {genres.map((g) => (
+              <option key={g} value={g} />
+            ))}
+          </datalist>
+          <select
+            aria-label="Sort by"
+            value={params.sort}
+            onChange={(e) =>
+              patch({ sort: e.target.value as LibraryParams["sort"], dir: "" })
+            }
+            className={field}
+          >
+            {SORTS.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() =>
+              patch({ dir: isDescending(params) ? "asc" : "desc" })
+            }
+            aria-label={
+              isDescending(params)
+                ? "Descending, switch to ascending"
+                : "Ascending, switch to descending"
+            }
+            className={field}
+          >
+            {isDescending(params) ? "↓" : "↑"}
+          {mobile && (isDescending(params) ? " Descending" : " Ascending")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={params.group}
+            onClick={() => chooseMode(params.group ? "none" : "franchise")}
+            className={`${field} ${params.group ? "!bg-brand-600 !text-white" : ""}`}
+          >
+            Group by franchise
+          </button>
+          <button
+            type="button"
+            aria-pressed={params.groups}
+            onClick={() => chooseMode(params.groups ? "none" : "custom")}
+            className={`${field} ${params.groups ? "!bg-brand-600 !text-white" : ""}`}
+          >
+            My groups
+          </button>
+          <button
+            type="button"
+            aria-pressed={params.hideCompleted}
+            title={
+              params.status === "completed"
+                ? "Not applied while the Completed tab is selected"
+                : "Leave completed entries out of the library"
+            }
+            onClick={() => patch({ hideCompleted: !params.hideCompleted })}
+            className={`${field} ${params.hideCompleted ? "!bg-brand-600 !text-white" : ""}`}
+          >
+            Hide completed
+          </button>
+          <div className="ml-auto">
+            <ViewToggle view={view} onChange={setView} />
+          </div>
+        </div>
+      )}
+
+      {mobile && filtersOpen && (
+        <Sheet title="Filter and sort" onClose={() => setFiltersOpen(false)}>
+          <div className="flex flex-col gap-3 [&_button]:min-h-11 [&_input]:min-h-11 [&_select]:min-h-11 [&_input]:w-full">
+            <DebouncedInput
+              label="Genre"
+              placeholder="Genre"
+              list="library-genres"
+              value={params.genre}
+              onCommit={(genre) => patch({ genre }, true)}
+            />
+            <datalist id="library-genres">
+              {genres.map((g) => (
+                <option key={g} value={g} />
+              ))}
+            </datalist>
+            <select
+              aria-label="Sort by"
+              value={params.sort}
+              onChange={(e) =>
+                patch({
+                  sort: e.target.value as LibraryParams["sort"],
+                  dir: "",
+                })
+              }
+              className={field}
+            >
+              {SORTS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() =>
+                patch({ dir: isDescending(params) ? "asc" : "desc" })
+              }
+              aria-label={
+                isDescending(params)
+                  ? "Descending, switch to ascending"
+                  : "Ascending, switch to descending"
+              }
+              className={field}
+            >
+              {isDescending(params) ? "↓" : "↑"}
+          {mobile && (isDescending(params) ? " Descending" : " Ascending")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={params.group}
+              onClick={() => chooseMode(params.group ? "none" : "franchise")}
+              className={`${field} ${params.group ? "!bg-brand-600 !text-white" : ""}`}
+            >
+              Group by franchise
+            </button>
+            <button
+              type="button"
+              aria-pressed={params.groups}
+              onClick={() => chooseMode(params.groups ? "none" : "custom")}
+              className={`${field} ${params.groups ? "!bg-brand-600 !text-white" : ""}`}
+            >
+              My groups
+            </button>
+            <button
+              type="button"
+              aria-pressed={params.hideCompleted}
+              title={
+                params.status === "completed"
+                  ? "Not applied while the Completed tab is selected"
+                  : "Leave completed entries out of the library"
+              }
+              onClick={() => patch({ hideCompleted: !params.hideCompleted })}
+              className={`${field} ${params.hideCompleted ? "!bg-brand-600 !text-white" : ""}`}
+            >
+              Hide completed
+            </button>
+          </div>
+        </Sheet>
+      )}
 
       {update.isError && <ErrorMessage error={update.error} />}
 
@@ -421,7 +546,7 @@ export function LibraryView() {
           )}
           <nav
             aria-label="Pagination"
-            className="flex items-center justify-between gap-2 text-sm"
+            className={`flex items-center justify-between gap-2 text-sm${touch}`}
           >
             <button
               type="button"
