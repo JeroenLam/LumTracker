@@ -78,4 +78,60 @@ describe("ReleaseBadges", () => {
     );
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("shows the latest chapter with source and age next to the behind badge", () => {
+    const manga = {
+      media_type: "manga",
+      airing: true,
+      next_release: null,
+      latest_chapter: 1123,
+      latest_chapter_source: "mangaupdates",
+      latest_chapter_at: new Date(2026, 5, 1, 12, 0).toISOString(),
+    };
+    render(<ReleaseBadges entry={entry({ behind: 4 }, manga)} now={NOW} />);
+    expect(screen.getByTestId("behind-badge")).toHaveTextContent("4 behind");
+    const badge = screen.getByTestId("latest-chapter-badge");
+    expect(badge).toHaveTextContent("ch. 1123 (MangaUpdates, 2 days ago)");
+    expect(badge.title).toBe(
+      "Latest released chapter: ch. 1123 (MangaUpdates, 2 days ago)",
+    );
+    expect(
+      screen
+        .getByTestId("behind-badge")
+        .compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("shows the latest chapter alone and hides it for dropped entries and other types", () => {
+    const manga = {
+      media_type: "manga",
+      airing: false,
+      next_release: null,
+      latest_chapter: 12.5,
+      latest_chapter_source: "mangadex",
+      latest_chapter_at: null,
+    };
+    const { unmount } = render(
+      <ReleaseBadges entry={entry({ behind: 0 }, manga)} now={NOW} />,
+    );
+    expect(screen.getByTestId("latest-chapter-badge")).toHaveTextContent(
+      "ch. 12.5 (MangaDex)",
+    );
+    unmount();
+    const hidden = render(
+      <ReleaseBadges
+        entry={entry({ behind: 0, status: "dropped" }, manga)}
+        now={NOW}
+      />,
+    );
+    expect(hidden.container).toBeEmptyDOMElement();
+    hidden.unmount();
+    const anime = render(
+      <ReleaseBadges
+        entry={entry({ behind: 0 }, { ...manga, media_type: "anime" })}
+        now={NOW}
+      />,
+    );
+    expect(anime.container).toBeEmptyDOMElement();
+  });
 });

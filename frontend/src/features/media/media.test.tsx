@@ -32,6 +32,9 @@ function media(over: Record<string, unknown> = {}) {
     season: "FALL",
     season_year: 2023,
     unit_count: 3,
+    latest_chapter: null,
+    latest_chapter_source: null,
+    latest_chapter_at: null,
     volume_count: null,
     unit_duration_minutes: 24,
     country_of_origin: "JP",
@@ -92,6 +95,33 @@ describe("media detail page", () => {
     expect(screen.getByRole("link", { name: "anilist" })).toHaveAttribute("href", "https://anilist.co/anime/154587");
     expect(screen.getByRole("img", { name: "Cover of Frieren" })).toBeInTheDocument();
     expect(screen.getByText("Fall 2023")).toBeInTheDocument();
+  });
+
+  it("shows the latest chapter with its source and age for manga", async () => {
+    const when = new Date(Date.now() - 2 * 86_400_000).toISOString();
+    mockApi({
+      ...auth,
+      "GET /api/media/5": ok(
+        media({
+          media_type: "manga",
+          unit_count: null,
+          latest_chapter: 1123,
+          latest_chapter_source: "mangaupdates",
+          latest_chapter_at: when,
+        }),
+      ),
+    });
+    renderApp("/media/5");
+    await screen.findByRole("heading", { level: 1, name: "Frieren" });
+    expect(screen.getByText("Latest chapter")).toBeInTheDocument();
+    expect(screen.getByText("ch. 1123 (MangaUpdates, 2 days ago)")).toBeInTheDocument();
+  });
+
+  it("omits the latest chapter row when none is known", async () => {
+    mockApi({ ...auth, "GET /api/media/5": ok(media()) });
+    renderApp("/media/5");
+    await screen.findByRole("heading", { level: 1, name: "Frieren" });
+    expect(screen.queryByText("Latest chapter")).toBeNull();
   });
 
   it("links relations to the related media page", async () => {

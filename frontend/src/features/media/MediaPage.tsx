@@ -4,6 +4,7 @@ import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
 import { mediaType } from "@/config/mediaTypes";
 import { statusLabel } from "@/features/library/statuses";
+import { latestChapter } from "@/features/library/release";
 import { useEntryDetail, useMedia, type MediaDetail } from "./api";
 import { MediaIntegrations } from "@/features/integrations/MediaIntegrations";
 import { GroupsPanel } from "@/features/groups/GroupsPanel";
@@ -63,6 +64,7 @@ function Detail({ media }: { media: MediaDetail }) {
     ["Start", media.start_date],
     ["End", media.end_date],
     ["Units", media.unit_count ? String(media.unit_count) : null],
+    ["Latest chapter", latestChapter(media)?.detail ?? null],
     ["Volumes", media.volume_count ? String(media.volume_count) : null],
     ["Average score", media.average_score !== null ? String(media.average_score) : null],
   ];
