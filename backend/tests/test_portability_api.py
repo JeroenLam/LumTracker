@@ -662,20 +662,28 @@ def test_jobs_are_private_to_their_owner(c: TestClient, world: World) -> None:
     mal_world(c, world)
     job = run_import(c, "mal", MAL_ANIME)
     c.post("/api/users", json={"username": "bob", "password": PASSWORD})
-    bob = TestClient(c.app)  # shares the running app (no second lifespan)
-    assert (
-        bob.post("/api/auth/login", json={"username": "bob", "password": PASSWORD}).status_code
-        == 200
-    )
-    assert bob.get(f"/api/import/jobs/{job['id']}").status_code == 404
-    assert bob.get("/api/import/jobs/nope").status_code == 404
-    assert bob.get("/api/library").json()["total"] == 0
-    assert c.get(f"/api/import/jobs/{job['id']}").status_code == 200
+
+    # Switch users on the *same* client. A second ``TestClient(c.app)`` that is not entered
+    # runs every request on a throw-away event loop, and an import job started there is still
+    # pending when that loop closes: its cancelled session clean-up then races the database
+    # worker thread and could hang the whole suite (seen intermittently in CI).
+    def sign_in(username: str) -> None:
+        assert c.post("/api/auth/logout").status_code == 204
+        r = c.post("/api/auth/login", json={"username": username, "password": PASSWORD})
+        assert r.status_code == 200
+
+    sign_in("bob")
+    assert c.get(f"/api/import/jobs/{job['id']}").status_code == 404
+    assert c.get("/api/import/jobs/nope").status_code == 404
+    assert c.get("/api/library").json()["total"] == 0
     # bob's own import lands in bob's library only, and runs although alice's finished
-    r = upload(bob, "/api/import/commit", "mal", MAL_ANIME)
-    assert r.status_code == 202
-    exported = bob.get("/api/export").json()
-    assert exported["entries"] is not None
+    bob_job = run_import(c, "mal", MAL_ANIME)
+    assert bob_job["id"] != job["id"]
+    assert c.get("/api/export").json()["entries"] is not None
+    assert c.get("/api/library").json()["total"] == 3
+    sign_in("admin")
+    assert c.get(f"/api/import/jobs/{job['id']}").status_code == 200
+    assert c.get(f"/api/import/jobs/{bob_job['id']}").status_code == 404
     assert c.get("/api/library").json()["total"] == 3
 
 
