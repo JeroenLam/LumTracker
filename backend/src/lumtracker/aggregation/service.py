@@ -31,10 +31,12 @@ from lumtracker.aggregation.matching import (
     is_plausible_match,
 )
 from lumtracker.aggregation.merge import (
+    DEFAULT_LATEST_CHAPTER_ORDER,
     FieldPriorities,
     MergedMedia,
     merge_details,
     merge_units,
+    pick_latest_chapter,
 )
 from lumtracker.aggregation.policy import RefreshKind, RefreshPolicy
 from lumtracker.config import AggregationSettings
@@ -54,6 +56,7 @@ from lumtracker.models import (
 from lumtracker.models.enums import ImageKind, MediaType
 from lumtracker.models.types import utcnow
 from lumtracker.providers import (
+    LatestChapter,
     MediaDetails,
     MetadataProvider,
     NotFound,
@@ -155,7 +158,11 @@ class AggregationService:
     @property
     def priorities(self) -> FieldPriorities:
         """Field priorities: provider priority order plus configured overrides."""
-        return FieldPriorities(tuple(self._registry.names()), self._settings.field_priority)
+        overrides = {
+            "latest_chapter": DEFAULT_LATEST_CHAPTER_ORDER,
+            **self._settings.field_priority,
+        }
+        return FieldPriorities(tuple(self._registry.names()), overrides)
 
     async def _timed[T](self, awaitable: Awaitable[T]) -> T:
         return await asyncio.wait_for(awaitable, self._settings.provider_timeout)
@@ -375,6 +382,54 @@ class AggregationService:
                 per_provider[p.name] = result
         return per_provider, warnings
 
+    async def _fetch_latest(
+        self, media_type: MediaType, ids: Mapping[str, str]
+    ) -> tuple[dict[str, LatestChapter], list[str]]:
+        """Ask every provider that reports a latest chapter and knows this work."""
+        warnings: list[str] = []
+        targets = [
+            (p, ids[canonical_namespace(p.name)])
+            for p in self._registry.enabled(media_type)
+            if p.capabilities.has_latest_chapter and canonical_namespace(p.name) in ids
+        ]
+
+        async def one(p: MetadataProvider, ref: str) -> LatestChapter | None | str:
+            try:
+                return await self._timed(p.latest_chapter(ref, media_type))
+            except (ProviderError, TimeoutError) as exc:
+                return f"{p.display_name}: latest chapter unavailable ({exc})"
+
+        results = await asyncio.gather(*(one(p, ref) for p, ref in targets))
+        found: dict[str, LatestChapter] = {}
+        for (p, _), result in zip(targets, results, strict=True):
+            if isinstance(result, str):
+                warnings.append(result)
+            elif result is not None:
+                found[p.name] = result
+        return found, warnings
+
+    def _apply_latest(self, media: Media, found: Mapping[str, LatestChapter]) -> bool:
+        """Store the preferred latest chapter on ``media``; ``True`` when one was available.
+
+        Nothing found leaves the stored value alone (a failed source must not erase it). A
+        different source that reports a *lower* number than the stored one does not replace it:
+        the fallback would otherwise drag the count down whenever the better source is down.
+        """
+        chosen = pick_latest_chapter(found, self.priorities)
+        if chosen is None:
+            return False
+        stored = media.latest_chapter
+        if (
+            stored is not None
+            and chosen.number < stored
+            and chosen.provider != media.latest_chapter_source
+        ):
+            return True
+        media.latest_chapter = chosen.number
+        media.latest_chapter_source = chosen.provider
+        media.latest_chapter_at = chosen.released_at
+        return True
+
     async def _build(
         self,
         session: AsyncSession,
@@ -395,11 +450,14 @@ class AggregationService:
         per_provider_units, unit_warnings = await self._fetch_units(media_type, ids)
         warnings.extend(unit_warnings)
         units = merge_units(per_provider_units, self.priorities)
+        latest, latest_warnings = await self._fetch_latest(media_type, ids)
+        warnings.extend(latest_warnings)
 
         now = self._clock()
         media = existing[0] if existing else None
         created = media is None
         media = await self._persist(session, media, merged, warnings, now)
+        self._apply_latest(media, latest)
         if per_provider_units or not any(
             p.capabilities.has_units for p in self._registry.enabled(media_type)
         ):
@@ -421,6 +479,11 @@ class AggregationService:
         self, session: AsyncSession, media: Media, known: Mapping[str, str]
     ) -> MaterializeResult:
         per_provider, warnings = await self._fetch_units(media.media_type, known)
+        latest, latest_warnings = await self._fetch_latest(media.media_type, known)
+        warnings.extend(latest_warnings)
+        has_latest = self._apply_latest(media, latest)
+        if has_latest and not per_provider and self._no_unit_sources(media.media_type):
+            media.units_refreshed_at = self._clock()  # nothing else would ever mark it fresh
         if per_provider:
             now = self._clock()
             await self._upsert_units(
@@ -433,8 +496,14 @@ class AggregationService:
             media.units_refreshed_at = now
         await session.flush()
         return MaterializeResult(
-            media, refreshed=bool(per_provider), sources=sorted(per_provider), warnings=warnings
+            media,
+            refreshed=bool(per_provider) or has_latest,
+            sources=sorted({*per_provider, *latest}),
+            warnings=warnings,
         )
+
+    def _no_unit_sources(self, media_type: MediaType) -> bool:
+        return not any(p.capabilities.has_units for p in self._registry.enabled(media_type))
 
     # -- persistence ------------------------------------------------------------------
 

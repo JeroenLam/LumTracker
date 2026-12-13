@@ -117,11 +117,78 @@ export function isCaughtUp(entry: Entry): boolean {
   );
 }
 
+/** Where a latest-chapter number came from, as shown to the user. */
+const CHAPTER_SOURCES: Record<string, string> = {
+  mangaupdates: "MangaUpdates",
+  mangadex: "MangaDex",
+};
+
+/** "2 days ago", "3 hours ago", "just now"; "" for a missing or unreadable date. */
+export function formatAge(at: Date | string | null | undefined, now: Date): string {
+  if (at == null) return "";
+  const when = at instanceof Date ? at : new Date(at);
+  if (Number.isNaN(when.getTime())) return "";
+  const diff = now.getTime() - when.getTime();
+  const plural = (n: number, unit: string) =>
+    `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  if (diff < HOUR) return "just now"; // includes dates slightly in the future
+  if (diff < DAY) return plural(Math.floor(diff / HOUR), "hour");
+  const days = Math.floor(diff / DAY);
+  if (days < 60) return plural(days, "day");
+  if (days < 730) return plural(Math.floor(days / 30), "month");
+  return plural(Math.floor(days / 365), "year");
+}
+
+export interface LatestChapterInfo {
+  /** "ch. 1123" (decimals such as 12.5 are kept). */
+  text: string;
+  /** The source's display name ("MangaUpdates"). */
+  source: string | null;
+  /** "2 days ago", or "" when the source gave no date. */
+  age: string;
+  /** "ch. 1123 (MangaUpdates, 2 days ago)". */
+  detail: string;
+}
+
+type LatestChapterFields = Partial<
+  Pick<
+    Entry["media"],
+    "latest_chapter" | "latest_chapter_source" | "latest_chapter_at"
+  >
+>;
+
+/** The latest released chapter of a manga with its source and age, or null when unknown. */
+export function latestChapter(
+  media: LatestChapterFields,
+  now: Date = new Date(),
+): LatestChapterInfo | null {
+  const n = media.latest_chapter;
+  if (n == null || !Number.isFinite(n) || n < 1) return null;
+  const source = media.latest_chapter_source
+    ? (CHAPTER_SOURCES[media.latest_chapter_source] ??
+      media.latest_chapter_source)
+    : null;
+  const age = formatAge(media.latest_chapter_at, now);
+  const text = `ch. ${n}`;
+  const from = [source, age].filter(Boolean).join(", ");
+  return { text, source, age, detail: from ? `${text} (${from})` : text };
+}
+
 /** Whether an entry can ever show a release badge (reserves the badge line). */
 export function hasReleaseBadges(entry: Entry): boolean {
   return (
     behindCount(entry) > 0 ||
     isCaughtUp(entry) ||
-    entry.media.next_release != null
+    entry.media.next_release != null ||
+    showsLatestChapter(entry)
+  );
+}
+
+/** The latest chapter shows for manga that are not dropped. */
+export function showsLatestChapter(entry: Entry): boolean {
+  return (
+    entry.status !== "dropped" &&
+    entry.media.media_type === "manga" &&
+    latestChapter(entry.media) !== null
   );
 }

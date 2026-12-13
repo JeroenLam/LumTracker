@@ -1,0 +1,25 @@
+{
+  "series_id": 3003,
+  "title": "Brand New Series",
+  "url": "https://www.mangaupdates.com/series/pb3dh4i/brand-new-series",
+  "description": "A pirate <b>adventure</b>.<br />Second line.",
+  "image": null,
+  "type": "Manhua",
+  "year": "2026",
+  "bayesian_rating": 9.1,
+  "rating_votes": 12000,
+  "genres": [
+    {
+      "genre": "Adult"
+    }
+  ],
+  "latest_chapter": null,
+  "last_updated": {
+    "timestamp": 1765000000,
+    "as_rfc3339": "2026-12-06T08:00:00+00:00",
+    "as_string": "December 6th, 2026 8:00am"
+  },
+  "associated": [],
+  "status": "Hiatus",
+  "authors": []
+}

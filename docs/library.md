@@ -46,7 +46,15 @@ stored title) and `sort=title` orders by that displayed title, in SQL, so paging
   * a row is out when its `released_at` is unknown or not in the future;
   * `finished` media: everything is out (`unit_count`, else the rows);
   * otherwise the number of rows that are out; with no rows at all, the announced `unit_count`
-    (or `null` when that is unknown too).
+    (or `null` when that is unknown too);
+  * manga only: a stored **latest chapter** (`media.latest_chapter`, from MangaUpdates or else
+    MangaDex, see [providers/mangaupdates.md](providers/mangaupdates.md)) raises that to at least
+    its whole part (`12.5` counts as 12; chapter 0 is ignored) for media that is not `finished`,
+    and replaces the announced count when there are no rows. It is the highest chapter *number*,
+    never a count of rows, because releases repeat per scanlation group and have gaps. A
+    `finished` media keeps its announced count and uses the latest chapter only when nothing else
+    is known. Media summaries and the media page also carry `latest_chapter`,
+    `latest_chapter_source` and `latest_chapter_at` (manga only, otherwise `null`).
 * `null` clears `score`, `notes`, dates and `progress_volumes`; it is ignored for
   `status`, `progress` and `repeat_count`.
 

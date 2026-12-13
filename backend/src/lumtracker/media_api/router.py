@@ -13,6 +13,7 @@ from sqlalchemy.orm import selectinload
 
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
+from lumtracker.library.released import latest_chapter_of
 from lumtracker.library.router import MediaSummary
 from lumtracker.models import (
     CreatorKind,
@@ -100,6 +101,11 @@ class MediaDetailOut(BaseModel):
     season: str | None
     season_year: int | None
     unit_count: int | None
+    #: Highest chapter number a provider reports as released (manga only, decimals kept), the
+    #: provider that said so and when it came out; ``null`` when none is known.
+    latest_chapter: float | None
+    latest_chapter_source: str | None
+    latest_chapter_at: datetime | None
     volume_count: int | None
     unit_duration_minutes: int | None
     country_of_origin: str | None
@@ -133,6 +139,11 @@ class MediaDetailOut(BaseModel):
             season=m.season,
             season_year=m.season_year,
             unit_count=m.unit_count,
+            latest_chapter=latest_chapter_of(m),
+            latest_chapter_source=m.latest_chapter_source
+            if m.media_type is MediaType.MANGA
+            else None,
+            latest_chapter_at=m.latest_chapter_at if m.media_type is MediaType.MANGA else None,
             volume_count=m.volume_count,
             unit_duration_minutes=m.unit_duration_minutes,
             country_of_origin=m.country_of_origin,

@@ -20,6 +20,15 @@ Definition, per media item:
    announced schedule with dates, so future rows are excluded; Jikan lists aired episodes
    only.)
 5. Without counted rows: the announced ``unit_count`` (which may be ``None`` = unknown).
+6. **Latest chapter** (manga only, ``Media.latest_chapter``): the highest chapter *number* a
+   provider (MangaUpdates, else MangaDex) reports as released, for a manga whose total is
+   unknown while it runs. Its whole part counts (``12.5`` is a display extra, so it counts as
+   12) and it is *never a row count*: scanlation releases repeat per group and have gaps. For
+   media that is not ``FINISHED`` it raises the answer of rules 4-5 to at least that number
+   (with no counted rows it replaces the announced count, which may be stale or ahead); a
+   ``FINISHED`` media keeps rules 3 and only falls back to it when the answer would be
+   unknown. Numbers below 1 (chapter 0, prologue extras) are ignored. Anime, series and
+   movies never have one, so they are unaffected.
 
 Known limit: AniList pads anime without a stored schedule with undated rows up to the
 announced count; those count as out (null = out), so such a show reads as fully released.
@@ -27,6 +36,7 @@ announced count; those count as out (null = out), so such a show reads as fully 
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -57,15 +67,35 @@ class UnitRows:
     newest_seen: datetime | None = None
 
 
+def whole_chapters(latest_chapter: float | None) -> int | None:
+    """The whole chapters behind a latest-chapter number (``12.5`` -> 12); ``None`` below 1."""
+    if latest_chapter is None or not math.isfinite(latest_chapter) or latest_chapter < 1:
+        return None
+    return math.floor(latest_chapter)
+
+
+def latest_chapter_of(media: Media) -> float | None:
+    """The stored latest chapter of ``media`` when it counts (manga only), else ``None``."""
+    return media.latest_chapter if media.media_type is MediaType.MANGA else None
+
+
 def compute_units_out(
-    release_status: ReleaseStatus, unit_count: int | None, rows: UnitRows | None
+    release_status: ReleaseStatus,
+    unit_count: int | None,
+    rows: UnitRows | None,
+    latest_chapter: float | None = None,
 ) -> int | None:
     """The released-unit count from already-gathered facts; ``None`` when unknown."""
     counted = rows if rows is not None and rows.total > 0 else None
+    latest = whole_chapters(latest_chapter)
     if release_status is ReleaseStatus.FINISHED:
         if unit_count is not None:
             return unit_count
-        return counted.out if counted else None
+        if counted:
+            return counted.out
+        return latest
+    if latest is not None:
+        return max(counted.out, latest) if counted else latest
     if counted:
         return counted.out
     return unit_count
@@ -127,7 +157,12 @@ async def units_out_for(
     """Released-unit count for each media item (``None`` = unknown), batched."""
     medias = list(medias)
     rows = await unit_rows_for(session, medias, now=now)
-    return {m.id: compute_units_out(m.release_status, m.unit_count, rows.get(m.id)) for m in medias}
+    return {
+        m.id: compute_units_out(
+            m.release_status, m.unit_count, rows.get(m.id), latest_chapter_of(m)
+        )
+        for m in medias
+    }
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,0 +1,59 @@
+{
+  "total_hits": 1,
+  "page": 1,
+  "per_page": 100,
+  "results": [
+    {
+      "record": {
+        "id": 857821,
+        "title": "Brand New Series",
+        "volume": "",
+        "chapter": "12.5",
+        "groups": [
+          {
+            "name": "G1",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-12-01",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-12-01T00:00:00+00:00",
+          "as_string": "2026-12-01"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 3003,
+          "title": "Brand New Series"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": 121846,
+        "title": "Brand New Series",
+        "volume": "3",
+        "chapter": "12",
+        "groups": [
+          {
+            "name": "G1",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-11-20",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-11-20T00:00:00+00:00",
+          "as_string": "2026-11-20"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 3003,
+          "title": "Brand New Series"
+        }
+      }
+    }
+  ]
+}

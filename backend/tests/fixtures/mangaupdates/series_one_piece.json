@@ -1,0 +1,70 @@
+{
+  "series_id": 15180124327,
+  "title": "One Piece",
+  "url": "https://www.mangaupdates.com/series/pb3dh4i/one-piece",
+  "description": "A pirate <b>adventure</b>.<br />Second line.",
+  "image": {
+    "url": {
+      "original": "https://cdn.mangaupdates.com/image/i15180124327.jpg",
+      "thumb": "https://cdn.mangaupdates.com/image/thumb/i15180124327.jpg"
+    },
+    "height": 400,
+    "width": 300
+  },
+  "type": "Manga",
+  "year": "1997",
+  "bayesian_rating": 9.1,
+  "rating_votes": 12000,
+  "genres": [
+    {
+      "genre": "Action"
+    },
+    {
+      "genre": "Adventure"
+    }
+  ],
+  "latest_chapter": 1123,
+  "last_updated": {
+    "timestamp": 1765000000,
+    "as_rfc3339": "2026-12-06T08:00:00+00:00",
+    "as_string": "December 6th, 2026 8:00am"
+  },
+  "associated": [
+    {
+      "title": "\u30ef\u30f3\u30d4\u30fc\u30b9"
+    },
+    {
+      "title": "Wan Pisu"
+    },
+    {
+      "title": "  "
+    },
+    {
+      "title": "One Piece"
+    }
+  ],
+  "status": "110 Volumes (Ongoing)",
+  "completed": false,
+  "licensed": true,
+  "authors": [
+    {
+      "name": "ODA Eiichiro",
+      "author_id": 1,
+      "type": "Author"
+    },
+    {
+      "name": "ODA Eiichiro",
+      "author_id": 1,
+      "type": "Artist"
+    }
+  ],
+  "publishers": [],
+  "related_series": [
+    {
+      "relation_id": 1,
+      "relation_type": "Spin-off",
+      "related_series_id": 5,
+      "related_series_name": "One Piece Party"
+    }
+  ]
+}

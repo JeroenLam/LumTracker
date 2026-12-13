@@ -32,6 +32,10 @@ the library, search and relation links all point here.
   beyond that only the current one (first with unwatched episodes). Episodes of seasonal
   series are labelled `S02E05` everywhere on the page (checkbox names, "Mark up to S02E05"),
   within a season "Mark up to here" also marks the earlier seasons.
+* **Latest chapter**: manga with a known latest chapter list it among the facts under the title
+  as `ch. 1123 (MangaUpdates, 2 days ago)` (number, source, age); decimals are kept. On library
+  cards, rows and group members the same text sits next to the behind badge (hidden for dropped
+  entries).
 * **Units** (`UnitList.tsx`, grouping in `units.ts`): grouped by kind, then by season when
   `season_number > 0`. Each unit has a checkbox (`unit_ids` + `completed`; unchecking
   un-marks) and "Mark up to here" (`through_number` + `kind` for unseasoned groups; in

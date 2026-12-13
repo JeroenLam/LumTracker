@@ -24,7 +24,12 @@ from typing import Any
 from sqlalchemy import ColumnElement, Select, case, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from lumtracker.library.released import compute_units_out, unit_rows_for, units_out_for
+from lumtracker.library.released import (
+    compute_units_out,
+    latest_chapter_of,
+    unit_rows_for,
+    units_out_for,
+)
 from lumtracker.models import (
     Genre,
     LibraryEntry,
@@ -664,7 +669,9 @@ async def reopen_completed(
     for entry in entries:
         media = entry.media
         counted = rows.get(media.id)
-        out = compute_units_out(media.release_status, media.unit_count, counted)
+        out = compute_units_out(
+            media.release_status, media.unit_count, counted, latest_chapter_of(media)
+        )
         if out is None or entry.progress >= out:
             continue
         if media.release_status is ReleaseStatus.FINISHED and not (

@@ -6,7 +6,7 @@ single Docker container: one image, one volume, no external services.
 ## Features
 
 - **Library:** per-episode/chapter/volume progress, statuses, ratings, notes, quick +1.
-- **Sources:** AniList, MangaDex, Jikan and the official MyAnimeList API (needs a Client ID) for anime and manga, TMDB for movies
+- **Sources:** AniList, MangaDex, Jikan, MangaUpdates (latest released chapter, no key) and the official MyAnimeList API (needs a Client ID) for anime and manga, TMDB for movies
   and series, merged into one entry per work.
 - **Calendar and feed:** what airs this week and what is new since your last visit.
 - **Notifications:** webhook, Discord and ntfy when a new episode or chapter appears.
@@ -34,7 +34,7 @@ Open <http://localhost:8000> and create the admin account. Data lives in `./data
 | [Home page](docs/home.md) | the "Continue watching" landing page |
 | [Settings](docs/ui-settings.md) | settings tabs: general, automation, import / export, integrations |
 | [Library groups](docs/groups.md) | combine seasons, movies and spin-offs into one series |
-| [Providers](docs/providers.md), [Integrations](docs/integrations.md) | sources and connected services |
+| [Providers](docs/providers.md), [MangaUpdates](docs/providers/mangaupdates.md), [Integrations](docs/integrations.md) | sources and connected services |
 | [Where to watch](docs/streaming.md) | streaming availability by country (TMDB / JustWatch) |
 | [Contributing](docs/contributing.md) | development, adding a provider or integration |
 | [Integration tutorial](docs/tutorial-adding-an-integration.md) | build a Jellyfin connector step by step |

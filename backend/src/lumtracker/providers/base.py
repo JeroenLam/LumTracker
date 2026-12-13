@@ -9,7 +9,7 @@ from typing import Any, ClassVar
 
 from lumtracker.models.enums import MediaType
 from lumtracker.providers.discovery import DiscoveryKind, Season
-from lumtracker.providers.dto import MediaDetails, SearchResult, UnitInfo
+from lumtracker.providers.dto import LatestChapter, MediaDetails, SearchResult, UnitInfo
 from lumtracker.providers.errors import UnsupportedMediaType, UnsupportedOperation
 from lumtracker.providers.watch import WatchAvailability
 
@@ -39,6 +39,9 @@ class ProviderCapabilities:
     has_recommendations: bool = False
     #: :meth:`MetadataProvider.watch_providers` is implemented (streaming availability).
     has_watch_providers: bool = False
+    #: :meth:`MetadataProvider.latest_chapter` is implemented (newest released chapter number
+    #: of a manga, for works whose total is not announced while they are running).
+    has_latest_chapter: bool = False
 
 
 class MetadataProvider(ABC):
@@ -139,6 +142,17 @@ class MetadataProvider(ABC):
         """
         raise UnsupportedOperation(
             f"{self.display_name} does not offer watch providers", provider=self.name
+        )
+
+    async def latest_chapter(self, external_id: str, media_type: MediaType) -> LatestChapter | None:
+        """The highest chapter number released so far, or ``None`` when the source has none.
+
+        Optional (``capabilities.has_latest_chapter``). Use the highest chapter *number*, not
+        a count of rows (releases repeat per group and have gaps); ignore chapter 0 and
+        one-shots. An unknown id raises :class:`NotFound`.
+        """
+        raise UnsupportedOperation(
+            f"{self.display_name} does not offer the latest chapter", provider=self.name
         )
 
     async def aclose(self) -> None:

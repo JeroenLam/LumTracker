@@ -16,7 +16,10 @@ Redis, broker or worker container. The code lives in `lumtracker.scheduler`.
 What counts as stale is decided by the [refresh policy](aggregation.md#staleness), not by the
 job interval: a releasing series gets its episode list refetched at most hourly and its
 synopsis every six hours, however often `refresh_airing` runs. Running a job twice in a row
-therefore does no extra provider calls (**idempotent**).
+therefore does no extra provider calls (**idempotent**). The same refresh also reads the latest
+released chapter of a manga from MangaUpdates (else MangaDex) at the units clock, so there is no
+separate job; the provider keeps to one request per second and caches for 30 minutes
+([providers/mangaupdates.md](providers/mangaupdates.md)).
 
 Each item is refreshed in its own transaction. One item failing (provider down, item gone)
 is recorded in the job's `last_error` and the run is marked `failed`, but the remaining items

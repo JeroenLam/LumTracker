@@ -67,6 +67,8 @@ class Api:
             return httpx.Response(200, json=body)
         if path.endswith("/feed"):
             manga_id = path.split("/")[2]
+            if q.get("order[chapter]") == "desc":
+                return respond("feed_latest.json" if manga_id == BERSERK else "feed_empty.json")
             if manga_id != BERSERK:
                 return respond("feed_empty.json")
             return respond("feed_page2.json" if q.get("offset") == "3" else "feed_page1.json")
@@ -382,3 +384,50 @@ def test_capabilities() -> None:
     caps = MangaDexProvider.capabilities
     assert caps.media_types == frozenset({MediaType.MANGA})
     assert caps.has_units and caps.has_schedule and not caps.requires_api_key
+
+
+# -- latest chapter -----------------------------------------------------------------
+
+
+async def test_latest_chapter_is_the_highest_number_in_the_feed(
+    md: MangaDexProvider, api: Api
+) -> None:
+    latest = await md.latest_chapter(BERSERK, MediaType.MANGA)
+    assert latest is not None
+    assert latest.provider == "mangadex"
+    assert latest.number == 112.5  # decimals are kept
+    assert latest.released_at == datetime(2026, 12, 9, 10, tzinfo=UTC)
+    # one entry per number (112 was uploaded twice), earliest date; no 0, one-shot or junk
+    assert [(r.number, r.released_at) for r in latest.releases] == [
+        (112.5, datetime(2026, 12, 9, 10, tzinfo=UTC)),
+        (112, datetime(2026, 12, 1, 10, tzinfo=UTC)),
+        (111, datetime(2026, 11, 25, 10, tzinfo=UTC)),
+        (110, None),
+    ]
+    q = api.requests[0].url.params
+    assert api.requests[0].url.path == f"/manga/{BERSERK}/feed"
+    assert q["order[chapter]"] == "desc" and q["limit"] == "100"
+    assert q.get_list("translatedLanguage[]") == ["en"]
+
+
+async def test_latest_chapter_follows_the_language_option(api: Api) -> None:
+    await make(api, languages="nl,en").latest_chapter(BERSERK, MediaType.MANGA)
+    assert api.requests[0].url.params.get_list("translatedLanguage[]") == ["nl", "en"]
+
+
+async def test_latest_chapter_without_numbered_chapters_is_none(md: MangaDexProvider) -> None:
+    assert await md.latest_chapter(MANHWA, MediaType.MANGA) is None
+
+
+async def test_latest_chapter_invalid_id_and_malformed_feed() -> None:
+    provider = make(lambda r: httpx.Response(200, json={"data": [1]}))
+    with pytest.raises(NotFound):
+        await provider.latest_chapter("nope", MediaType.MANGA)
+    with pytest.raises(ProviderError):
+        await provider.latest_chapter(BERSERK, MediaType.MANGA)
+
+
+def test_mangaupdates_short_ids_become_numeric_cross_references() -> None:
+    refs = MangaDexProvider._cross_references({"mu": "pb3dh4i", "al": "1"})
+    assert refs == {"anilist": "1", "mangaupdates": str(int("pb3dh4i", 36))}
+    assert MangaDexProvider._cross_references({"mu": "12345"}) == {"mangaupdates": "12345"}

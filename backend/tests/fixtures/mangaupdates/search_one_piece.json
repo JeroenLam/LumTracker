@@ -1,0 +1,83 @@
+{
+  "total_hits": 2,
+  "page": 1,
+  "per_page": 20,
+  "results": [
+    {
+      "record": {
+        "series_id": 15180124327,
+        "title": "One Piece",
+        "url": "https://www.mangaupdates.com/series/pb3dh4i/one-piece",
+        "description": "A pirate <b>adventure</b>.<br />Second line.",
+        "image": {
+          "url": {
+            "original": "https://cdn.mangaupdates.com/image/i15180124327.jpg",
+            "thumb": "https://cdn.mangaupdates.com/image/thumb/i15180124327.jpg"
+          },
+          "height": 400,
+          "width": 300
+        },
+        "type": "Manga",
+        "year": "1997",
+        "bayesian_rating": 9.1,
+        "rating_votes": 12000,
+        "genres": [
+          {
+            "genre": "Action"
+          },
+          {
+            "genre": "Adventure"
+          }
+        ],
+        "latest_chapter": 1123,
+        "last_updated": {
+          "timestamp": 1765000000,
+          "as_rfc3339": "2026-12-06T08:00:00+00:00",
+          "as_string": "December 6th, 2026 8:00am"
+        }
+      },
+      "hit_title": "One Piece",
+      "metadata": {
+        "user_list": {}
+      }
+    },
+    {
+      "record": {
+        "series_id": 777,
+        "title": "One Piece (Novel)",
+        "url": "https://www.mangaupdates.com/series/pb3dh4i/one-piece-(novel)",
+        "description": "A pirate <b>adventure</b>.<br />Second line.",
+        "image": {
+          "url": {
+            "original": "https://cdn.mangaupdates.com/image/i777.jpg",
+            "thumb": "https://cdn.mangaupdates.com/image/thumb/i777.jpg"
+          },
+          "height": 400,
+          "width": 300
+        },
+        "type": "Novel",
+        "year": "2001",
+        "bayesian_rating": 9.1,
+        "rating_votes": 12000,
+        "genres": [
+          {
+            "genre": "Action"
+          },
+          {
+            "genre": "Adventure"
+          }
+        ],
+        "latest_chapter": null,
+        "last_updated": {
+          "timestamp": 1765000000,
+          "as_rfc3339": "2026-12-06T08:00:00+00:00",
+          "as_string": "December 6th, 2026 8:00am"
+        }
+      },
+      "hit_title": "One Piece Novel",
+      "metadata": {
+        "user_list": {}
+      }
+    }
+  ]
+}

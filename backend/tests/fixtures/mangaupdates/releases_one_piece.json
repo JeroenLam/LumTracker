@@ -1,0 +1,241 @@
+{
+  "total_hits": 9,
+  "page": 1,
+  "per_page": 100,
+  "results": [
+    {
+      "record": {
+        "id": 27632,
+        "title": "One Piece",
+        "volume": "",
+        "chapter": "1123",
+        "groups": [
+          {
+            "name": "Group A",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-12-10",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-12-10T00:00:00+00:00",
+          "as_string": "2026-12-10"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 15180124327,
+          "title": "One Piece"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": 625122,
+        "title": "One Piece",
+        "volume": "",
+        "chapter": "1123",
+        "groups": [
+          {
+            "name": "Group B",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-12-11",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-12-11T00:00:00+00:00",
+          "as_string": "2026-12-11"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 15180124327,
+          "title": "One Piece"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": 738591,
+        "title": "One Piece",
+        "volume": "",
+        "chapter": "1122.5",
+        "groups": [
+          {
+            "name": "Group A",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-12-04",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-12-04T00:00:00+00:00",
+          "as_string": "2026-12-04"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 15180124327,
+          "title": "One Piece"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": 69151,
+        "title": "One Piece",
+        "volume": "",
+        "chapter": "1122",
+        "groups": [
+          {
+            "name": "Group A",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-12-03",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-12-03T00:00:00+00:00",
+          "as_string": "2026-12-03"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 15180124327,
+          "title": "One Piece"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": 333705,
+        "title": "One Piece",
+        "volume": "",
+        "chapter": "1121-1122",
+        "groups": [
+          {
+            "name": "Group C",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-11-27",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-11-27T00:00:00+00:00",
+          "as_string": "2026-11-27"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 15180124327,
+          "title": "One Piece"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": 883921,
+        "title": "One Piece",
+        "volume": "",
+        "chapter": "0",
+        "groups": [
+          {
+            "name": "Group A",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-01-01",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-01-01T00:00:00+00:00",
+          "as_string": "2026-01-01"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 15180124327,
+          "title": "One Piece"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": 566114,
+        "title": "One Piece",
+        "volume": "",
+        "chapter": "Oneshot",
+        "groups": [
+          {
+            "name": "Group A",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-01-02",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-01-02T00:00:00+00:00",
+          "as_string": "2026-01-02"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 15180124327,
+          "title": "One Piece"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": 326114,
+        "title": "One Piece",
+        "volume": "113",
+        "chapter": "Vol.113",
+        "groups": [
+          {
+            "name": "Group A",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-01-03",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-01-03T00:00:00+00:00",
+          "as_string": "2026-01-03"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 15180124327,
+          "title": "One Piece"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": 187995,
+        "title": "Other One",
+        "volume": "",
+        "chapter": "77",
+        "groups": [
+          {
+            "name": "Other Series Group",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-01-04",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-01-04T00:00:00+00:00",
+          "as_string": "2026-01-04"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 999,
+          "title": "Other One"
+        }
+      }
+    }
+  ]
+}

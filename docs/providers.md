@@ -16,6 +16,7 @@ Subclass `lumtracker.providers.MetadataProvider` and implement:
 | `search(query, media_type, *, limit)` | Free-text search -> `list[SearchResult]`, best first. No match is `[]`, not an error. |
 | `get(external_id, media_type)` | Full `MediaDetails`. Unknown id -> `NotFound`. |
 | `get_units(external_id, media_type)` | Episodes/chapters/volumes -> `list[UnitInfo]`. Optional; set `has_units=True` if you implement it. |
+| `latest_chapter(external_id, media_type)` | Optional. Highest released chapter *number* of a manga -> `LatestChapter` or `None`. Set `capabilities.has_latest_chapter`. See [providers/mangaupdates.md](providers/mangaupdates.md). |
 | `aclose()` | Close HTTP clients. |
 | `discover(kind, media_type, *, season, year, limit)` | Optional. Seasonal / trending / popular list -> `list[SearchResult]`. Declare the kinds in `capabilities.discovery`. |
 | `recommendations(external_id, media_type, *, limit)` | Optional. "Similar works" -> `list[SearchResult]`. Set `capabilities.has_recommendations`. |

@@ -33,6 +33,7 @@ from lumtracker.models.enums import (
 from lumtracker.providers.dto import (
     CreditDTO,
     ImageDTO,
+    LatestChapter,
     MediaDetails,
     TagDTO,
     TitleDTO,
@@ -52,7 +53,12 @@ FIELD_GROUPS: tuple[str, ...] = (
     "country",
     "score",
     "units",
+    "latest_chapter",
 )
+
+#: Provider order for the ``latest_chapter`` group unless ``aggregation.field_priority`` sets
+#: one: MangaUpdates tracks releases of running series, MangaDex is the fallback.
+DEFAULT_LATEST_CHAPTER_ORDER: tuple[str, ...] = ("mangaupdates", "mangadex")
 
 
 @dataclass(frozen=True)
@@ -337,3 +343,16 @@ def merge_units(
             if fill:
                 merged[key] = current.model_copy(update=fill)
     return sorted(merged.values(), key=lambda u: (u.kind.value, u.season_number, u.number))
+
+
+def pick_latest_chapter(
+    per_provider: Mapping[str, LatestChapter], priorities: FieldPriorities
+) -> LatestChapter | None:
+    """The latest chapter of the highest-priority provider (group ``"latest_chapter"``).
+
+    Providers are tried in order and the first one that has a number wins; a lower-priority
+    provider is only a fallback, never a tie-break on the bigger number (a source that tracks
+    releases of the series beats one that merely lists a feed).
+    """
+    ranked = priorities.ranked("latest_chapter", per_provider)
+    return per_provider[ranked[0]] if ranked else None

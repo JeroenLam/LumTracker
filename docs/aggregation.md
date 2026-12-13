@@ -42,7 +42,13 @@ unioned. `start_date`/`end_date` and `season`/`season_year` come as consistent p
 provider. `is_adult` is true if any source says so.
 
 Groups: `title`, `description`, `status`, `format`, `dates`, `season`, `counts`, `duration`,
-`country`, `score`, `units`. The default order is each provider's configured `priority`.
+`country`, `score`, `units`, `latest_chapter`. The default order is each provider's configured
+`priority`; `latest_chapter` (the newest released chapter number of a manga, from providers with
+`has_latest_chapter`) defaults to MangaUpdates, then MangaDex, unless `field_priority` says
+otherwise. It is stored on the media (`latest_chapter`, `latest_chapter_source`,
+`latest_chapter_at`) at every metadata and units refresh; a provider that finds nothing leaves the
+stored value alone, and a different source reporting a lower number does not replace it. See
+[providers/mangaupdates.md](providers/mangaupdates.md).
 
 ```toml
 [aggregation]

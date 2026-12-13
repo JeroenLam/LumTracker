@@ -18,7 +18,9 @@ the per-unit records (marking units, Jellyfin/Plex), so *completed* is whichever
 
 Entries without any counted unit row fall back to the announced ``unit_count``: ``behind`` is
 ``unit_count - progress`` and there is no ``next_unit`` (the client uses ``progress + 1``).
-When even the count is unknown the entry stays listed with ``behind = 0``.
+When even the count is unknown the entry stays listed with ``behind = 0``. A manga's stored
+latest chapter number (``Media.latest_chapter``) raises the released total of both cases to at
+least its whole part, exactly as :func:`lumtracker.library.released.compute_units_out` does.
 
 The whole section costs a fixed number of queries whatever the number of entries.
 """
@@ -34,13 +36,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from lumtracker.calendar import service as calendar_service
-from lumtracker.library.released import PROGRESS_KIND, UnitRows, compute_units_out
+from lumtracker.library.released import (
+    PROGRESS_KIND,
+    UnitRows,
+    compute_units_out,
+    latest_chapter_of,
+    whole_chapters,
+)
 from lumtracker.models import (
     LibraryEntry,
     LibraryStatus,
     Media,
     MediaType,
     MediaUnit,
+    ReleaseStatus,
     UnitProgress,
 )
 from lumtracker.models.types import utcnow
@@ -195,7 +204,9 @@ def _fallback_behind(entry: LibraryEntry) -> int | None:
     media = entry.media
     if media.media_type is MediaType.MOVIE:
         return 0 if entry.progress >= 1 else 1
-    out = compute_units_out(media.release_status, media.unit_count, UnitRows(0, 0))
+    out = compute_units_out(
+        media.release_status, media.unit_count, UnitRows(0, 0), latest_chapter_of(media)
+    )
     return None if out is None else max(0, out - entry.progress)
 
 
@@ -231,8 +242,12 @@ async def continue_watching(
                 chosen.append((entry, left, False))
             continue
         done = s.marked_out + max(0, entry.progress - s.marked)
-        if s.out - done > 0:
-            chosen.append((entry, s.out - done, True))
+        out = s.out
+        latest = whole_chapters(latest_chapter_of(entry.media))
+        if latest is not None and entry.media.release_status is not ReleaseStatus.FINISHED:
+            out = max(out, latest)  # the highest chapter number seen, see library/released.py
+        if out - done > 0:
+            chosen.append((entry, out - done, True))
         if len(chosen) >= limit:
             break
     chosen = chosen[:limit]

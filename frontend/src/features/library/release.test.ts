@@ -1,11 +1,14 @@
 import type { Entry } from "./api";
 import {
   behindCount,
+  formatAge,
   formatExactRelease,
   formatRelativeRelease,
   hasReleaseBadges,
   isCaughtUp,
+  latestChapter,
   nextBadge,
+  showsLatestChapter,
   unitLabel,
 } from "./release";
 
@@ -137,6 +140,88 @@ describe("behind and caught up", () => {
       hasReleaseBadges(
         entry({ behind: 0 }, { airing: false, next_release: null }),
       ),
+    ).toBe(false);
+  });
+});
+
+describe("formatAge", () => {
+  it("says how long ago in the largest sensible unit", () => {
+    const ago = (days: number, hours = 0) => formatAge(at(-days, -hours), NOW);
+    expect(ago(0, 0)).toBe("just now");
+    expect(ago(0, 1)).toBe("1 hour ago");
+    expect(ago(0, 5)).toBe("5 hours ago");
+    expect(ago(1)).toBe("1 day ago");
+    expect(ago(2)).toBe("2 days ago");
+    expect(ago(45)).toBe("45 days ago");
+    expect(ago(90)).toBe("3 months ago");
+    expect(ago(400)).toBe("13 months ago");
+    expect(ago(800)).toBe("2 years ago");
+  });
+
+  it("accepts ISO strings and tolerates missing or broken dates", () => {
+    expect(formatAge(at(-3).toISOString(), NOW)).toBe("3 days ago");
+    expect(formatAge(at(1), NOW)).toBe("just now");
+    expect(formatAge(null, NOW)).toBe("");
+    expect(formatAge(undefined, NOW)).toBe("");
+    expect(formatAge("not a date", NOW)).toBe("");
+  });
+});
+
+describe("latestChapter", () => {
+  it("names the number, the source and its age", () => {
+    const info = latestChapter(
+      {
+        latest_chapter: 1123,
+        latest_chapter_source: "mangaupdates",
+        latest_chapter_at: at(-2).toISOString(),
+      },
+      NOW,
+    )!;
+    expect(info.text).toBe("ch. 1123");
+    expect(info.detail).toBe("ch. 1123 (MangaUpdates, 2 days ago)");
+  });
+
+  it("keeps decimals, maps MangaDex and degrades without a date or source", () => {
+    expect(
+      latestChapter(
+        {
+          latest_chapter: 12.5,
+          latest_chapter_source: "mangadex",
+          latest_chapter_at: null,
+        },
+        NOW,
+      )!.detail,
+    ).toBe("ch. 12.5 (MangaDex)");
+    expect(latestChapter({ latest_chapter: 7 }, NOW)!.detail).toBe("ch. 7");
+    expect(
+      latestChapter({ latest_chapter: 7, latest_chapter_source: "other" }, NOW)!
+        .source,
+    ).toBe("other");
+  });
+
+  it("is null when nothing usable is known", () => {
+    expect(latestChapter({}, NOW)).toBeNull();
+    expect(latestChapter({ latest_chapter: null }, NOW)).toBeNull();
+    expect(latestChapter({ latest_chapter: 0 }, NOW)).toBeNull();
+    expect(latestChapter({ latest_chapter: Number.NaN }, NOW)).toBeNull();
+  });
+
+  it("shows on manga entries that are not dropped and reserves the badge line", () => {
+    const manga: Partial<Entry["media"]> = {
+      media_type: "manga",
+      airing: false,
+      next_release: null,
+      latest_chapter: 50,
+      latest_chapter_source: "mangaupdates",
+    };
+    expect(showsLatestChapter(entry({ behind: 0 }, manga))).toBe(true);
+    expect(hasReleaseBadges(entry({ behind: 0 }, manga))).toBe(true);
+    expect(showsLatestChapter(entry({ status: "dropped" }, manga))).toBe(false);
+    expect(
+      showsLatestChapter(entry({}, { ...manga, media_type: "anime" })),
+    ).toBe(false);
+    expect(
+      showsLatestChapter(entry({}, { ...manga, latest_chapter: null })),
     ).toBe(false);
   });
 });
