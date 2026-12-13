@@ -60,6 +60,8 @@ api_key = "..."
 enabled = false
 ```
 
+MangaUpdates ([providers/mangaupdates.md](providers/mangaupdates.md)) needs no key and is on by default; its options are `timeout_seconds` (15), `retries` (2) and `deadline_seconds` (25).
+
 TMDB (`api_key`) and MyAnimeList ([providers/mal.md](providers/mal.md), `client_id`) need a
 credential; each is shown as disabled, with the reason, in `GET /api/providers` until it is set.
 
@@ -69,7 +71,7 @@ See [aggregation.md](aggregation.md). Prefix `LUMTRACKER_AGGREGATION__`.
 
 | Setting | Default | Description |
 |---|---|---|
-| `FIELD_PRIORITY` | built in | Per field group, the order of providers to prefer when merging. |
+| `FIELD_PRIORITY` | built in | Per field group, the order of providers to prefer when merging. The `latest_chapter` group defaults to `mangaupdates`, then `mangadex`. |
 | `FUZZY_MATCHING` | `true` | Match titles across providers when no shared id exists. |
 | `MATCH_THRESHOLD` | `0.9` | Minimum title similarity for a fuzzy match. |
 | `PROVIDER_TIMEOUT` | `30` | Seconds to wait for one provider call, retries included. Keep it above the provider's own deadline (default 25 s, Jikan 28 s). |
