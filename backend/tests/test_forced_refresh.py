@@ -274,7 +274,7 @@ def test_failures_do_not_abort_the_run(c: TestClient, world: World) -> None:
     assert job["state"] == "done"
     assert (job["total"], job["processed"], job["failed"], job["updated"]) == (4, 4, 2, 2)
     assert len(job["errors"]) == 2
-    assert any("bug" in e for e in job["errors"])
+    assert any(e.startswith("Crashes: ") and "bug" in e for e in job["errors"])
 
 
 @pytest.mark.asyncio

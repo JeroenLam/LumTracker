@@ -8,13 +8,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumtracker.aggregation.service import AggregationService
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.media_api.router import MediaDetailOut, load_media_detail
-from lumtracker.models import User
+from lumtracker.models import Media, User
 from lumtracker.preferences.deps import TitlePreference
 from lumtracker.providers import NotFound, ProviderError
 from lumtracker.refresh import service
@@ -127,6 +128,9 @@ async def start_refresh(
     user_id = user.id
     exclude = await disabled_providers(session, user_id)
     ids = await service.select_media_ids(session, user_id, body.scope)
+    titles = dict(
+        (await session.execute(select(Media.id, Media.title).where(Media.id.in_(ids)))).all()
+    )
 
     async def work(progress: RefreshProgress) -> None:
         progress.total = len(ids)
@@ -140,14 +144,14 @@ async def start_refresh(
                 except Exception as exc:
                     await item_session.rollback()
                     logger.warning("forced refresh of media %s failed: %s", media_id, exc)
-                    progress.error(f"media {media_id}: {exc}")
+                    progress.error(f"{titles[media_id]}: {exc}")
                 else:
                     if outcome.changed:
                         progress.updated += 1
                     else:
                         progress.unchanged += 1
                     for warning in outcome.warnings:
-                        progress.warn(f"media {media_id}: {warning}")
+                        progress.warn(f"{titles[media_id]}: {warning}")
             progress.processed += 1
 
     try:
