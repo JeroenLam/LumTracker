@@ -27,8 +27,10 @@ from lumtracker.models.enums import (
 from lumtracker.providers.base import MetadataProvider, ProviderCapabilities
 from lumtracker.providers.client import ProviderHttpClient, RateLimiter, TTLCache
 from lumtracker.providers.dto import (
+    ChapterRelease,
     CreditDTO,
     ImageDTO,
+    LatestChapter,
     MediaDetails,
     SearchResult,
     TagDTO,
@@ -38,6 +40,7 @@ from lumtracker.providers.dto import (
 )
 from lumtracker.providers.errors import NotFound, ProviderError
 from lumtracker.providers.registry import register_provider
+from lumtracker.providers.sources.mangaupdates import series_id_from_short
 
 API_BASE = "https://api.mangadex.org"
 COVER_BASE = "https://uploads.mangadex.org/covers"
@@ -52,6 +55,11 @@ FEED_PAGE_SIZE = 500
 #: that keeps claiming more results cannot make us loop forever.
 MAX_FEED_PAGES = 40
 MAX_SEARCH_LIMIT = 100
+#: Rows read for the newest chapter (ordered by chapter, newest first): one page is plenty
+#: because several scanlation groups per chapter still leave many distinct numbers.
+LATEST_PAGE_SIZE = 100
+KEEP_RELEASES = 10
+MAX_CHAPTER = 9999.0
 
 _STATUS: dict[Any, ReleaseStatus] = {
     "ongoing": ReleaseStatus.RELEASING,
@@ -153,6 +161,7 @@ class MangaDexProvider(MetadataProvider):
         has_units=True,
         has_schedule=True,
         has_images=True,
+        has_latest_chapter=True,
         options=("languages", "content_ratings"),
     )
 
@@ -360,7 +369,12 @@ class MangaDexProvider(MetadataProvider):
             return refs
         for key, provider in _LINK_PROVIDERS.items():
             value = links.get(key)
-            if isinstance(value, str) and _PLAIN_ID.match(value):
+            if not isinstance(value, str) or not _PLAIN_ID.match(value):
+                continue
+            if provider == "mangaupdates":
+                # The API wants the numeric id; the site's short id is that number in base 36.
+                value = series_id_from_short(value) or ""
+            if value:
                 refs[provider] = value
         return refs
 
@@ -425,6 +439,56 @@ class MangaDexProvider(MetadataProvider):
         if released is not None and (old_released is None or released < old_released):
             old_released = released
         chapters[number] = (old_released, old_title or title)
+
+    async def latest_chapter(self, external_id: str, media_type: MediaType) -> LatestChapter | None:
+        """Highest chapter number in the feed (newest first, one entry per number).
+
+        Used as the fallback when MangaUpdates has no match. Chapters without a number
+        (one-shots), chapter 0 and unparseable numbers are ignored; a decimal such as
+        ``12.5`` is kept. ``None`` when the feed has no numbered chapter.
+        """
+        self.require_support(media_type)
+        manga_id = _valid_id(external_id)
+        if manga_id is None:
+            raise NotFound(f"invalid MangaDex id {external_id!r}", provider=self.name)
+        page = await self._http.get_json(
+            f"/manga/{manga_id}/feed",
+            params={
+                "limit": LATEST_PAGE_SIZE,
+                "order[chapter]": "desc",
+                "translatedLanguage[]": list(self._languages),
+                "contentRating[]": list(ALL_RATINGS),
+                "includeFutureUpdates": "0",
+            },
+        )
+        dates: dict[float, datetime | None] = {}
+        try:
+            for row in page.get("data") or []:
+                attrs = row.get("attributes") or {}
+                try:
+                    number = float(attrs["chapter"])
+                except (KeyError, TypeError, ValueError):
+                    continue  # no number: a one-shot or extra
+                if not 1 <= number <= MAX_CHAPTER:  # chapter 0, nan, inf, nonsense
+                    continue
+                released = _parse_dt(attrs.get("publishAt"))
+                current = dates.get(number)
+                if number not in dates or (
+                    released is not None and (current is None or released < current)
+                ):
+                    dates[number] = released
+        except (TypeError, AttributeError) as exc:
+            raise ProviderError("unexpected MangaDex feed response", provider=self.name) from exc
+        if not dates:
+            return None
+        newest = max(dates)
+        recent = sorted(dates.items(), reverse=True)[:KEEP_RELEASES]
+        return LatestChapter(
+            provider=self.name,
+            number=newest,
+            released_at=dates[newest],
+            releases=tuple(ChapterRelease(number=n, released_at=d) for n, d in recent),
+        )
 
     async def aclose(self) -> None:
         await self._http.aclose()

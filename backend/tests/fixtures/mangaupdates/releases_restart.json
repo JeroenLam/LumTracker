@@ -1,0 +1,111 @@
+{
+  "total_hits": 4,
+  "page": 1,
+  "per_page": 100,
+  "results": [
+    {
+      "record": {
+        "id": 612289,
+        "title": "Volume Restart Tale",
+        "volume": "1",
+        "chapter": "1",
+        "groups": [
+          {
+            "name": "G1",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-01-01",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-01-01T00:00:00+00:00",
+          "as_string": "2026-01-01"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 2002,
+          "title": "Volume Restart Tale"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": 473493,
+        "title": "Volume Restart Tale",
+        "volume": "1",
+        "chapter": "8",
+        "groups": [
+          {
+            "name": "G1",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-01-08",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-01-08T00:00:00+00:00",
+          "as_string": "2026-01-08"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 2002,
+          "title": "Volume Restart Tale"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": 432930,
+        "title": "Volume Restart Tale",
+        "volume": "2",
+        "chapter": "1",
+        "groups": [
+          {
+            "name": "G1",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-02-01",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-02-01T00:00:00+00:00",
+          "as_string": "2026-02-01"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 2002,
+          "title": "Volume Restart Tale"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": 913614,
+        "title": "Volume Restart Tale",
+        "volume": "2",
+        "chapter": "4",
+        "groups": [
+          {
+            "name": "G1",
+            "group_id": 1
+          }
+        ],
+        "release_date": "2026-02-04",
+        "time_added": {
+          "timestamp": 1,
+          "as_rfc3339": "2026-02-04T00:00:00+00:00",
+          "as_string": "2026-02-04"
+        }
+      },
+      "metadata": {
+        "series": {
+          "series_id": 2002,
+          "title": "Volume Restart Tale"
+        }
+      }
+    }
+  ]
+}

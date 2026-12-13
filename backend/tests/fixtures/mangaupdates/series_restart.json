@@ -1,0 +1,35 @@
+{
+  "series_id": 2002,
+  "title": "Volume Restart Tale",
+  "url": "https://www.mangaupdates.com/series/pb3dh4i/volume-restart-tale",
+  "description": "A pirate <b>adventure</b>.<br />Second line.",
+  "image": {
+    "url": {
+      "original": "https://cdn.mangaupdates.com/image/i2002.jpg",
+      "thumb": "https://cdn.mangaupdates.com/image/thumb/i2002.jpg"
+    },
+    "height": 400,
+    "width": 300
+  },
+  "type": "Manhwa",
+  "year": "2019",
+  "bayesian_rating": 9.1,
+  "rating_votes": 12000,
+  "genres": [
+    {
+      "genre": "Action"
+    },
+    {
+      "genre": "Adventure"
+    }
+  ],
+  "latest_chapter": 8,
+  "last_updated": {
+    "timestamp": 1765000000,
+    "as_rfc3339": "2026-12-06T08:00:00+00:00",
+    "as_string": "December 6th, 2026 8:00am"
+  },
+  "associated": [],
+  "status": "Ongoing",
+  "authors": []
+}

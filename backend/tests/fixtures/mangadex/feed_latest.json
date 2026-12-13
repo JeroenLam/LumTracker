@@ -1,0 +1,117 @@
+{
+  "result": "ok",
+  "response": "collection",
+  "data": [
+    {
+      "id": "l1",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": "112.5",
+        "title": null,
+        "translatedLanguage": "en",
+        "publishAt": "2026-12-09T10:00:00+00:00",
+        "pages": 10
+      }
+    },
+    {
+      "id": "l2",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": "112",
+        "title": null,
+        "translatedLanguage": "en",
+        "publishAt": "2026-12-02T10:00:00+00:00",
+        "pages": 10
+      }
+    },
+    {
+      "id": "l3",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": "112",
+        "title": null,
+        "translatedLanguage": "en",
+        "publishAt": "2026-12-01T10:00:00+00:00",
+        "pages": 10
+      }
+    },
+    {
+      "id": "l4",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": null,
+        "title": null,
+        "translatedLanguage": "en",
+        "publishAt": "2026-11-01T10:00:00+00:00",
+        "pages": 10
+      }
+    },
+    {
+      "id": "l5",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": "0",
+        "title": null,
+        "translatedLanguage": "en",
+        "publishAt": "2026-10-01T10:00:00+00:00",
+        "pages": 10
+      }
+    },
+    {
+      "id": "l6",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": "oops",
+        "title": null,
+        "translatedLanguage": "en",
+        "publishAt": "2026-10-01T10:00:00+00:00",
+        "pages": 10
+      }
+    },
+    {
+      "id": "l7",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": "nan",
+        "title": null,
+        "translatedLanguage": "en",
+        "publishAt": "2026-10-01T10:00:00+00:00",
+        "pages": 10
+      }
+    },
+    {
+      "id": "l8",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": "111",
+        "title": null,
+        "translatedLanguage": "en",
+        "publishAt": "2026-11-25T10:00:00+00:00",
+        "pages": 10
+      }
+    },
+    {
+      "id": "l9",
+      "type": "chapter",
+      "attributes": {
+        "volume": null,
+        "chapter": "110",
+        "title": null,
+        "translatedLanguage": "en",
+        "publishAt": "bad-date",
+        "pages": 10
+      }
+    }
+  ],
+  "limit": 100,
+  "offset": 0,
+  "total": 9
+}

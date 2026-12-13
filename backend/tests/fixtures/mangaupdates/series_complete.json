@@ -1,0 +1,40 @@
+{
+  "series_id": 4004,
+  "title": "Short Story",
+  "url": "https://www.mangaupdates.com/series/pb3dh4i/short-story",
+  "description": "A pirate <b>adventure</b>.<br />Second line.",
+  "image": {
+    "url": {
+      "original": "https://cdn.mangaupdates.com/image/i4004.jpg",
+      "thumb": "https://cdn.mangaupdates.com/image/thumb/i4004.jpg"
+    },
+    "height": 400,
+    "width": 300
+  },
+  "type": "Manga",
+  "year": "2010",
+  "bayesian_rating": 9.1,
+  "rating_votes": 12000,
+  "genres": [
+    {
+      "genre": "Action"
+    },
+    {
+      "genre": "Adventure"
+    }
+  ],
+  "latest_chapter": 12,
+  "last_updated": {
+    "timestamp": 1765000000,
+    "as_rfc3339": "2026-12-06T08:00:00+00:00",
+    "as_string": "December 6th, 2026 8:00am"
+  },
+  "associated": [],
+  "status": "12 Chapters (Complete)",
+  "authors": [
+    {
+      "name": "X Artist",
+      "type": "Artist"
+    }
+  ]
+}

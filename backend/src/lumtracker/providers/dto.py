@@ -149,3 +149,25 @@ class UnitInfo(_Frozen):
     title: str | None = None
     released_at: datetime | None = None
     duration_minutes: int | None = Field(default=None, ge=0)
+
+
+class ChapterRelease(_Frozen):
+    """One released chapter (a number and, when known, when it came out)."""
+
+    number: float = Field(gt=0)
+    released_at: datetime | None = None
+
+
+class LatestChapter(_Frozen):
+    """The newest chapter a source knows to be out, for works whose total is not announced.
+
+    ``number`` is the highest chapter *number* seen (never a row count: releases are per
+    scanlation group, so duplicates and gaps are common). Decimals such as ``12.5`` are kept
+    here; ``library/released.py`` only counts the whole part. ``releases`` lists the newest
+    distinct chapters (one entry per number, newest first) when the source has dates.
+    """
+
+    provider: str
+    number: float = Field(ge=1)
+    released_at: datetime | None = None
+    releases: tuple[ChapterRelease, ...] = ()

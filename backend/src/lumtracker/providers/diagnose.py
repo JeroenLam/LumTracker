@@ -29,6 +29,7 @@ PROBES: dict[str, str] = {
     "mal": "https://api.myanimelist.net/v2/anime?q=spy&limit=1",
     "anilist": "https://graphql.anilist.co/",
     "mangadex": "https://api.mangadex.org/ping",
+    "mangaupdates": "https://api.mangaupdates.com/v1/genres",
     "tmdb": "https://api.themoviedb.org/3/configuration",
 }
 TCP_TIMEOUT = 8.0

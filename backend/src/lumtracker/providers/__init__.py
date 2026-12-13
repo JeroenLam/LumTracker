@@ -4,8 +4,10 @@ from lumtracker.providers.base import MetadataProvider, ProviderCapabilities
 from lumtracker.providers.client import ProviderHttpClient, RateLimiter, TTLCache
 from lumtracker.providers.discovery import DiscoveryKind, Season, season_of
 from lumtracker.providers.dto import (
+    ChapterRelease,
     CreditDTO,
     ImageDTO,
+    LatestChapter,
     MediaDetails,
     RelationDTO,
     SearchResult,
@@ -31,9 +33,11 @@ from lumtracker.providers.registry import (
 from lumtracker.providers.watch import WatchAvailability, WatchProvider
 
 __all__ = [
+    "ChapterRelease",
     "CreditDTO",
     "DiscoveryKind",
     "ImageDTO",
+    "LatestChapter",
     "MediaDetails",
     "MetadataProvider",
     "NotFound",
