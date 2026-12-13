@@ -18,3 +18,6 @@ frontend/dist/
 .env
 .DS_Store
 frontend/coverage/
+
+# TypeScript incremental build cache
+*.tsbuildinfo
