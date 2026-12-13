@@ -70,10 +70,19 @@ async def make_media(
     status: ReleaseStatus = ReleaseStatus.RELEASING,
     unit_count: int | None = None,
     media_type: MediaType = MediaType.ANIME,
+    latest_chapter: float | None = None,
+    latest_source: str | None = None,
+    latest_at: datetime | None = None,
 ) -> int:
     async with factory() as s:
         media = Media(
-            media_type=media_type, title="M", release_status=status, unit_count=unit_count
+            media_type=media_type,
+            title="M",
+            release_status=status,
+            unit_count=unit_count,
+            latest_chapter=latest_chapter,
+            latest_chapter_source=latest_source,
+            latest_chapter_at=latest_at,
         )
         media.units = units
         s.add(media)

@@ -15,7 +15,7 @@ from lumtracker.aggregation.service import AggregationService
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.library import relink, service
-from lumtracker.library.released import next_releases_for, units_out_for
+from lumtracker.library.released import latest_chapter_of, next_releases_for, units_out_for
 from lumtracker.library.service import LibraryError, LibraryFilter, SortKey
 from lumtracker.models import (
     ImageKind,
@@ -77,6 +77,11 @@ class MediaSummary(BaseModel):
     #: Units that are out now: what progress and bars are measured against
     #: (``docs/library.md``). ``null`` when not computed or unknown; use ``unit_count`` then.
     units_out: int | None = None
+    #: Highest chapter number a provider reports as released (manga only, decimals kept), with
+    #: the provider that said so (``mangaupdates`` / ``mangadex``) and when it came out.
+    latest_chapter: float | None = None
+    latest_chapter_source: str | None = None
+    latest_chapter_at: datetime | None = None
     #: Still being released (``release_status`` is ``releasing``).
     airing: bool = False
     #: Earliest future-dated unit; only filled where entries are listed (``attach_derived``).
@@ -91,6 +96,7 @@ class MediaSummary(BaseModel):
     def of(cls, media: Media, language: TitleLanguage) -> Self:
         covers = {i.kind: i for i in media.images}
         cover = covers.get(ImageKind.COVER) or covers.get(ImageKind.POSTER)
+        latest = latest_chapter_of(media) is not None
         return cls(
             id=media.id,
             media_type=media.media_type,
@@ -99,6 +105,9 @@ class MediaSummary(BaseModel):
             original_title=media.title,
             release_status=media.release_status,
             unit_count=media.unit_count,
+            latest_chapter=latest_chapter_of(media),
+            latest_chapter_source=media.latest_chapter_source if latest else None,
+            latest_chapter_at=media.latest_chapter_at if latest else None,
             airing=media.release_status is ReleaseStatus.RELEASING,
             volume_count=media.volume_count,
             cover_url=cover.url if cover else None,

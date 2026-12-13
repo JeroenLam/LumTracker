@@ -2620,6 +2620,12 @@ export interface components {
             images: components["schemas"]["ImageOut"][];
             /** Is Adult */
             is_adult: boolean;
+            /** Latest Chapter */
+            latest_chapter: number | null;
+            /** Latest Chapter At */
+            latest_chapter_at: string | null;
+            /** Latest Chapter Source */
+            latest_chapter_source: string | null;
             /** Library Entry Id */
             library_entry_id: number | null;
             media_type: components["schemas"]["MediaType"];
@@ -2710,6 +2716,12 @@ export interface components {
             genres: string[];
             /** Id */
             id: number;
+            /** Latest Chapter */
+            latest_chapter?: number | null;
+            /** Latest Chapter At */
+            latest_chapter_at?: string | null;
+            /** Latest Chapter Source */
+            latest_chapter_source?: string | null;
             media_type: components["schemas"]["MediaType"];
             next_release?: components["schemas"]["NextReleaseOut"] | null;
             /** Original Title */

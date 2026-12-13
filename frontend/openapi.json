@@ -3360,6 +3360,40 @@
             "title": "Is Adult",
             "type": "boolean"
           },
+          "latest_chapter": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Chapter"
+          },
+          "latest_chapter_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Chapter At"
+          },
+          "latest_chapter_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Chapter Source"
+          },
           "library_entry_id": {
             "anyOf": [
               {
@@ -3518,6 +3552,9 @@
           "season",
           "season_year",
           "unit_count",
+          "latest_chapter",
+          "latest_chapter_source",
+          "latest_chapter_at",
           "volume_count",
           "unit_duration_minutes",
           "country_of_origin",
@@ -3698,6 +3735,40 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "latest_chapter": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Chapter"
+          },
+          "latest_chapter_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Chapter At"
+          },
+          "latest_chapter_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Chapter Source"
           },
           "media_type": {
             "$ref": "#/components/schemas/MediaType"

@@ -68,6 +68,13 @@ class Media(Base):
     country_of_origin: Mapped[str | None] = mapped_column(String(2), default=None)
     is_adult: Mapped[bool] = mapped_column(Boolean, default=False)
     average_score: Mapped[float | None] = mapped_column(Float, default=None)  # 0-100
+    #: Highest chapter number a provider reports as released (manga whose total is not
+    #: announced while it runs). Decimals are kept; ``library/released.py`` counts the whole part.
+    latest_chapter: Mapped[float | None] = mapped_column(Float, default=None)
+    #: Provider name that supplied ``latest_chapter`` (``mangaupdates`` or ``mangadex``).
+    latest_chapter_source: Mapped[str | None] = mapped_column(String(32), default=None)
+    #: When that chapter came out (the provider's date), if it gave one.
+    latest_chapter_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     metadata_refreshed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
