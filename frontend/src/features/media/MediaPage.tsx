@@ -13,6 +13,7 @@ import { SimilarWorks } from "@/features/discover/SimilarWorks";
 import { WhereToWatch } from "@/features/streaming/WhereToWatch";
 import { hasTmdbId } from "@/features/streaming/hasTmdbId";
 import { LibraryPanel } from "./LibraryPanel";
+import { RefreshNowButton } from "./RefreshNowButton";
 import { UnitList } from "./UnitList";
 
 const label = (s: string) => s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -100,6 +101,7 @@ function Detail({ media }: { media: MediaDetail }) {
                 </div>
               ))}
           </dl>
+          <RefreshNowButton mediaId={media.id} />
         </div>
       </header>
 

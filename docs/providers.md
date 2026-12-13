@@ -110,6 +110,12 @@ class ExampleProvider(MetadataProvider):
         await self._http.aclose()
 ```
 
+Responses cached by `TTLCache` are skipped, not trusted, while a forced refresh runs
+(`bypass_caches()` in `lumtracker.providers.client`, set per task by the refresh job): the
+client re-fetches, still honours the rate limiter, and stores the fresh response. A provider
+needs to do nothing for this as long as it sends requests through `ProviderHttpClient`.
+
+
 Make the `transport` constructor argument part of every provider: it is how tests (and only
 tests) swap the network for recorded responses.
 

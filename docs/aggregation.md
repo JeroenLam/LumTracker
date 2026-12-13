@@ -94,6 +94,11 @@ read time, not here: see [titles.md](titles.md). Aggregation therefore keeps all
 every hour but its synopsis every six. Covers are cached forever and re-downloaded only if the
 URL changes.
 
+Staleness is a schedule, not a promise: `refresh(media_id, force=True)` skips it and rebuilds the
+item from all providers (including a fuzzy lookup for providers whose id is not known yet), and
+`exclude=` names providers not to ask. The provider HTTP caches are separate from this policy;
+see "Forced refresh" in [scheduler.md](scheduler.md#forced-refresh-of-source-data-any-signed-in-user).
+
 ## Failure model
 
 * `materialize` raises if the **requested** provider fails.
