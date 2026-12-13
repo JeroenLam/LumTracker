@@ -50,3 +50,19 @@ an accessible switch (`role="switch"`, labelled "Use <name>") and a **Test** but
   a rate-limit or request error appears there too.
 * Search and Discover show "N sources turned off - manage" (a link here) in the provider strip
   when sources were skipped; they are not shown as failures.
+
+### Refresh source data
+
+Below the source rows (`src/features/refresh/`): re-fetches source data now, ignoring refresh
+schedules and provider caches (see [scheduler.md](scheduler.md#forced-refresh-of-source-data-any-signed-in-user)).
+
+* A scope select (default *Manga*; also *Manga without a MangaUpdates chapter*, *Anime*,
+  *Movies*, *Series*, *My whole library*) and a **Start refresh** button. The card explains that
+  a large library can take minutes (MangaUpdates allows one request per second).
+* While a run is active the button and select are disabled and a progress bar with
+  processed / total, *Updated*, *Unchanged* and *Failed* counts is shown, polled every 1.5 s.
+  The state lives on the server, so leaving the page or reloading shows the run again.
+* The result lists the first errors and warnings. A start while another run is active shows the
+  server's message ("A source data refresh is already running"); a run started by another user
+  disables the button with a note.
+* The media page has a matching **Refresh now** button, see [ui-media.md](ui-media.md).

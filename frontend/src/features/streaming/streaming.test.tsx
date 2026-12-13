@@ -298,6 +298,7 @@ describe("settings > streaming", () => {
   const settings = {
     ...auth,
     "GET /api/sources": ok([]),
+    "GET /api/library/refresh": ok({ running: false, job: null }),
     "GET /api/watch/regions": regions,
   };
 

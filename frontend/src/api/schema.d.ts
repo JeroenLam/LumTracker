@@ -867,6 +867,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Refresh Status
+         * @description Progress of the caller's latest source data refresh (poll while it runs).
+         */
+        get: operations["refresh_status_api_library_refresh_get"];
+        put?: never;
+        /**
+         * Start Refresh
+         * @description Re-fetch source data for part of the caller's library, ignoring TTLs and caches.
+         *
+         *     Runs in the background, one item at a time; only one run may be active at once (409).
+         *     The caller's disabled sources are skipped. Poll ``GET /api/library/refresh``.
+         */
+        post: operations["start_refresh_api_library_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library/stats": {
         parameters: {
             query?: never;
@@ -1091,6 +1118,26 @@ export interface paths {
         get: operations["media_integrations_api_media__media_id__integrations_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/media/{media_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Media
+         * @description Force-refresh one media item from its sources (no TTLs, no caches) and return it.
+         */
+        post: operations["refresh_media_api_media__media_id__refresh_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2931,6 +2978,72 @@ export interface components {
             external_id: string;
             /** Provider */
             provider: string;
+        };
+        /**
+         * RefreshJobOut
+         * @description A bulk refresh run: state and live counters.
+         */
+        RefreshJobOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Errors */
+            errors: string[];
+            /** Failed */
+            failed: number;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: string;
+            /** More Warnings */
+            more_warnings: number;
+            /** Processed */
+            processed: number;
+            scope: components["schemas"]["RefreshScope"];
+            /** Started At */
+            started_at: string | null;
+            state: components["schemas"]["RefreshState"];
+            /** Total */
+            total: number;
+            /** Unchanged */
+            unchanged: number;
+            /** Updated */
+            updated: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * RefreshRequest
+         * @description Start a bulk refresh.
+         */
+        RefreshRequest: {
+            /** @default manga */
+            scope: components["schemas"]["RefreshScope"];
+        };
+        /**
+         * RefreshScope
+         * @description Which of the user's library items a bulk refresh covers.
+         * @enum {string}
+         */
+        RefreshScope: "all" | "anime" | "manga" | "movie" | "series" | "needs_update";
+        /**
+         * RefreshState
+         * @description Lifecycle of a refresh job.
+         * @enum {string}
+         */
+        RefreshState: "pending" | "running" | "done" | "failed";
+        /**
+         * RefreshStatus
+         * @description Whether a refresh is running and the caller's latest run.
+         */
+        RefreshStatus: {
+            job: components["schemas"]["RefreshJobOut"] | null;
+            /** Running */
+            running: boolean;
         };
         /**
          * RegionOut
@@ -5292,6 +5405,59 @@ export interface operations {
             };
         };
     };
+    refresh_status_api_library_refresh_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefreshStatus"];
+                };
+            };
+        };
+    };
+    start_refresh_api_library_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefreshJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     library_stats_api_library_stats_get: {
         parameters: {
             query?: never;
@@ -5712,6 +5878,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaIntegrationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_media_api_media__media_id__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaDetailOut"];
                 };
             };
             /** @description Validation Error */

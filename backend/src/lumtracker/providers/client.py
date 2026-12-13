@@ -7,13 +7,15 @@ deterministic.
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import hashlib
 import json
 import logging
 import socket
 import time
 from collections import OrderedDict, deque
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from typing import Any
 
 import httpx
@@ -50,6 +52,26 @@ def _timeout_hint(exc: httpx.TimeoutException) -> str:
         "WriteTimeout": "could not send the request in time",
         "PoolTimeout": "all connections busy",
     }.get(type(exc).__name__, "timeout")
+
+
+#: Set while a forced refresh runs: cache reads are skipped, fresh responses still stored.
+_BYPASS_CACHE: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "provider_cache_bypass", default=False
+)
+
+
+@contextmanager
+def bypass_caches() -> Iterator[None]:
+    """Make every provider request in this context re-fetch instead of reading its cache.
+
+    Scoped to the current task (and the tasks it spawns), so concurrent normal traffic keeps
+    using the caches. Fresh responses are still written, so the run also refreshes them.
+    """
+    token = _BYPASS_CACHE.set(True)
+    try:
+        yield
+    finally:
+        _BYPASS_CACHE.reset(token)
 
 
 class RateLimiter:
@@ -232,7 +254,7 @@ class ProviderHttpClient:
         """
         use_cache = self._cache is not None and (cache if cache is not None else method == "GET")
         key = self._cache_key(method, url, params, json_body)
-        if use_cache and self._cache is not None:
+        if use_cache and self._cache is not None and not _BYPASS_CACHE.get():
             hit, value = self._cache.get(key)
             if hit:
                 return value

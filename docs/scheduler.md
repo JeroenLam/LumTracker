@@ -106,3 +106,36 @@ scheduler by default and drives jobs explicitly with fake providers and a fake c
 |---|---|
 | `GET /api/scheduler/jobs` | Every job: interval, `running`, `next_run_at` (null when scheduling is disabled), last-run fields and counters |
 | `POST /api/scheduler/jobs/{name}/run` | Start the job now in the background (`202` with the job; poll `GET` for the outcome). `404` unknown job, `409` already running |
+
+## Forced refresh of source data (any signed-in user)
+
+The jobs above respect the refresh policy (TTLs, per release status) and the providers' HTTP
+caches (10 minutes to 24 hours). After an upgrade, or when something looks stale, a user can
+force a refresh of their own library from *Settings > Sources > Refresh source data*:
+
+* **Forced** means `AggregationService.refresh(force=True)` for every item: a full metadata,
+  units and latest-chapter rebuild that also looks up provider ids the item does not have yet
+  (this is how existing manga pick up a MangaUpdates id), **and** every provider HTTP response of
+  the run is re-fetched even when it is cached and fresh (`bypass_caches()` in
+  `providers/client.py`, a task-local flag: normal traffic keeps using the caches, and the fresh
+  responses repopulate them).
+* **Scope** (`scope`, default `manga`): `all`, one media type (`anime`, `manga`, `movie`,
+  `series`), or `needs_update` = manga whose latest chapter is missing or does not come from
+  MangaUpdates. Only items in the caller's own library are covered.
+* **Per-user source toggles** apply: the caller's disabled sources are not asked. Items are
+  refreshed one after another, each in its own transaction, so the providers' rate limits
+  (MangaUpdates: one request per second) hold and a failing item (counted in `failed`, first five
+  messages kept) never aborts the run. Warnings (a source that did not answer for an item) are
+  collected the same way.
+* **No notifications.** Units the run stores are stamped as announced at once, so refreshing an
+  existing library never fires `new_unit_available`. Units that were already waiting for their
+  announcement before the run stay for the regular `detect_new_units` sweep.
+* **One run at a time** for the whole installation (providers are shared). The run is an
+  in-memory `asyncio` task like the import jobs (`refresh/jobs.py`); finished runs are forgotten
+  after an hour and a restart ends a run in progress.
+
+| Endpoint | Description |
+|---|---|
+| `POST /api/library/refresh` | Body `{"scope": "manga"}`. `202` with the job, `409` while a run is active (also another user's) |
+| `GET /api/library/refresh` | `{"running": bool, "job": ...}`: the caller's latest run with `state` (`pending`/`running`/`done`/`failed`), `total`, `processed`, `updated` (something changed), `unchanged`, `failed`, `errors`, `warnings`, `more_warnings`, `error` and timestamps. `running` is true while anyone's run is active |
+| `POST /api/media/{id}/refresh` | The same forced path for one item, synchronously; returns the media detail. `404` unknown id, `502` when no source could supply it |

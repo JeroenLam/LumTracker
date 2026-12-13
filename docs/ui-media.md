@@ -15,6 +15,10 @@ the library, search and relation links all point here.
   format, release status, season, dates, description, genres and tags, credits grouped by
   role, sources (external ids, linked when the provider gave a URL) and relations (linked to
   `/media/:relatedId`; related items are always local rows).
+* **Refresh now** (header, `RefreshNowButton.tsx`): `POST /api/media/{id}/refresh` forces a
+  full re-fetch of this item from its sources (no schedule, no caches; your disabled sources are
+  skipped, nothing is announced) and replaces the page data with the result. Failures are shown
+  next to the button.
 * **Library panel** (`LibraryPanel.tsx`): without an entry, a status picker and
   "Add to library" (`POST /api/library` with `media_id`). With one, the entry is loaded from
   `GET /api/library/{id}` (needed for `completed_unit_ids`) and edited as a form (status,

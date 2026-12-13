@@ -1,6 +1,7 @@
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
 import { errorMessage } from "@/api/client";
+import { RefreshSourceDataCard } from "@/features/refresh/RefreshSourceDataCard";
 import { useSetSource, useSources, useTestSource, type Source } from "./api";
 
 const btn =
@@ -147,6 +148,7 @@ export function SourcesSection() {
           ))}
         </ul>
       )}
+      <RefreshSourceDataCard />
     </section>
   );
 }

@@ -16,6 +16,7 @@ A failing secondary provider never fails the operation; it becomes a warning.
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import logging
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -135,6 +136,12 @@ class MaterializeResult:
     warnings: list[str] = field(default_factory=list)
 
 
+#: Providers not to ask during the running ``refresh`` (task-local; see ``refresh(exclude=)``).
+_EXCLUDED: contextvars.ContextVar[frozenset[str]] = contextvars.ContextVar(
+    "aggregation_excluded_providers", default=frozenset()
+)
+
+
 class AggregationService:
     """Searches providers and keeps merged ``Media`` rows up to date."""
 
@@ -163,6 +170,11 @@ class AggregationService:
             **self._settings.field_priority,
         }
         return FieldPriorities(tuple(self._registry.names()), overrides)
+
+    def _enabled(self, media_type: MediaType) -> list[MetadataProvider]:
+        """Enabled providers for ``media_type`` minus those excluded for the running refresh."""
+        excluded = _EXCLUDED.get()
+        return [p for p in self._registry.enabled(media_type) if p.name not in excluded]
 
     async def _timed[T](self, awaitable: Awaitable[T]) -> T:
         return await asyncio.wait_for(awaitable, self._settings.provider_timeout)
@@ -253,9 +265,17 @@ class AggregationService:
         return await self._build(session, media_type, {namespace: external_id}, {provider: primary})
 
     async def refresh(
-        self, session: AsyncSession, media_id: int, *, force: bool = False
+        self,
+        session: AsyncSession,
+        media_id: int,
+        *,
+        force: bool = False,
+        exclude: frozenset[str] = frozenset(),
     ) -> MaterializeResult:
         """Refresh a stored item using the ids it already has.
+
+        ``force`` ignores the staleness policy (full rebuild); ``exclude`` names providers not
+        to ask (a user's disabled sources).
 
         Metadata and episode/chapter lists have separate staleness clocks: a releasing series
         refreshes its unit list far more often than its synopsis.
@@ -264,11 +284,15 @@ class AggregationService:
         if media is None:
             raise LookupError(f"media {media_id} does not exist")
         known = {e.provider: e.external_id for e in media.external_ids}
-        if force or self.is_stale(media, RefreshKind.METADATA):
-            return await self._build(session, media.media_type, known, {})
-        if self.is_stale(media, RefreshKind.UNITS):
-            return await self._refresh_units(session, media, known)
-        return MaterializeResult(media)
+        token = _EXCLUDED.set(exclude)
+        try:
+            if force or self.is_stale(media, RefreshKind.METADATA):
+                return await self._build(session, media.media_type, known, {})
+            if self.is_stale(media, RefreshKind.UNITS):
+                return await self._refresh_units(session, media, known)
+            return MaterializeResult(media)
+        finally:
+            _EXCLUDED.reset(token)
 
     async def _collect(
         self,
@@ -280,7 +304,7 @@ class AggregationService:
 
         Returns ``(details by provider name, {namespace: id} actually used, warnings)``.
         """
-        providers = self._registry.enabled(media_type)
+        providers = self._enabled(media_type)
         by_namespace = {canonical_namespace(p.name): p for p in providers}
         sources: dict[str, MediaDetails] = dict(preloaded)
         ids: dict[str, str] = dict(known)
@@ -363,7 +387,7 @@ class AggregationService:
         warnings: list[str] = []
         targets = [
             (p, ids[canonical_namespace(p.name)])
-            for p in self._registry.enabled(media_type)
+            for p in self._enabled(media_type)
             if p.capabilities.has_units and canonical_namespace(p.name) in ids
         ]
 
@@ -389,7 +413,7 @@ class AggregationService:
         warnings: list[str] = []
         targets = [
             (p, ids[canonical_namespace(p.name)])
-            for p in self._registry.enabled(media_type)
+            for p in self._enabled(media_type)
             if p.capabilities.has_latest_chapter and canonical_namespace(p.name) in ids
         ]
 
@@ -459,7 +483,7 @@ class AggregationService:
         media = await self._persist(session, media, merged, warnings, now)
         self._apply_latest(media, latest)
         if per_provider_units or not any(
-            p.capabilities.has_units for p in self._registry.enabled(media_type)
+            p.capabilities.has_units for p in self._enabled(media_type)
         ):
             await self._upsert_units(
                 session, media, units, now=now, baseline=media.units_refreshed_at is None
@@ -503,7 +527,7 @@ class AggregationService:
         )
 
     def _no_unit_sources(self, media_type: MediaType) -> bool:
-        return not any(p.capabilities.has_units for p in self._registry.enabled(media_type))
+        return not any(p.capabilities.has_units for p in self._enabled(media_type))
 
     # -- persistence ------------------------------------------------------------------
 
