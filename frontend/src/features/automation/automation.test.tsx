@@ -1,6 +1,6 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { mockApi, renderApp, status, user } from "@/test/utils";
+import { mockViewport, mockApi, renderApp, status, user } from "@/test/utils";
 
 const auth = { "GET /api/auth/status": status({ authenticated: true, user }) };
 
@@ -102,5 +102,17 @@ describe("automation page", () => {
     expect(api.calls.some((c) => c.key === "DELETE /api/automation/rules/4")).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
     await waitFor(() => expect(api.calls.some((c) => c.key === "DELETE /api/automation/rules/4")).toBe(true));
+  });
+
+  it("opens the rule form as a full-screen sheet in the mobile layout", async () => {
+    mockViewport({ narrow: true });
+    mockApi({ ...auth, "GET /api/automation/rules": { status: 200, body: [] } });
+    renderApp("/settings/automation");
+    await userEvent.click(await screen.findByRole("button", { name: "Add rule" }));
+    const sheet = screen.getByRole("dialog", { name: "Add rule" });
+    expect(sheet.className).toContain("h-dvh");
+    expect(within(sheet).getByRole("button", { name: "Create rule" })).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

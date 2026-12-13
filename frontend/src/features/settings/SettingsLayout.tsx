@@ -1,4 +1,5 @@
 import { Navigate, NavLink, Outlet } from "react-router-dom";
+import { PageTitle } from "@/components/PageTitle";
 import { useAuthStatus } from "@/auth/useAuth";
 import { SETTINGS_TABS } from "@/navigation";
 
@@ -16,7 +17,7 @@ export function SettingsLayout() {
   const tabs = SETTINGS_TABS.filter((t) => !t.adminOnly || isAdmin);
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Settings</h1>
+      <PageTitle>Settings</PageTitle>
       <nav aria-label="Settings sections" className="overflow-x-auto border-b border-slate-200 dark:border-slate-800">
         <ul className="flex min-w-max">
           {tabs.map((t) => (

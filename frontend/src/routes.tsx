@@ -19,47 +19,62 @@ import { NotFoundPage } from "@/pages/NotFoundPage";
 import { SearchPage } from "@/pages/SearchPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { StatsPage } from "@/pages/StatsPage";
+import { UiModeRoot } from "@/ui/UiModeRoot";
 
 /** Feature issues add their routes inside the authenticated shell below. */
 export const routes: RouteObject[] = [
-  { path: "/login", element: <LoginPage /> },
   {
-    element: <RequireAuth />,
+    element: <UiModeRoot />,
     children: [
+      { path: "/login", element: <LoginPage /> },
       {
-        element: <Shell />,
+        element: <RequireAuth />,
         children: [
-          { index: true, element: <Navigate to="/home" replace /> },
-          { path: "home", element: <HomePage /> },
-          { path: "library", element: <LibraryPage /> },
-          { path: "search", element: <SearchPage /> },
-          { path: "discover", element: <DiscoverPage /> },
-          { path: "media/:id", element: <MediaPage /> },
-          { path: "groups", element: <GroupsPage /> },
-          { path: "groups/:id", element: <GroupPage /> },
-          { path: "calendar", element: <CalendarPage /> },
-          { path: "stats", element: <StatsPage /> },
-          { path: "automation", element: <RedirectTo to="/settings/automation" /> },
-          { path: "import-export", element: <RedirectTo to="/settings/import-export" /> },
           {
-            path: "settings",
-            element: <SettingsLayout />,
+            element: <Shell />,
             children: [
-              { index: true, element: <RedirectTo to="/settings/general" /> },
-              { path: "general", element: <SettingsPage /> },
-              { path: "automation", element: <AutomationPage /> },
-              { path: "import-export", element: <ImportExportPage /> },
+              { index: true, element: <Navigate to="/home" replace /> },
+              { path: "home", element: <HomePage /> },
+              { path: "library", element: <LibraryPage /> },
+              { path: "search", element: <SearchPage /> },
+              { path: "discover", element: <DiscoverPage /> },
+              { path: "media/:id", element: <MediaPage /> },
+              { path: "groups", element: <GroupsPage /> },
+              { path: "groups/:id", element: <GroupPage /> },
+              { path: "calendar", element: <CalendarPage /> },
+              { path: "stats", element: <StatsPage /> },
               {
-                path: "integrations",
-                element: (
-                  <AdminOnly>
-                    <IntegrationsPage />
-                  </AdminOnly>
-                ),
+                path: "automation",
+                element: <RedirectTo to="/settings/automation" />,
               },
+              {
+                path: "import-export",
+                element: <RedirectTo to="/settings/import-export" />,
+              },
+              {
+                path: "settings",
+                element: <SettingsLayout />,
+                children: [
+                  {
+                    index: true,
+                    element: <RedirectTo to="/settings/general" />,
+                  },
+                  { path: "general", element: <SettingsPage /> },
+                  { path: "automation", element: <AutomationPage /> },
+                  { path: "import-export", element: <ImportExportPage /> },
+                  {
+                    path: "integrations",
+                    element: (
+                      <AdminOnly>
+                        <IntegrationsPage />
+                      </AdminOnly>
+                    ),
+                  },
+                ],
+              },
+              { path: "*", element: <NotFoundPage /> },
             ],
           },
-          { path: "*", element: <NotFoundPage /> },
         ],
       },
     ],

@@ -1,9 +1,10 @@
 import { LibraryView } from "@/features/library/LibraryView";
+import { PageTitle } from "@/components/PageTitle";
 
 export function LibraryPage() {
   return (
     <section>
-      <h1 className="text-2xl font-semibold">Library</h1>
+      <PageTitle>Library</PageTitle>
       <LibraryView />
     </section>
   );

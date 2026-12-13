@@ -1,7 +1,9 @@
 import { errorMessage } from "@/api/client";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
-import { usePreferences, useSetTitleLanguage, type TitleLanguage } from "./api";
+import { useUiMode } from "@/ui/useUiMode";
+import type { UiModeSetting } from "@/ui/prefs";
+import { usePreferences, useSetTitleLanguage, useSetUiMode, type TitleLanguage } from "./api";
 
 const OPTIONS: { value: TitleLanguage; label: string }[] = [
   { value: "english", label: "English" },
@@ -10,10 +12,18 @@ const OPTIONS: { value: TitleLanguage; label: string }[] = [
   { value: "default", label: "Provider default" },
 ];
 
+const UI_OPTIONS: { value: UiModeSetting; label: string }[] = [
+  { value: "auto", label: "Auto" },
+  { value: "mobile", label: "Mobile" },
+  { value: "desktop", label: "Desktop" },
+];
+
 /** Settings > Display: which title of a work is shown everywhere (saved at once). */
 export function DisplaySection() {
   const prefs = usePreferences();
   const set = useSetTitleLanguage();
+  const setUi = useSetUiMode();
+  const { setting, detected } = useUiMode();
 
   return (
     <section aria-labelledby="display-heading" className="space-y-3">
@@ -48,6 +58,36 @@ export function DisplaySection() {
           {set.isError && (
             <p role="alert" className="text-sm text-red-700 dark:text-red-300">
               Could not save: {errorMessage(set.error)}
+            </p>
+          )}
+        </div>
+      )}
+      {prefs.data && (
+        <div className="space-y-1">
+          <label htmlFor="ui-mode" className="block text-sm font-medium">
+            Layout
+          </label>
+          <select
+            id="ui-mode"
+            aria-describedby="ui-mode-help"
+            value={setting}
+            onChange={(e) => setUi.mutate(e.target.value as UiModeSetting)}
+            className="min-h-11 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm md:min-h-0 dark:border-slate-700 dark:bg-slate-900"
+          >
+            {UI_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <p id="ui-mode-help" className="text-sm text-slate-600 dark:text-slate-400">
+            Auto uses the mobile layout on narrow screens and touch-first devices
+            (right now: {detected}). Mobile and Desktop force one layout. This only
+            affects you.
+          </p>
+          {setUi.isError && (
+            <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+              Could not save: {errorMessage(setUi.error)}
             </p>
           )}
         </div>

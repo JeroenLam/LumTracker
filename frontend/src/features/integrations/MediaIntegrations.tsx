@@ -1,3 +1,4 @@
+import { Section } from "@/components/Section";
 import type { MediaIntegration } from "./api";
 import { useMediaIntegrations } from "./api";
 import { safeUrl, summariseUnits } from "./mediaInfo";
@@ -67,15 +68,12 @@ export function MediaIntegrations({ mediaId }: { mediaId: number }) {
   const query = useMediaIntegrations(mediaId);
   if (!query.data || query.data.length === 0) return null;
   return (
-    <section aria-labelledby="integrations-heading" className="space-y-2">
-      <h2 id="integrations-heading" className="text-lg font-semibold">
-        Connected services
-      </h2>
+    <Section id="integrations-heading" title="Connected services">
       <ul className="space-y-2">
         {query.data.map((item) => (
           <Entry key={item.instance_id} item={item} />
         ))}
       </ul>
-    </section>
+    </Section>
   );
 }

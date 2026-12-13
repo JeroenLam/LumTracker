@@ -1,9 +1,10 @@
 import { HomeView } from "@/features/home/HomeView";
+import { PageTitle } from "@/components/PageTitle";
 
 export function HomePage() {
   return (
     <section>
-      <h1 className="text-2xl font-semibold">Home</h1>
+      <PageTitle>Home</PageTitle>
       <HomeView />
     </section>
   );

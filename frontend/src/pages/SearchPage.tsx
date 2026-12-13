@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PageTitle } from "@/components/PageTitle";
 import { useSearchParams } from "react-router-dom";
 import { MediaTypeTabs } from "@/features/search/MediaTypeTabs";
 import { SearchResults } from "@/features/search/SearchResults";
@@ -47,7 +48,7 @@ export function SearchPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Search</h1>
+      <PageTitle>Search</PageTitle>
       <form role="search" onSubmit={(e) => {
           e.preventDefault();
           setQuery(text);

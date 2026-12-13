@@ -1,3 +1,4 @@
+import { FormSheet } from "@/components/FormSheet";
 import { useState } from "react";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
@@ -28,9 +29,14 @@ export function AutomationPage() {
         )}
       </div>
       <p className="text-sm text-slate-600 dark:text-slate-400">
-        Rules run once for each new episode or chapter of an item in your library. They are off until you enable them.
+        Rules run once for each new episode or chapter of an item in your
+        library. They are off until you enable them.
       </p>
-      {adding && <RuleForm onDone={() => setAdding(false)} />}
+      {adding && (
+        <FormSheet title="Add rule" onClose={() => setAdding(false)}>
+          <RuleForm onDone={() => setAdding(false)} />
+        </FormSheet>
+      )}
       {rules.data.length === 0 ? (
         <p className="text-slate-600 dark:text-slate-400">No rules yet.</p>
       ) : (

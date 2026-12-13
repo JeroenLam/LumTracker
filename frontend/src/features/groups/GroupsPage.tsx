@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PageTitle } from "@/components/PageTitle";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
@@ -24,7 +25,7 @@ export function GroupsPage() {
   );
   return (
     <section className="mt-4 space-y-4">
-      <h1 className="text-2xl font-semibold">Groups</h1>
+      <PageTitle>Groups</PageTitle>
       <p className="max-w-prose text-sm text-slate-600 dark:text-slate-400">
         A group combines library entries (seasons, movies, spin-offs, a manga
         ...) into one series with shared progress. Show them in the library with

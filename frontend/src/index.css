@@ -19,3 +19,23 @@ html.dark {
 body {
   @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
 }
+
+/*
+ * Mobile layout: every control in the page is at least 44px tall (the "UI mode" is set on <html>
+ * by UiModeProvider). Inline text links are exempt; links that act as tabs are not.
+ */
+html[data-ui-mode="mobile"] main :is(button, select, textarea, summary, [role="tab"], input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"])),
+html[data-ui-mode="mobile"] main nav[aria-label$="sections"] a {
+  min-height: 44px;
+}
+html[data-ui-mode="mobile"] main nav[aria-label$="sections"] a {
+  display: inline-flex;
+  align-items: center;
+}
+html[data-ui-mode="mobile"] main button {
+  min-width: 44px;
+}
+html[data-ui-mode="mobile"] main :is(input[type="checkbox"], input[type="radio"]) {
+  width: 1.375rem;
+  height: 1.375rem;
+}

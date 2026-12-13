@@ -55,3 +55,5 @@ the library, search and relation links all point here.
 
 After any change the media, entry and library queries are invalidated so the library
 screens stay in sync; the unit mutation also writes the returned entry into the cache.
+
+In the [mobile layout](frontend.md#mobile-mode) the sections below the header are accordions in the same order (*Genres and tags* and *Your library* open, the others collapsed) under a compact poster and title.

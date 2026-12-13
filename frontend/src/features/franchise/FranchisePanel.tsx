@@ -1,3 +1,4 @@
+import { Section } from "@/components/Section";
 import { Link } from "react-router-dom";
 import { mediaType } from "@/config/mediaTypes";
 import { unitsTotal } from "@/features/library/progress";
@@ -20,13 +21,17 @@ export function FranchisePanel({ mediaId }: { mediaId: number }) {
   if (!franchise.data || franchise.data.parts.length < 2) return null;
   const f = franchise.data;
   return (
-    <section aria-labelledby="franchise-heading" className="space-y-2">
-      <h2 id="franchise-heading" className="text-lg font-semibold">
-        Franchise
-        <span className="ml-2 text-sm font-normal text-slate-500">
-          {f.completed_parts} of {f.size} completed
-        </span>
-      </h2>
+    <Section
+      id="franchise-heading"
+      title={
+        <>
+          Franchise
+          <span className="ml-2 text-sm font-normal text-slate-500">
+            {f.completed_parts} of {f.size} completed
+          </span>
+        </>
+      }
+    >
       <ol aria-label="Watch and read order" className="space-y-1 text-sm">
         {f.parts.map((p) => (
           <li
@@ -54,6 +59,6 @@ export function FranchisePanel({ mediaId }: { mediaId: number }) {
           Showing the {f.parts.length} works closest to this one; the franchise has {f.size}.
         </p>
       )}
-    </section>
+    </Section>
   );
 }

@@ -1,3 +1,4 @@
+import { Section } from "@/components/Section";
 import { errorMessage } from "@/api/client";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
@@ -80,12 +81,11 @@ export function WhereToWatch({ mediaId }: { mediaId: number }) {
     data !== undefined && GROUPS.every((g) => data[g.key].length === 0);
 
   return (
-    <section aria-labelledby="watch-heading" className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="watch-heading" className="text-lg font-semibold">
-          Where to watch
-        </h2>
-        {data?.region && (
+    <Section
+      id="watch-heading"
+      title="Where to watch"
+      aside={
+        data?.region && (
           <RegionSelect
             id="watch-region"
             label="Region"
@@ -93,9 +93,9 @@ export function WhereToWatch({ mediaId }: { mediaId: number }) {
             disabled={setRegion.isPending}
             onChange={(r) => setRegion.mutate(r)}
           />
-        )}
-      </div>
-
+        )
+      }
+    >
       {watch.isPending && <Spinner label="Loading streaming availability" />}
       {watch.isError && <ErrorMessage error={watch.error} />}
       {setRegion.isError && (
@@ -147,6 +147,6 @@ export function WhereToWatch({ mediaId }: { mediaId: number }) {
       <p className="text-xs text-slate-500">
         {data?.attribution ?? FALLBACK_ATTRIBUTION}
       </p>
-    </section>
+    </Section>
   );
 }

@@ -1,3 +1,4 @@
+import { FormSheet } from "@/components/FormSheet";
 import { useState } from "react";
 import { useAuthStatus } from "@/auth/useAuth";
 import { ErrorMessage } from "@/components/ErrorMessage";
@@ -34,8 +35,10 @@ function Manager() {
   const [mode, setMode] = useState<"list" | "add" | { edit: Instance }>("list");
   const [secretFor, setSecretFor] = useState<Instance | null>(null);
 
-  if (connectors.isPending || instances.isPending) return <Spinner label="Loading integrations…" />;
-  if (connectors.isError || instances.isError) return <ErrorMessage error={connectors.error ?? instances.error} />;
+  if (connectors.isPending || instances.isPending)
+    return <Spinner label="Loading integrations…" />;
+  if (connectors.isError || instances.isError)
+    return <ErrorMessage error={connectors.error ?? instances.error} />;
 
   const none = connectors.data.length === 0;
   return (
@@ -54,8 +57,13 @@ function Manager() {
       </div>
 
       {secretFor?.webhook_secret && (
-        <div role="status" className="rounded-md bg-amber-50 p-3 text-sm dark:bg-amber-950">
-          <p className="font-medium">Webhook secret for {secretFor.name} (shown once, copy it now)</p>
+        <div
+          role="status"
+          className="rounded-md bg-amber-50 p-3 text-sm dark:bg-amber-950"
+        >
+          <p className="font-medium">
+            Webhook secret for {secretFor.name} (shown once, copy it now)
+          </p>
           <p>
             URL: <code>{secretFor.webhook_path}</code>
           </p>
@@ -63,64 +71,82 @@ function Manager() {
             Secret: <code>{secretFor.webhook_secret}</code>
           </p>
           <p className="text-slate-600 dark:text-slate-400">
-            Send it as the <code>X-Webhook-Secret</code> header (or <code>?token=</code>).
+            Send it as the <code>X-Webhook-Secret</code> header (or{" "}
+            <code>?token=</code>).
           </p>
-          <button type="button" className="mt-1 underline" onClick={() => setSecretFor(null)}>
+          <button
+            type="button"
+            className="mt-1 underline"
+            onClick={() => setSecretFor(null)}
+          >
             Dismiss
           </button>
         </div>
       )}
 
       {mode === "add" && (
-        <InstanceForm
-          connectors={connectors.data}
-          pending={create.isPending}
-          error={create.error}
-          onCancel={() => setMode("list")}
-          onSubmit={(body) =>
-            create.mutate(body, {
-              onSuccess: (created) => {
-                setSecretFor(created);
-                setMode("list");
-              },
-            })
-          }
-        />
+        <FormSheet title="Add connector" onClose={() => setMode("list")}>
+          <InstanceForm
+            connectors={connectors.data}
+            pending={create.isPending}
+            error={create.error}
+            onCancel={() => setMode("list")}
+            onSubmit={(body) =>
+              create.mutate(body, {
+                onSuccess: (created) => {
+                  setSecretFor(created);
+                  setMode("list");
+                },
+              })
+            }
+          />
+        </FormSheet>
       )}
       {typeof mode === "object" && (
-        <InstanceForm
-          key={mode.edit.id}
-          connectors={connectors.data}
-          existing={mode.edit}
-          pending={update.isPending}
-          error={update.error}
-          onCancel={() => setMode("list")}
-          onSubmit={(body) =>
-            update.mutate(
-              {
-                id: mode.edit.id,
-                body: {
-                  name: body.name,
-                  config: body.config,
-                  direction: body.direction,
-                  conflict_policy: body.conflict_policy,
-                  interval_minutes: body.interval_minutes,
+        <FormSheet title="Edit connector" onClose={() => setMode("list")}>
+          <InstanceForm
+            key={mode.edit.id}
+            connectors={connectors.data}
+            existing={mode.edit}
+            pending={update.isPending}
+            error={update.error}
+            onCancel={() => setMode("list")}
+            onSubmit={(body) =>
+              update.mutate(
+                {
+                  id: mode.edit.id,
+                  body: {
+                    name: body.name,
+                    config: body.config,
+                    direction: body.direction,
+                    conflict_policy: body.conflict_policy,
+                    interval_minutes: body.interval_minutes,
+                  },
                 },
-              },
-              { onSuccess: () => setMode("list") },
-            )
-          }
-        />
+                { onSuccess: () => setMode("list") },
+              )
+            }
+          />
+        </FormSheet>
       )}
 
       {none ? (
-        <p className="text-slate-600 dark:text-slate-400">No integrations are installed in this version.</p>
+        <p className="text-slate-600 dark:text-slate-400">
+          No integrations are installed in this version.
+        </p>
       ) : instances.data.length === 0 ? (
-        <p className="text-slate-600 dark:text-slate-400">No integrations configured yet.</p>
+        <p className="text-slate-600 dark:text-slate-400">
+          No integrations configured yet.
+        </p>
       ) : (
         <ul className="space-y-3">
           {instances.data.map((i) => (
-            <InstanceCard key={i.id} instance={i} onEdit={() => setMode({ edit: i })} onWebhookSecret={setSecretFor} />
+            <InstanceCard
+              key={i.id}
+              instance={i}
+              onEdit={() => setMode({ edit: i })}
+              onWebhookSecret={setSecretFor}
+            />
           ))}
         </ul>
       )}

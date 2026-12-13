@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { vi } from "vitest";
 import { routes } from "@/routes";
+import { NARROW_QUERY, TOUCH_QUERY } from "@/ui/detect";
 
 /** JSON bodies are decoded; anything else (e.g. multipart uploads) is kept as raw text. */
 function parseBody(text: string): unknown {
@@ -82,4 +83,32 @@ export function renderApp(path = "/") {
     </QueryClientProvider>,
   );
   return { ...utils, router, client };
+}
+
+/**
+ * Fake `matchMedia` for the UI-mode detection queries. `set` changes the device and notifies
+ * listeners, like a resize or a rotation would. Restored after each test by `test/setup.ts`.
+ */
+export function mockViewport(initial: { narrow?: boolean; touch?: boolean } = {}) {
+  const state = { narrow: initial.narrow ?? false, touch: initial.touch ?? false };
+  const listeners = new Set<() => void>();
+  window.matchMedia = ((query: string) => ({
+    get matches() {
+      return query === NARROW_QUERY ? state.narrow : query === TOUCH_QUERY ? state.touch : false;
+    },
+    media: query,
+    onchange: null,
+    addEventListener: (_type: string, cb: () => void) => listeners.add(cb),
+    removeEventListener: (_type: string, cb: () => void) => listeners.delete(cb),
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+  return {
+    listeners,
+    set(change: { narrow?: boolean; touch?: boolean }) {
+      Object.assign(state, change);
+      for (const cb of [...listeners]) cb();
+    },
+  };
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useIsMobile } from "@/ui/useUiMode";
 import { mediaType } from "@/config/mediaTypes";
 import type { Entry, EntryPatch } from "./api";
 import { atMax, formatProgress } from "./progress";
@@ -69,9 +70,10 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
   const type = mediaType(entry.media.media_type);
   const max = atMax(entry);
   const stars = scoreToStars(entry.score);
+  const mobile = useIsMobile();
+  const touch = mobile ? " min-h-11" : "";
 
-  const controls = (
-    <div className="flex flex-wrap items-center gap-2">
+  const plusOne = (
       <button
         type="button"
         disabled={max}
@@ -81,10 +83,16 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
             ? `Mark ${title} as watched`
             : `Add one ${type.unit.singular} to ${title}`
         }
-        className="rounded-md bg-brand-600 px-2.5 py-1 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40"
+        className={`rounded-md bg-brand-600 px-2.5 py-1 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40${
+          mobile ? " min-h-12 min-w-12 text-base" : ""
+        }`}
       >
         {type.single ? "Watched" : "+1"}
       </button>
+  );
+
+  const selects = (
+    <>
       <select
         aria-label={`Score for ${title}`}
         value={stars ?? ""}
@@ -98,7 +106,7 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
         }
         disabled={readOnly}
         title={readOnly ? "Unavailable offline" : undefined}
-        className={control}
+        className={`${control}${touch}${mobile ? " min-w-0 flex-1" : ""}`}
       >
         <option value="">No score</option>
         {SCORE_OPTIONS.map((s) => (
@@ -115,7 +123,7 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
         }
         disabled={readOnly}
         title={readOnly ? "Unavailable offline" : undefined}
-        className={control}
+        className={`${control}${touch}${mobile ? " min-w-0 flex-1" : ""}`}
       >
         {STATUSES.map((s) => (
           <option key={s.id} value={s.id}>
@@ -123,6 +131,13 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
           </option>
         ))}
       </select>
+    </>
+  );
+
+  const controls = (
+    <div className="flex flex-wrap items-center gap-2">
+      {plusOne}
+      {selects}
     </div>
   );
 
@@ -134,6 +149,38 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
       {title}
     </Link>
   );
+
+  if (mobile) {
+    return (
+      <li className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-3">
+          <Cover entry={entry} className="h-20 w-14 shrink-0 rounded" />
+          <div className="min-w-0 flex-1 space-y-1">
+            {heading}
+            <p className="text-sm text-slate-500">
+              <span data-testid="entry-meta">{entryMeta(entry)}</span> ·{" "}
+              <span data-testid="progress">{formatProgress(entry)}</span>{" "}
+              <ScoreBadge score={entry.score} />
+            </p>
+            {hasReleaseBadges(entry) && (
+              <div
+                data-testid="release-badges"
+                className="flex min-h-5 flex-wrap items-center gap-1"
+              >
+                <ReleaseBadges entry={entry} />
+              </div>
+            )}
+            <EntryProgress entry={entry} />
+          </div>
+          {plusOne}
+        </div>
+        <div className="mt-2 flex gap-2">{selects}</div>
+        <div className="mt-2">
+          <SeasonsExpander entry={entry} readOnly={readOnly} />
+        </div>
+      </li>
+    );
+  }
 
   if (view === "list") {
     return (
