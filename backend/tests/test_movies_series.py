@@ -29,7 +29,12 @@ def api() -> Api:
 @pytest.fixture
 def c(monkeypatch: pytest.MonkeyPatch, api: Api) -> Any:
     monkeypatch.setenv("LUMTRACKER_PROVIDERS__TMDB__API_KEY", V3_KEY)
-    for other in ("ANILIST", "JIKAN", "MANGADEX"):  # never reach for the real anime sources
+    for other in (
+        "ANILIST",
+        "JIKAN",
+        "MANGADEX",
+        "MANGAUPDATES",
+    ):  # never reach for the real anime sources
         monkeypatch.setenv(f"LUMTRACKER_PROVIDERS__{other}__ENABLED", "false")
     monkeypatch.setenv("LUMTRACKER_AGGREGATION__CACHE_IMAGES", "false")  # no image downloads
     with TestClient(create_app(Settings())) as client:

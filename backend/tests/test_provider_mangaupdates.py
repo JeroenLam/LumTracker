@@ -420,3 +420,29 @@ async def test_anime_is_rejected(mu: MangaUpdatesProvider) -> None:
 
     with pytest.raises(UnsupportedMediaType):
         await mu.latest_chapter(OP, MediaType.ANIME)
+
+
+def test_small_helpers_tolerate_odd_input() -> None:
+    assert mangaupdates._volume(None) is None and mangaupdates._volume(True) is None
+    assert mangaupdates._volume("Vol. 3") == "3" and mangaupdates._volume("none") is None
+    assert mangaupdates._clean_description(None) is None
+    assert mangaupdates._clean_description("   ") is None
+    assert mangaupdates._parse_date(None) is None and mangaupdates._parse_date(" ") is None
+    assert mangaupdates._parse_date("garbage") is None
+    assert mangaupdates._parse_date("2026-12-10T08:00:00+02:00") == datetime(
+        2026, 12, 10, 6, tzinfo=UTC
+    )
+    assert mangaupdates._parse_date("2026-12-10") == datetime(2026, 12, 10, tzinfo=UTC)
+    assert mangaupdates._parse_date("2026-12-10 junk") == datetime(2026, 12, 10, tzinfo=UTC)
+    assert mangaupdates._parse_date("2026-99-10 junk") is None
+
+
+async def test_details_skip_unusable_author_entries() -> None:
+    body = {
+        "series_id": 9,
+        "title": "Credits",
+        "authors": ["bare", {"name": "  "}, {"name": "A Writer", "type": "Author"}],
+    }
+    provider = make(lambda r: httpx.Response(200, json=body))
+    details = await provider.get("9", MediaType.MANGA)
+    assert [c.name for c in details.credits] == ["A Writer"]
