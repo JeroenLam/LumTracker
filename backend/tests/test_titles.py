@@ -218,25 +218,29 @@ def test_new_users_default_to_english(auth_client: TestClient) -> None:
     assert auth_client.get("/api/me/preferences").json() == {
         "title_language": "english",
         "watch_region": None,
+        "ui_mode": "auto",
     }
 
 
 def test_patch_persists_and_returns_the_value(auth_client: TestClient) -> None:
     r = auth_client.patch("/api/me/preferences", json={"title_language": "native"})
-    assert r.json() == {"title_language": "native", "watch_region": None}
+    assert r.json() == {"title_language": "native", "watch_region": None, "ui_mode": "auto"}
     assert auth_client.get("/api/me/preferences").json() == {
         "title_language": "native",
         "watch_region": None,
+        "ui_mode": "auto",
     }
     pref(auth_client, "default")
     assert auth_client.get("/api/me/preferences").json() == {
         "title_language": "default",
         "watch_region": None,
+        "ui_mode": "auto",
     }
     pref(auth_client, "english")
     assert auth_client.get("/api/me/preferences").json() == {
         "title_language": "english",
         "watch_region": None,
+        "ui_mode": "auto",
     }
 
 
@@ -245,6 +249,7 @@ def test_empty_patch_changes_nothing(auth_client: TestClient) -> None:
     assert auth_client.patch("/api/me/preferences", json={}).json() == {
         "title_language": "romaji",
         "watch_region": None,
+        "ui_mode": "auto",
     }
 
 
@@ -259,6 +264,7 @@ def test_unknown_value_is_422_and_nothing_changes(auth_client: TestClient, value
     assert auth_client.get("/api/me/preferences").json() == {
         "title_language": "native",
         "watch_region": None,
+        "ui_mode": "auto",
     }
 
 
@@ -268,12 +274,14 @@ def test_preferences_are_isolated_between_users(auth_client: TestClient) -> None
     assert auth_client.get("/api/me/preferences").json() == {
         "title_language": "english",
         "watch_region": None,
+        "ui_mode": "auto",
     }
     pref(auth_client, "romaji")
     switch_to_admin(auth_client)
     assert auth_client.get("/api/me/preferences").json() == {
         "title_language": "native",
         "watch_region": None,
+        "ui_mode": "auto",
     }
 
 
@@ -284,6 +292,7 @@ def test_a_stale_stored_value_falls_back_to_the_default(auth_client: TestClient)
     assert auth_client.get("/api/me/preferences").json() == {
         "title_language": "english",
         "watch_region": None,
+        "ui_mode": "auto",
     }
 
 
@@ -843,3 +852,31 @@ def test_existing_users_get_the_default_after_upgrade(tmp_path: Path) -> None:
                 return await get_title_language(s, 1)
 
         assert c.portal.call(go) is TitleLanguage.ENGLISH
+
+
+def test_ui_mode_defaults_to_auto_and_persists(auth_client: TestClient) -> None:
+    assert auth_client.get("/api/me/preferences").json()["ui_mode"] == "auto"
+    r = auth_client.patch("/api/me/preferences", json={"ui_mode": "mobile"})
+    assert r.status_code == 200
+    assert r.json()["ui_mode"] == "mobile"
+    # Other fields are untouched by it, and it is untouched by them.
+    auth_client.patch("/api/me/preferences", json={"title_language": "native"})
+    prefs = auth_client.get("/api/me/preferences").json()
+    assert (prefs["ui_mode"], prefs["title_language"]) == ("mobile", "native")
+    assert (
+        auth_client.patch("/api/me/preferences", json={"ui_mode": "desktop"}).json()["ui_mode"]
+        == "desktop"
+    )
+
+
+def test_ui_mode_rejects_unknown_values(auth_client: TestClient) -> None:
+    r = auth_client.patch("/api/me/preferences", json={"ui_mode": "tablet"})
+    assert r.status_code == 422
+    assert auth_client.get("/api/me/preferences").json()["ui_mode"] == "auto"
+
+
+def test_stale_ui_mode_reads_as_auto(auth_client: TestClient) -> None:
+    from lumtracker.models import UserPreference
+
+    run(auth_client, lambda s: _add(s, UserPreference(user_id=1, key="ui_mode", value="hologram")))
+    assert auth_client.get("/api/me/preferences").json()["ui_mode"] == "auto"

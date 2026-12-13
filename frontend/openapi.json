@@ -4151,6 +4151,10 @@
           "title_language": {
             "$ref": "#/components/schemas/TitleLanguage"
           },
+          "ui_mode": {
+            "$ref": "#/components/schemas/UiMode",
+            "default": "auto"
+          },
           "watch_region": {
             "anyOf": [
               {
@@ -4176,6 +4180,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/TitleLanguage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ui_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UiMode"
               },
               {
                 "type": "null"
@@ -5704,6 +5718,16 @@
         ],
         "title": "ToFetchOut",
         "type": "object"
+      },
+      "UiMode": {
+        "description": "Which frontend layout is used: pick by device (``auto``) or force one.",
+        "enum": [
+          "auto",
+          "mobile",
+          "desktop"
+        ],
+        "title": "UiMode",
+        "type": "string"
       },
       "UnitKind": {
         "description": "What a ``MediaUnit`` is: the thing a user consumes and progresses through.",

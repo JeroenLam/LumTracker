@@ -202,7 +202,7 @@ def test_region_preference_roundtrip(auth_client: TestClient) -> None:
     assert auth_client.get("/api/me/preferences").json()["watch_region"] is None
     r = auth_client.patch("/api/me/preferences", json={"watch_region": "de"})
     assert r.status_code == 200
-    assert r.json() == {"title_language": "english", "watch_region": "DE"}
+    assert r.json() == {"title_language": "english", "watch_region": "DE", "ui_mode": "auto"}
     # An unrelated patch keeps it; null clears it.
     auth_client.patch("/api/me/preferences", json={"title_language": "native"})
     assert auth_client.get("/api/me/preferences").json()["watch_region"] == "DE"

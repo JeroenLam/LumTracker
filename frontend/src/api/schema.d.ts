@@ -2860,6 +2860,8 @@ export interface components {
          */
         PreferencesOut: {
             title_language: components["schemas"]["TitleLanguage"];
+            /** @default auto */
+            ui_mode: components["schemas"]["UiMode"];
             /** Watch Region */
             watch_region?: string | null;
         };
@@ -2869,6 +2871,7 @@ export interface components {
          */
         PreferencesPatch: {
             title_language?: components["schemas"]["TitleLanguage"] | null;
+            ui_mode?: components["schemas"]["UiMode"] | null;
             /** Watch Region */
             watch_region?: string | null;
         };
@@ -3445,6 +3448,12 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * UiMode
+         * @description Which frontend layout is used: pick by device (``auto``) or force one.
+         * @enum {string}
+         */
+        UiMode: "auto" | "mobile" | "desktop";
         /**
          * UnitKind
          * @description What a ``MediaUnit`` is: the thing a user consumes and progresses through.

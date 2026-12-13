@@ -12,6 +12,7 @@ from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.models import User
 from lumtracker.preferences import service
+from lumtracker.preferences.service import UiMode
 from lumtracker.titles import TitleLanguage
 from lumtracker.watch.regions import normalize_region
 
@@ -30,6 +31,8 @@ class PreferencesOut(BaseModel):
     #: Country (ISO 3166-1 alpha-2, uppercase) "where to watch" is shown for; ``null`` until
     #: the user picks one.
     watch_region: str | None = None
+    #: Frontend layout: ``auto`` (by viewport and input type), ``mobile`` or ``desktop``.
+    ui_mode: UiMode = UiMode.AUTO
 
 
 class PreferencesPatch(BaseModel):
@@ -38,6 +41,7 @@ class PreferencesPatch(BaseModel):
     title_language: TitleLanguage | None = Field(default=None)
     #: A known region code (any case); ``null`` clears the choice, omit to keep it.
     watch_region: str | None = Field(default=None)
+    ui_mode: UiMode | None = Field(default=None)
 
     @field_validator("watch_region")
     @classmethod
@@ -54,6 +58,7 @@ async def _out(session: AsyncSession, user: User) -> PreferencesOut:
     return PreferencesOut(
         title_language=await service.get_title_language(session, user.id),
         watch_region=await service.get_watch_region(session, user.id),
+        ui_mode=await service.get_ui_mode(session, user.id),
     )
 
 
@@ -72,5 +77,7 @@ async def patch_preferences(
         await service.set_title_language(session, user.id, body.title_language)
     if "watch_region" in body.model_fields_set:
         await service.set_watch_region(session, user.id, body.watch_region)
+    if body.ui_mode is not None:
+        await service.set_ui_mode(session, user.id, body.ui_mode)
     await session.commit()
     return await _out(session, user)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from enum import StrEnum
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,7 +14,19 @@ from lumtracker.watch.regions import REGIONS
 
 TITLE_LANGUAGE_KEY = "title_language"
 WATCH_REGION_KEY = "watch_region"
+UI_MODE_KEY = "ui_mode"
 _CHUNK = 500
+
+
+class UiMode(StrEnum):
+    """Which frontend layout is used: pick by device (``auto``) or force one."""
+
+    AUTO = "auto"
+    MOBILE = "mobile"
+    DESKTOP = "desktop"
+
+
+DEFAULT_UI_MODE = UiMode.AUTO
 
 
 async def get_title_language(session: AsyncSession, user_id: int) -> TitleLanguage:
@@ -63,6 +76,30 @@ async def set_watch_region(session: AsyncSession, user_id: int, region: str | No
     else:
         row.value = region
     await session.flush()
+
+
+async def get_ui_mode(session: AsyncSession, user_id: int) -> UiMode:
+    """The user's layout mode; ``auto`` when never set or the stored value is stale."""
+    value = await session.scalar(
+        select(UserPreference.value).where(
+            UserPreference.user_id == user_id, UserPreference.key == UI_MODE_KEY
+        )
+    )
+    try:
+        return UiMode(value) if value is not None else DEFAULT_UI_MODE
+    except ValueError:  # a value written by a newer version and since removed
+        return DEFAULT_UI_MODE
+
+
+async def set_ui_mode(session: AsyncSession, user_id: int, mode: UiMode) -> UiMode:
+    """Store the choice (the caller commits)."""
+    row = await session.get(UserPreference, (user_id, UI_MODE_KEY))
+    if row is None:
+        session.add(UserPreference(user_id=user_id, key=UI_MODE_KEY, value=mode.value))
+    else:
+        row.value = mode.value
+    await session.flush()
+    return mode
 
 
 async def localized_titles(
