@@ -45,6 +45,24 @@ describe("detection", () => {
     expect(probe()).toBe("mobile|auto|mobile");
   });
 
+  it("keeps a touch phone on mobile when the page is laid out wide (Desktop site mode)", () => {
+    mockViewport({ narrow: false, touch: true, screen: 412 });
+    renderProbe();
+    expect(probe()).toBe("mobile|auto|mobile");
+  });
+
+  it("gives a touch tablet or foldable with a wide viewport the desktop layout", () => {
+    mockViewport({ narrow: false, touch: true, screen: 820 });
+    renderProbe();
+    expect(probe()).toBe("desktop|auto|desktop");
+  });
+
+  it("still gives a narrow window on a tablet (split view) the mobile layout", () => {
+    mockViewport({ narrow: true, touch: true, screen: 820 });
+    renderProbe();
+    expect(probe()).toBe("mobile|auto|mobile");
+  });
+
   it("follows resizes and rotation without a reload, and stops listening on unmount", () => {
     const viewport = mockViewport({ narrow: false });
     const { unmount } = renderProbe();

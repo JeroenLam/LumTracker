@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Sheet } from "@/components/Sheet";
 import { MOBILE_TAB_PATHS, NAV_ITEMS, type NavItem } from "@/navigation";
@@ -6,10 +6,13 @@ import { useAuthStatus, useLogout } from "@/auth/useAuth";
 import { InstallHint } from "@/pwa/InstallHint";
 import { OfflineBanner } from "@/pwa/OfflineBanner";
 import { useTheme } from "@/theme/useTheme";
+import { isTouchPhone, subscribeDetection } from "@/ui/detect";
 import { BackIcon, MoreIcon } from "./icons";
 import { ViewSwitch } from "./ViewSwitch";
 
-const COLUMN = "mx-auto w-full max-w-[480px]";
+/** The centred phone-width column used when the mobile layout is forced on a wide window. */
+const CAPPED = "mx-auto w-full max-w-[480px]";
+const FULL = "mx-auto w-full";
 
 const tab = ({ isActive }: { isActive: boolean }) =>
   `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 ${
@@ -20,10 +23,14 @@ const isUnder = (pathname: string, to: string) => pathname === to || pathname.st
 
 /**
  * Mobile chrome: slim top bar (title, back, theme), bottom tab bar (Home, Library, Search,
- * Calendar, More) and a "More" sheet with the remaining destinations. Content is one column at
- * most 480px wide, centred when the mobile layout is forced on a wide window.
+ * Calendar, More) and a "More" sheet with the remaining destinations. Content is one column: on
+ * a phone it fills the width (even when the browser lays the page out wider, as in "Desktop
+ * site" mode); forced on a wide non-phone window it is at most 480px wide and centred.
  */
 export function MobileShell() {
+  const phone = useSyncExternalStore(subscribeDetection, isTouchPhone, () => false);
+  const column = phone ? FULL : CAPPED;
+  const edges = phone ? "" : "sm:border-x sm:border-slate-200 sm:dark:border-slate-800";
   const { theme, toggle } = useTheme();
   const status = useAuthStatus();
   const logout = useLogout();
@@ -44,7 +51,7 @@ export function MobileShell() {
 
   return (
     <div className="min-h-dvh">
-      <div className={`relative flex min-h-dvh flex-col sm:border-x sm:border-slate-200 sm:dark:border-slate-800 ${COLUMN}`}>
+      <div className={`relative flex min-h-dvh flex-col ${edges} ${column}`}>
         <header className="sticky top-0 z-20 flex min-h-12 items-center gap-1 border-b border-slate-200 bg-white/95 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
           {!topLevel && (
             <button
@@ -80,7 +87,7 @@ export function MobileShell() {
 
       <nav
         aria-label="Main"
-        className={`fixed bottom-0 left-1/2 z-30 flex -translate-x-1/2 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-950 ${COLUMN}`}
+        className={`fixed bottom-0 left-1/2 z-30 flex -translate-x-1/2 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-950 ${column}`}
       >
         {tabs.map((item) => {
           const Icon = item.icon;

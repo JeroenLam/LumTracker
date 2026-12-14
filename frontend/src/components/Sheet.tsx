@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CloseIcon } from "@/layout/icons";
+import { isTouchPhone, subscribeDetection } from "@/ui/detect";
 
 interface Props {
   title: string;
@@ -18,6 +19,9 @@ interface Props {
 export function Sheet({ title, onClose, children, variant = "bottom" }: Props) {
   const titleId = useId();
   const closeButton = useRef<HTMLButtonElement>(null);
+  // On a phone the sheet spans the whole width, also when the page is laid out wider ("Desktop
+  // site" mode); the 480px cap is for a forced mobile layout on a desktop window.
+  const phone = useSyncExternalStore(subscribeDetection, isTouchPhone, () => false);
 
   useEffect(() => {
     closeButton.current?.focus();
@@ -40,7 +44,7 @@ export function Sheet({ title, onClose, children, variant = "bottom" }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative flex max-w-[480px] flex-col bg-white text-slate-900 shadow-xl dark:bg-slate-900 dark:text-slate-100 ${size}`}
+        className={`relative flex ${phone ? "" : "max-w-[480px]"} flex-col bg-white text-slate-900 shadow-xl dark:bg-slate-900 dark:text-slate-100 ${size}`}
       >
         <div className="flex items-center gap-2 border-b border-slate-200 pl-4 pr-2 pt-[env(safe-area-inset-top)] dark:border-slate-800">
           <h2 id={titleId} className="min-w-0 flex-1 truncate py-3 text-base font-semibold">

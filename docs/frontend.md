@@ -93,10 +93,14 @@ route element in `src/routes.tsx`) keeps it up to date and mirrors `mode` onto
 `<html data-ui-mode="mobile|desktop">`. `useIsMobile()` is the shorthand for `mode === "mobile"`.
 
 **Detection (Auto).** Mobile when the viewport is narrower than 768px (`(max-width: 767.98px)`)
-**or** the device is touch-first (`(pointer: coarse) and (hover: none)`); desktop otherwise. Both
-are `matchMedia` queries with change listeners (`src/ui/detect.ts`), so a window resized across
-the breakpoint or a rotated phone switches layout without a reload. There is no user-agent
-sniffing.
+**or** the device is a touch-first *phone*: `(pointer: coarse) and (hover: none)` and the shorter
+side of the physical **screen** (`screen.width` / `screen.height`) is under 768 CSS px. Using the
+screen, not the viewport, keeps a phone on the mobile layout when the browser lays pages out wider
+(Chrome's *Desktop site* mode uses about 980px) or the page is zoomed out. Touch tablets and
+foldables with a wide viewport get the desktop layout, which uses their space better; a narrow
+split-view window on a tablet is still mobile. These are `matchMedia` queries with change
+listeners (`src/ui/detect.ts`), so a window resized across the breakpoint or a rotated phone
+switches layout without a reload. There is no user-agent sniffing.
 
 **Override.** *Settings > General > Display > Layout* (Auto / Mobile / Desktop) is stored per user
 on the server (`ui_mode` in `GET` / `PATCH /api/me/preferences`, in the generic `user_preference`
@@ -105,8 +109,10 @@ table, so no migration) and mirrored in the `lumtracker_ui` cookie (`{"mode":"mo
 provider starts from the cookie, so the first paint already uses the saved mode; once the
 preferences have loaded the server value wins and the cookie is rewritten (`UiModeSync`, so another
 device's choice reaches this one). A missing or corrupt cookie reads as Auto. Forcing Mobile on a
-desktop browser gives a centred, phone-width (480px) column; forcing Desktop on a phone gives the
-normal responsive desktop layout (hamburger menu, no horizontal scrolling).
+desktop browser gives a centred, phone-width (480px) column; on an actual phone the mobile layout
+always fills the width (bottom sheets included), also when the page is laid out wider than the
+screen. Forcing Desktop on a phone gives the normal responsive desktop layout (hamburger menu, no
+horizontal scrolling).
 
 **Escape hatch.** The footer of the mobile layout has *Switch to desktop view*; the desktop footer
 shows *Switch to mobile view* whenever Auto would pick mobile (a narrow window or a phone forced to

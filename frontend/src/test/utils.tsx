@@ -89,8 +89,16 @@ export function renderApp(path = "/") {
  * Fake `matchMedia` for the UI-mode detection queries. `set` changes the device and notifies
  * listeners, like a resize or a rotation would. Restored after each test by `test/setup.ts`.
  */
-export function mockViewport(initial: { narrow?: boolean; touch?: boolean } = {}) {
+export function mockViewport(
+  initial: { narrow?: boolean; touch?: boolean; screen?: number } = {},
+) {
   const state = { narrow: initial.narrow ?? false, touch: initial.touch ?? false };
+  // The physical screen's shorter side in CSS px; a phone unless a test says otherwise.
+  const screenSide = initial.screen ?? 412;
+  Object.defineProperty(window, "screen", {
+    configurable: true,
+    value: { width: screenSide, height: Math.round(screenSide * 2.2) },
+  });
   const listeners = new Set<() => void>();
   window.matchMedia = ((query: string) => ({
     get matches() {

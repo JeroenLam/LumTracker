@@ -37,6 +37,22 @@ describe("layout switch", () => {
     expect(within(tabs).getByRole("link", { name: "Library" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("fills the width on a touch phone laid out wide, and caps the column when forced on a desktop", async () => {
+    // "Desktop site" mode: ~980px viewport on a phone-sized touch screen.
+    mockViewport({ narrow: false, touch: true, screen: 412 });
+    mockApi({ ...auth, "GET /api/me/preferences": prefs(), ...emptyLibrary });
+    const phone = renderApp("/library");
+    await screen.findByRole("button", { name: "More" });
+    expect(screen.getByRole("navigation", { name: "Main" }).className).not.toContain("max-w-[480px]");
+    phone.unmount();
+
+    mockViewport({ narrow: false, touch: false });
+    mockApi({ ...auth, "GET /api/me/preferences": prefs("mobile"), ...emptyLibrary });
+    renderApp("/library");
+    await screen.findByRole("button", { name: "More" }); // the forced mode arrives with the preferences
+    expect(screen.getByRole("navigation", { name: "Main" }).className).toContain("max-w-[480px]");
+  });
+
   it("flips when the viewport crosses the breakpoint", async () => {
     const viewport = mockViewport({ narrow: false });
     mockApi({ ...auth, "GET /api/me/preferences": prefs(), ...emptyLibrary });
