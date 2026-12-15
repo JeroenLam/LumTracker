@@ -22,6 +22,7 @@ window.matchMedia = defaultMatchMedia;
 // Tests of the default itself call `clearPrefs()`.
 beforeEach(() => {
   writePrefs({ group: "none" });
+  writePrefs({ group: "none" }, "read");
 });
 
 afterEach(() => {

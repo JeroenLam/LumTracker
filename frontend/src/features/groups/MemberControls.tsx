@@ -14,6 +14,7 @@ import {
 import { STATUSES, type LibraryStatus } from "@/features/library/statuses";
 import { useRemoveMember } from "./api";
 import { field, small } from "./ui";
+import { useModulePath } from "@/modules/useCurrentModule";
 
 /**
  * Progress bar plus in-place editing of one group member's library entry: progress -/+, status,
@@ -31,6 +32,7 @@ export function MemberControls({
   readOnly: boolean;
   onUpdate: (id: number, patch: EntryPatch) => void;
 }) {
+  const mp = useModulePath();
   const remove = useRemoveMember(groupId);
   const title = entry.media.title;
   const type = mediaType(entry.media.media_type);
@@ -123,7 +125,7 @@ export function MemberControls({
           ))}
         </select>
         <Link
-          to={`/media/${entry.media.id}`}
+          to={mp(`/media/${entry.media.id}`)}
           aria-label={`Open ${title}`}
           className={small}
         >

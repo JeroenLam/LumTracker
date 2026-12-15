@@ -7,10 +7,12 @@ import { useCreateGroup, useGroups } from "./api";
 import { GroupProgress } from "./ProgressBar";
 import { GROUP_SORTS, type GroupSort, sortGroups } from "./sort";
 import { field, primary } from "./ui";
+import { useCurrentModule, useModulePath } from "@/modules/useCurrentModule";
 
 /** All groups, and a form to start a new one (members are added on its page). */
 export function GroupsPage() {
-  const groups = useGroups();
+  const mp = useModulePath();
+  const groups = useGroups(useCurrentModule().id);
   const create = useCreateGroup();
   const navigate = useNavigate();
   const [name, setName] = useState("");
@@ -37,7 +39,7 @@ export function GroupsPage() {
           e.preventDefault();
           create.mutate(
             { name },
-            { onSuccess: (g) => g && navigate(`/groups/${g.id}`) },
+            { onSuccess: (g) => g && navigate(mp(`/groups/${g.id}`)) },
           );
         }}
       >
@@ -102,7 +104,7 @@ export function GroupsPage() {
               className="space-y-2 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
             >
               <Link
-                to={`/groups/${g.id}`}
+                to={mp(`/groups/${g.id}`)}
                 className="font-medium hover:text-brand-600 dark:hover:text-brand-500"
               >
                 {g.name}

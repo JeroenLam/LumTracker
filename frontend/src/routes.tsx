@@ -6,9 +6,12 @@ import { GroupsPage } from "@/features/groups/GroupsPage";
 import { MediaPage } from "@/features/media/MediaPage";
 import { AdminOnly, SettingsLayout } from "@/features/settings/SettingsLayout";
 import { RedirectTo } from "@/layout/RedirectTo";
+import { ModuleRoute } from "@/modules/ModuleRoute";
+import { LegacyRedirect, MediaRedirect } from "@/modules/redirects";
 import { Shell } from "@/layout/Shell";
 import { AutomationPage } from "@/pages/AutomationPage";
 import { CalendarPage } from "@/pages/CalendarPage";
+import { GamesHomePage } from "@/pages/GamesHomePage";
 import { DiscoverPage } from "@/pages/DiscoverPage";
 import { HomePage } from "@/pages/HomePage";
 import { ImportExportPage } from "@/pages/ImportExportPage";
@@ -20,6 +23,27 @@ import { SearchPage } from "@/pages/SearchPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { StatsPage } from "@/pages/StatsPage";
 import { UiModeRoot } from "@/ui/UiModeRoot";
+
+/** The screens of a media module (Watch, Read); paths are relative to the module's base path. */
+const mediaModuleRoutes: RouteObject[] = [
+  { index: true, element: <Navigate to="home" replace /> },
+  { path: "home", element: <HomePage /> },
+  { path: "library", element: <LibraryPage /> },
+  { path: "search", element: <SearchPage /> },
+  { path: "discover", element: <DiscoverPage /> },
+  { path: "media/:id", element: <MediaPage /> },
+  { path: "groups", element: <GroupsPage /> },
+  { path: "groups/:id", element: <GroupPage /> },
+  { path: "calendar", element: <CalendarPage /> },
+  { path: "stats", element: <StatsPage /> },
+  { path: "*", element: <NotFoundPage /> },
+];
+
+const gamesRoutes: RouteObject[] = [
+  { index: true, element: <Navigate to="home" replace /> },
+  { path: "home", element: <GamesHomePage /> },
+  { path: "*", element: <NotFoundPage /> },
+];
 
 /** Feature issues add their routes inside the authenticated shell below. */
 export const routes: RouteObject[] = [
@@ -33,16 +57,20 @@ export const routes: RouteObject[] = [
           {
             element: <Shell />,
             children: [
-              { index: true, element: <Navigate to="/home" replace /> },
-              { path: "home", element: <HomePage /> },
-              { path: "library", element: <LibraryPage /> },
-              { path: "search", element: <SearchPage /> },
-              { path: "discover", element: <DiscoverPage /> },
-              { path: "media/:id", element: <MediaPage /> },
-              { path: "groups", element: <GroupsPage /> },
-              { path: "groups/:id", element: <GroupPage /> },
-              { path: "calendar", element: <CalendarPage /> },
-              { path: "stats", element: <StatsPage /> },
+              { path: "watch", element: <ModuleRoute module="watch" />, children: mediaModuleRoutes },
+              { path: "read", element: <ModuleRoute module="read" />, children: mediaModuleRoutes },
+              { path: "games", element: <ModuleRoute module="games" />, children: gamesRoutes },
+              // Pre-module URLs: same page inside the last used (else first enabled) module.
+              { index: true, element: <LegacyRedirect /> },
+              { path: "home", element: <LegacyRedirect /> },
+              { path: "library", element: <LegacyRedirect /> },
+              { path: "search", element: <LegacyRedirect /> },
+              { path: "discover", element: <LegacyRedirect /> },
+              { path: "groups", element: <LegacyRedirect /> },
+              { path: "groups/:id", element: <LegacyRedirect /> },
+              { path: "calendar", element: <LegacyRedirect /> },
+              { path: "stats", element: <LegacyRedirect /> },
+              { path: "media/:id", element: <MediaRedirect /> },
               {
                 path: "automation",
                 element: <RedirectTo to="/settings/automation" />,

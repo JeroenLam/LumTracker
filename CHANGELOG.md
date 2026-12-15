@@ -7,7 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The app is now split into three sections with their own URLs: Watch (`/watch/*`: anime, movies, series), Read (`/read/*`: manga, books later) and Games (`/games`, a placeholder for now). Each has its own navigation, home, library, search, discover, calendar, stats and groups and only offers its own media types (Read shows only manga), and every request sends the module, so lists, counts, caches and prefetching are per module. The old URLs (`/library`, `/search`, `/groups/3`, ...) redirect to the last used module with query string and hash kept, and `/media/:id` to the module that owns the media's type. Settings, import / export, automation, integrations, login and setup stay global. See `docs/modules.md`.
+- The library cookie (`lumtracker_library`) is now kept per module: Watch keeps the existing top-level fields (an old cookie keeps working), Read has its own sort, view, grouping, page size and hide-completed choices.
+
 ### Added
+
+- Module switcher in the desktop sidebar and the mobile More sheet (it opens the same screen in the other module); the last used module is remembered per browser.
+- Settings > General > Modules: hide the modules you do not use. A hidden module leaves the switcher and its URLs open the first module that is left.
+- The debug panel shows the active and enabled modules.
 
 - Modules groundwork (no change in behaviour yet): a registry of the Watch, Read and Games sub-applications on the backend (`lumtracker.modules`) and frontend (`src/modules`, `useModules()`), `GET /api/modules` (id, label, media types, enabled for you) and a `hidden_modules` preference on `/api/me/preferences` to hide modules per user. See `docs/modules.md` and the Modules section of `docs/architecture.md`.
 - Module-scoped APIs: `GET /api/library` (and `/library/franchises`, `/groups/library`), `/api/library/stats`, `/api/home`, `/api/search`, `/api/discover`, `/api/calendar`, `/api/feed/new` and `/api/stats` take an optional `module` (`watch`, `read`, `games`) that narrows them to the module's media types (status and type counts, stats `categories` and the `media_types` counts included). An unknown module is a 422; a `type` outside the module, or `games` (no media types yet), gives an empty result. Without `module` nothing changes. See the Module-scoped APIs section of `docs/modules.md`.

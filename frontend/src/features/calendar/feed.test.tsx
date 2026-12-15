@@ -31,7 +31,7 @@ describe("calendar feed card", () => {
         return { status: 204, body: undefined };
       },
     });
-    renderApp("/calendar");
+    renderApp("/watch/calendar");
 
     await u.click(await screen.findByRole("button", { name: "Enable calendar feed" }));
     const input = await screen.findByLabelText("Feed URL");
@@ -54,7 +54,7 @@ describe("calendar feed card", () => {
       ...calendar,
       "GET /api/calendar/feed": { status: 200, body: { enabled: true, created_at: created.created_at } },
     });
-    renderApp("/calendar");
+    renderApp("/watch/calendar");
     expect(await screen.findByText(/cannot be shown again/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Feed URL")).not.toBeInTheDocument();
   });

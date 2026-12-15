@@ -4,6 +4,7 @@ import { mediaType } from "@/config/mediaTypes";
 import { unitsTotal } from "@/features/library/progress";
 import { statusLabel } from "@/features/library/statuses";
 import { useFranchise, type FranchisePart } from "./api";
+import { useModulePath } from "@/modules/useCurrentModule";
 
 function progressText(p: FranchisePart): string {
   if (!p.library) return "Not in your library";
@@ -17,6 +18,7 @@ function progressText(p: FranchisePart): string {
  * Hidden for works that have no related works.
  */
 export function FranchisePanel({ mediaId }: { mediaId: number }) {
+  const mp = useModulePath();
   const franchise = useFranchise(mediaId);
   if (!franchise.data || franchise.data.parts.length < 2) return null;
   const f = franchise.data;
@@ -45,7 +47,7 @@ export function FranchisePanel({ mediaId }: { mediaId: number }) {
             {p.is_current ? (
               <span>{p.media.title}</span>
             ) : (
-              <Link to={`/media/${p.media.id}`} className="text-brand-600 underline dark:text-brand-500">
+              <Link to={mp(`/media/${p.media.id}`)} className="text-brand-600 underline dark:text-brand-500">
                 {p.media.title}
               </Link>
             )}

@@ -1,6 +1,6 @@
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
-import { MEDIA_TYPES } from "@/config/mediaTypes";
+import { mediaTypesOfModule } from "@/modules/registry";
 import {
   cancelPrefetches,
   prefetchNow,
@@ -38,7 +38,7 @@ export function neighbours(
         out.push({ ...p, status: s, page: 1 });
     }
     if (hasMore) out.push({ ...p, page: p.page + 1 });
-    for (const t of ["", ...MEDIA_TYPES.map((x) => x.id)]) {
+    for (const t of ["", ...mediaTypesOfModule(p.module).map((x) => x.id)]) {
       const n = t === "" ? counts.total : counts.byType?.[t];
       if (t !== p.type && known(n, t === "" ? undefined : counts.byType))
         out.push({ ...p, type: t, page: 1 });

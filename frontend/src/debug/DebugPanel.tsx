@@ -2,6 +2,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { subscribeDetection } from "@/ui/detect";
+import { useCurrentModule } from "@/modules/useCurrentModule";
+import { useModules } from "@/modules/useModules";
 import { useUiMode } from "@/ui/useUiMode";
 import { debugReport } from "./report";
 import { useDebugMode } from "./useDebugMode";
@@ -13,6 +15,8 @@ import { useDebugMode } from "./useDebugMode";
 export function DebugPanel() {
   const [on, setOn] = useDebugMode();
   const { setting, mode, detected } = useUiMode();
+  const module = useCurrentModule();
+  const { enabledModules } = useModules();
   const [open, setOpen] = useState(true);
   const [copied, setCopied] = useState(false);
   // Re-read the numbers when the window or the touch state changes.
@@ -32,7 +36,13 @@ export function DebugPanel() {
   });
 
   if (!on) return null;
-  const lines = debugReport({ version: version.data ?? "...", setting, mode, detected });
+  const lines = debugReport({
+    version: version.data ?? "...",
+    setting,
+    mode,
+    detected,
+    module: { active: module.id, enabled: enabledModules.map((m) => m.id) },
+  });
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(lines.join("\n"));

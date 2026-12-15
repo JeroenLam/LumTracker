@@ -113,7 +113,7 @@ describe("wrong match fixer", () => {
     const { calls } = mockApi({
       ...tables(preview),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await userEvent.click(await screen.findByRole("button", { name: "Wrong match?" }));
     await userEvent.click(await screen.findByRole("button", { name: /Link to Right Show/ }));
     const region = await screen.findByRole("region", { name: "Re-link preview" });
@@ -131,7 +131,7 @@ describe("wrong match fixer", () => {
 
   it("asks for a merge when the target is already tracked", async () => {
     const { calls } = mockApi(tables(report({ requires_merge: true, target_entry_id: 9 })));
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await userEvent.click(await screen.findByRole("button", { name: "Wrong match?" }));
     await userEvent.click(await screen.findByRole("button", { name: /Link to Right Show/ }));
     expect(await screen.findByText(/will be merged/)).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe("wrong match fixer", () => {
       ...tables(report()),
       "POST /api/library/7/relink": { status: 400, body: { error: { code: "x", message: "Nope" } } },
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await userEvent.click(await screen.findByRole("button", { name: "Wrong match?" }));
     await userEvent.click(await screen.findByRole("button", { name: /Link to Right Show/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Nope");

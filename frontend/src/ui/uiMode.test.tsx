@@ -134,7 +134,7 @@ describe("server preference", () => {
       "GET /api/me/preferences": { status: 200, body: { title_language: "english", ui_mode: "desktop" } },
       "GET /api/home": { status: 200, body: { entry_count: 0 } },
     });
-    renderApp("/home");
+    renderApp("/watch/home");
     // First paint uses the cookie ...
     expect(document.documentElement.dataset.uiMode).toBe("mobile");
     // ... and the server value replaces it.

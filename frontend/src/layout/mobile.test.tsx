@@ -17,14 +17,14 @@ describe("layout switch", () => {
   it("renders the sidebar on a wide screen and the tab bar on a narrow one", async () => {
     mockViewport({ narrow: false });
     mockApi({ ...auth, "GET /api/me/preferences": prefs(), ...emptyLibrary });
-    const wide = renderApp("/library");
+    const wide = renderApp("/watch/library");
     const main = await screen.findByRole("navigation", { name: "Main" });
     expect(within(main).getByRole("link", { name: "Groups" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Menu" })).toBeInTheDocument();
     wide.unmount();
 
     mockViewport({ narrow: true });
-    renderApp("/library");
+    renderApp("/watch/library");
     const tabs = await screen.findByRole("navigation", { name: "Main" });
     expect(within(tabs).getAllByRole("link").map((l) => l.textContent)).toEqual([
       "Home",
@@ -41,14 +41,14 @@ describe("layout switch", () => {
     // "Desktop site" mode: ~980px viewport on a phone-sized touch screen.
     mockViewport({ narrow: false, touch: true, screen: 412 });
     mockApi({ ...auth, "GET /api/me/preferences": prefs(), ...emptyLibrary });
-    const phone = renderApp("/library");
+    const phone = renderApp("/watch/library");
     await screen.findByRole("button", { name: "More" });
     expect(screen.getByRole("navigation", { name: "Main" }).className).not.toContain("max-w-[480px]");
     phone.unmount();
 
     mockViewport({ narrow: false, touch: false });
     mockApi({ ...auth, "GET /api/me/preferences": prefs("mobile"), ...emptyLibrary });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("button", { name: "More" }); // the forced mode arrives with the preferences
     expect(screen.getByRole("navigation", { name: "Main" }).className).toContain("max-w-[480px]");
   });
@@ -57,7 +57,7 @@ describe("layout switch", () => {
     // e.g. a phone in "Desktop site" mode that reports a desktop-sized screen
     mockViewport({ narrow: false, touch: true, screen: 980 });
     mockApi({ ...auth, "GET /api/me/preferences": prefs("mobile"), ...emptyLibrary });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("button", { name: "More" });
     expect(screen.getByRole("navigation", { name: "Main" }).className).not.toContain("max-w-[480px]");
   });
@@ -65,7 +65,7 @@ describe("layout switch", () => {
   it("flips when the viewport crosses the breakpoint", async () => {
     const viewport = mockViewport({ narrow: false });
     mockApi({ ...auth, "GET /api/me/preferences": prefs(), ...emptyLibrary });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("button", { name: "Menu" });
     viewport.set({ narrow: true });
     expect(await screen.findByRole("button", { name: "More" })).toBeInTheDocument();
@@ -77,14 +77,14 @@ describe("layout switch", () => {
     mockViewport({ narrow: false });
     writeUiModeSetting("mobile");
     mockApi({ ...auth, "GET /api/me/preferences": prefs("mobile"), ...emptyLibrary });
-    const first = renderApp("/library");
+    const first = renderApp("/watch/library");
     expect(await screen.findByRole("button", { name: "More" })).toBeInTheDocument();
     first.unmount();
 
     mockViewport({ narrow: true, touch: true });
     writeUiModeSetting("desktop");
     mockApi({ ...auth, "GET /api/me/preferences": prefs("desktop"), ...emptyLibrary });
-    renderApp("/library");
+    renderApp("/watch/library");
     expect(await screen.findByRole("button", { name: "Menu" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
   });
@@ -97,7 +97,7 @@ describe("mobile shell", () => {
 
   it("shows the page title in the top bar once, and the page heading only to screen readers", async () => {
     mockApi({ ...auth, "GET /api/me/preferences": prefs(), ...emptyLibrary });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("button", { name: "More" });
     expect(screen.getByRole("heading", { level: 1, name: "Library" })).toHaveClass("sr-only");
     expect(screen.getByText("Library", { selector: "header p" })).toBeInTheDocument();
@@ -110,22 +110,25 @@ describe("mobile shell", () => {
       ...emptyLibrary,
       "GET /api/calendar": { status: 200, body: { items: [] } },
     });
-    const { router } = renderApp("/library");
+    const { router } = renderApp("/watch/library");
     const tabs = await screen.findByRole("navigation", { name: "Main" });
     await userEvent.click(within(tabs).getByRole("link", { name: "Calendar" }));
-    expect(router.state.location.pathname).toBe("/calendar");
+    expect(router.state.location.pathname).toBe("/watch/calendar");
     expect(within(tabs).getByRole("link", { name: "Calendar" })).toHaveAttribute("aria-current", "page");
     await userEvent.click(within(tabs).getByRole("link", { name: "Search" }));
-    expect(router.state.location.pathname).toBe("/search");
+    expect(router.state.location.pathname).toBe("/watch/search");
   });
 
   it("More opens a sheet with Groups, Discover, Stats and Settings, and closes on navigation", async () => {
     mockApi({ ...auth, "GET /api/me/preferences": prefs(), ...emptyLibrary, "GET /api/groups": { status: 200, body: { items: [] } } });
-    const { router } = renderApp("/library");
+    const { router } = renderApp("/watch/library");
     const more = await screen.findByRole("button", { name: "More" });
     await userEvent.click(more);
     const sheet = screen.getByRole("dialog", { name: "More" });
     expect(within(sheet).getAllByRole("link").map((l) => l.textContent)).toEqual([
+      "Watch",
+      "Read",
+      "Games",
       "Groups",
       "Discover",
       "Stats",
@@ -133,7 +136,7 @@ describe("mobile shell", () => {
     ]);
     expect(within(sheet).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("link", { name: "Groups" }));
-    expect(router.state.location.pathname).toBe("/groups");
+    expect(router.state.location.pathname).toBe("/watch/groups");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // The More tab is the active one for pages that live under it.
     expect(screen.getByRole("button", { name: "More" })).toHaveClass("text-brand-600");
@@ -141,7 +144,7 @@ describe("mobile shell", () => {
 
   it("the sheet closes with Escape, the close button and the backdrop", async () => {
     mockApi({ ...auth, "GET /api/me/preferences": prefs(), ...emptyLibrary });
-    renderApp("/library");
+    renderApp("/watch/library");
     const more = await screen.findByRole("button", { name: "More" });
     await userEvent.click(more);
     await userEvent.keyboard("{Escape}");
@@ -161,12 +164,12 @@ describe("mobile shell", () => {
       ...emptyLibrary,
       "GET /api/media/5": { status: 404, body: { error: { code: "not_found", message: "no" } } },
     });
-    const { router } = renderApp("/library");
+    const { router } = renderApp("/watch/library");
     await screen.findByRole("button", { name: "More" });
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
-    await router.navigate("/media/5");
+    await router.navigate("/watch/media/5");
     await userEvent.click(await screen.findByRole("button", { name: "Back" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/library"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/watch/library"));
   });
 
   it("the footer link switches to the desktop view and saves it", async () => {
@@ -180,7 +183,7 @@ describe("mobile shell", () => {
       },
       ...emptyLibrary,
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await userEvent.click(await screen.findByRole("button", { name: "Switch to desktop view" }));
     expect(await screen.findByRole("button", { name: "Menu" })).toBeInTheDocument();
     expect(readUiModeSetting()).toBe("desktop");
@@ -194,7 +197,7 @@ describe("mobile shell", () => {
   it("the offline banner is shown in the mobile layout too", async () => {
     mockApi({ ...auth, "GET /api/me/preferences": prefs(), ...emptyLibrary });
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    renderApp("/library");
+    renderApp("/watch/library");
     expect(await screen.findByText(/You are offline/)).toBeInTheDocument();
   });
 });
@@ -203,7 +206,7 @@ describe("desktop shell", () => {
   it("offers no switch link on a wide screen", async () => {
     mockViewport({ narrow: false });
     mockApi({ ...auth, "GET /api/me/preferences": prefs(), ...emptyLibrary });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("button", { name: "Menu" });
     expect(screen.queryByRole("button", { name: /Switch to (mobile|desktop) view/ })).toBeNull();
   });

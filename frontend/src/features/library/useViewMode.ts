@@ -1,15 +1,17 @@
 import { useCallback, useState } from "react";
+import { useCurrentModule } from "@/modules/useCurrentModule";
 import { readPrefs, writePrefs, type ViewMode } from "./prefs";
 
 export type { ViewMode };
 
 /** Grid/list preference, remembered in the library settings cookie. */
 export function useViewMode(): [ViewMode, (v: ViewMode) => void] {
-  const [view, setView] = useState<ViewMode>(() => readPrefs().view);
+  const module = useCurrentModule().id;
+  const [view, setView] = useState<ViewMode>(() => readPrefs(module).view);
   const set = useCallback((v: ViewMode) => {
     setView(v);
-    writePrefs({ view: v });
-  }, []);
+    writePrefs({ view: v }, module);
+  }, [module]);
   return [view, set];
 }
 

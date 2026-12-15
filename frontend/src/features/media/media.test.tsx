@@ -83,7 +83,7 @@ const tracked = { "GET /api/media/5": ok(media({ library_entry_id: 7 })), "GET /
 describe("media detail page", () => {
   it("renders metadata, aliases, credits, sources and relations", async () => {
     mockApi({ ...auth, "GET /api/media/5": ok(media()) });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     expect(await screen.findByRole("heading", { level: 1, name: "Frieren" })).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Alternative titles" })).toHaveTextContent("Frieren: Beyond Journey's End");
     expect(screen.getByRole("heading", { name: "Also known as" })).toBeInTheDocument();
@@ -111,7 +111,7 @@ describe("media detail page", () => {
         }),
       ),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await screen.findByRole("heading", { level: 1, name: "Frieren" });
     expect(screen.getByText("Latest chapter")).toBeInTheDocument();
     expect(screen.getByText("ch. 1123 (MangaUpdates, 2 days ago)")).toBeInTheDocument();
@@ -119,29 +119,29 @@ describe("media detail page", () => {
 
   it("omits the latest chapter row when none is known", async () => {
     mockApi({ ...auth, "GET /api/media/5": ok(media()) });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await screen.findByRole("heading", { level: 1, name: "Frieren" });
     expect(screen.queryByText("Latest chapter")).toBeNull();
   });
 
   it("links relations to the related media page", async () => {
     mockApi({ ...auth, "GET /api/media/5": ok(media()), "GET /api/media/9": ok(media({ id: 9, title: "Frieren S2" })) });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const link = await screen.findByRole("link", { name: "Frieren S2" });
-    expect(link).toHaveAttribute("href", "/media/9");
+    expect(link).toHaveAttribute("href", "/watch/media/9");
     await userEvent.click(link);
     expect(await screen.findByRole("heading", { level: 1, name: "Frieren S2" })).toBeInTheDocument();
   });
 
   it("shows a not-found page on 404", async () => {
     mockApi({ ...auth, "GET /api/media/404": { status: 404, body: { error: { code: "not_found", message: "no" } } } });
-    renderApp("/media/404");
+    renderApp("/watch/media/404");
     expect(await screen.findByRole("heading", { name: "Not found" })).toBeInTheDocument();
   });
 
   it("shows other errors inline", async () => {
     mockApi({ ...auth, "GET /api/media/5": { status: 500, body: { error: { code: "x", message: "Boom" } } } });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     expect(await screen.findByRole("alert")).toHaveTextContent("Boom");
   });
 
@@ -152,7 +152,7 @@ describe("media detail page", () => {
       "POST /api/library": { status: 201, body: entry() },
       "GET /api/library/7": ok(entry()),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await screen.findByRole("heading", { level: 1 });
     await userEvent.selectOptions(screen.getByLabelText("Status"), "current");
     await userEvent.click(screen.getByRole("button", { name: "Add to library" }));
@@ -169,7 +169,7 @@ describe("media detail page", () => {
           ? { status: 400, body: { error: { code: "invalid", message: "Progress exceeds unit count" } } }
           : ok(entry({ score: 90 })),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const progress = await screen.findByLabelText(/Progress/);
     await userEvent.clear(progress);
     await userEvent.type(progress, "9");
@@ -189,7 +189,7 @@ describe("media detail page", () => {
       ...tracked,
       "DELETE /api/library/7": { status: 204 },
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await userEvent.click(await screen.findByRole("button", { name: "Remove from library" }));
     expect(calls.some((c) => c.key === "DELETE /api/library/7")).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: "Yes, remove" }));
@@ -202,7 +202,7 @@ describe("media detail page", () => {
       ...tracked,
       "POST /api/library/7/units": () => ({ status: 200, body: { changed: 1, entry: entry({ completed_unit_ids: [11, 12] }) } }),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const box = await screen.findByRole("checkbox", { name: "Watched Episode 2" });
     await userEvent.click(box);
     await waitFor(() => expect(calls.find((c) => c.key === "POST /api/library/7/units")?.body).toEqual({ unit_ids: [12], completed: true }));
@@ -216,7 +216,7 @@ describe("media detail page", () => {
       ...tracked,
       "POST /api/library/7/units": { status: 200, body: { changed: 2, entry: entry({ completed_unit_ids: [11, 12, 13] }) } },
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await userEvent.click(await screen.findByRole("button", { name: "Mark up to Episode 3" }));
     await waitFor(() =>
       expect(calls.find((c) => c.key === "POST /api/library/7/units")?.body).toEqual({ through_number: 3, kind: "episode", completed: true }),
@@ -225,7 +225,7 @@ describe("media detail page", () => {
 
   it("styles unreleased units and disables toggles without an entry", async () => {
     mockApi({ ...auth, "GET /api/media/5": ok(media({ units: [unit(11, 1), unit(12, 2, { released_at: "2999-01-01T00:00:00Z" })] })) });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const box = await screen.findByRole("checkbox", { name: "Watched Episode 2" });
     expect(box).toBeDisabled();
     expect(box.closest("li")).toHaveAttribute("data-unreleased", "true");
@@ -240,7 +240,7 @@ describe("media detail page", () => {
         media({ units: [unit(1, 1, { season_number: 2 }), ...many, unit(2, 1, { kind: "volume" })] }),
       ),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const eps = await screen.findByRole("group", { name: "Specials" });
     expect(within(eps).getAllByRole("checkbox")).toHaveLength(100);
     await userEvent.click(within(eps).getByRole("button", { name: /Show more/ }));
@@ -251,7 +251,7 @@ describe("media detail page", () => {
 
   it("says units are unknown when there are none", async () => {
     mockApi({ ...auth, "GET /api/media/5": ok(media({ units: [], unit_count: 12 })) });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     expect(await screen.findByText(/individual entries are not known yet/)).toBeInTheDocument();
   });
 });
@@ -283,7 +283,7 @@ describe("section order", () => {
 
   it("lists tags, library, groups, units, description, aliases, credits, sources in that order", async () => {
     mockApi({ ...auth, ...groupsApi, ...similar, ...tracked });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await screen.findByRole("heading", { level: 2, name: "Groups" });
     const present = names.filter((n) => screen.queryByRole("heading", { level: 2, name: n }));
     expect(present).toEqual(["Genres and tags", "Your library", "Groups", "Units", "Description", "Also known as", "Credits", "Sources", "Related"]);
@@ -302,7 +302,7 @@ describe("section order", () => {
       "GET /api/media/5": ok(media({ library_entry_id: 7, units: [], unit_count: null, genres: [], tags: [] })),
       "GET /api/library/7": ok(entry()),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await screen.findByRole("heading", { level: 2, name: "Groups" });
     expect(screen.queryByRole("heading", { name: "Genres and tags" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Units" })).not.toBeInTheDocument();
@@ -343,7 +343,7 @@ describe("movies and series", () => {
       "GET /api/library/7": ok(movieEntry()),
       "POST /api/library/7/units": { status: 200, body: { changed: 1, entry: movieEntry({ progress: 1, completed_unit_ids: [21] }) } },
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     expect(await screen.findByRole("group", { name: "Movie" })).toBeInTheDocument();
     expect(screen.queryByText(/Progress \(/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Mark up to/ })).not.toBeInTheDocument();
@@ -358,7 +358,7 @@ describe("movies and series", () => {
       "GET /api/library/7": ok(movieEntry()),
       "PATCH /api/library/7": ok(movieEntry({ progress: 1 })),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const box = await screen.findByRole("checkbox", { name: "Watched" });
     expect(box).not.toBeChecked();
     await userEvent.click(box);
@@ -380,7 +380,7 @@ describe("movies and series", () => {
       "GET /api/library/7": ok(entry({ completed_unit_ids: [] })),
       "POST /api/library/7/units": { status: 200, body: { changed: 4, entry: entry({ completed_unit_ids: [] }) } },
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const season2 = await screen.findByRole("group", { name: "Season 2" });
     await userEvent.click(within(season2).getAllByRole("button", { name: "Mark up to S02E02" })[0]!);
     await waitFor(() =>
@@ -407,7 +407,7 @@ describe("series seasons", () => {
 
   it("groups episodes under season headings with year, count and progress", async () => {
     mockApi({ ...auth, "GET /api/media/5": ok(series()), "GET /api/library/7": ok(seriesEntry()) });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const s1 = await screen.findByRole("group", { name: "Season 1" });
     expect(await within(s1).findByText("1 / 2")).toBeInTheDocument();
     expect(within(s1).getByText("2017 · 2 episodes")).toBeInTheDocument();
@@ -424,7 +424,7 @@ describe("series seasons", () => {
 
   it("collapses a season and jumps from the season bar", async () => {
     mockApi({ ...auth, "GET /api/media/5": ok(series()), "GET /api/library/7": ok(seriesEntry()) });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const s2 = await screen.findByRole("group", { name: "Season 2" });
     await userEvent.click(within(s2).getByRole("button", { name: "Collapse Season 2" }));
     expect(within(s2).queryAllByRole("checkbox")).toHaveLength(0);
@@ -444,7 +444,7 @@ describe("series seasons", () => {
       "GET /api/media/5": ok(series({ units: many })),
       "GET /api/library/7": ok(seriesEntry({ completed_unit_ids: [200, 201] })),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const s3 = await screen.findByRole("group", { name: "Season 3" });
     await waitFor(() => expect(within(s3).queryAllByRole("checkbox")).toHaveLength(1));
     expect(within(screen.getByRole("group", { name: "Season 1" })).queryAllByRole("checkbox")).toHaveLength(0);
@@ -459,7 +459,7 @@ describe("series seasons", () => {
       "GET /api/library/7": ok(seriesEntry({ completed_unit_ids: [41, 42, 43] })),
       "POST /api/library/7/units": { status: 200, body: { changed: 1, entry: seriesEntry({ completed_unit_ids: [41, 42, 43] }) } },
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const s1 = await screen.findByRole("group", { name: "Season 1" });
     await within(s1).findByText("0 / 2");
     await userEvent.click(within(s1).getByRole("button", { name: "Mark Season 1 watched" }));
@@ -484,7 +484,7 @@ describe("series seasons", () => {
       },
       "DELETE /api/library/7/seasons/1/score": { status: 204, body: null },
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const s1 = await screen.findByRole("group", { name: "Season 1" });
     const s2 = screen.getByRole("group", { name: "Season 2" });
     await waitFor(() => expect(within(s1).getByRole("combobox", { name: "Score for Season 1" })).toHaveValue("8.5"));
@@ -498,7 +498,7 @@ describe("series seasons", () => {
 
   it("keeps plain anime episode lists ungrouped by season", async () => {
     mockApi({ ...auth, "GET /api/media/5": ok(media({ library_entry_id: 7 })), "GET /api/library/7": ok(entry()) });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const group = await screen.findByRole("group", { name: "Episodes" });
     expect(within(group).queryByRole("progressbar")).toBeNull();
     expect(screen.queryByRole("navigation", { name: "Seasons" })).toBeNull();

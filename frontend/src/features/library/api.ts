@@ -8,6 +8,7 @@ import { api, unwrap, type Schema } from "@/api/client";
 import { AUTH_KEY, type AuthStatus } from "@/auth/useAuth";
 import { enqueue } from "@/pwa/offlineQueue";
 import { setUnreachable } from "@/pwa/useOnline";
+import type { ModuleId } from "@/modules/registry";
 import type { LibraryParams } from "./params";
 import {
   GROUPS_KEY,
@@ -91,9 +92,9 @@ export function useLibraryFranchises(p: LibraryParams) {
 }
 
 /** Counts for the status tabs and type chips, each following the other's selection. */
-export function useLibraryStats(type = "", status = "") {
+export function useLibraryStats(module: ModuleId, type = "", status = "") {
   return useQuery({
-    ...statsQuery(type, status),
+    ...statsQuery(module, type, status),
     placeholderData: keepPreviousData,
   });
 }

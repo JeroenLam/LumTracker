@@ -7,8 +7,10 @@ import { useDeleteGroup, useGroup, useUpdateGroup, type Group } from "./api";
 import { GroupManager } from "./GroupManager";
 import { GroupProgress } from "./ProgressBar";
 import { field, primary, secondary } from "./ui";
+import { useModulePath } from "@/modules/useCurrentModule";
 
 export function GroupPage() {
+  const mp = useModulePath();
   const id = Number(useParams().id);
   const group = useGroup(id);
   if (
@@ -21,7 +23,7 @@ export function GroupPage() {
     return (
       <div className="space-y-2 p-6 text-center">
         <h1 className="text-2xl font-semibold">Group not found</h1>
-        <Link to="/groups" className="text-brand-600 underline">
+        <Link to={mp("/groups")} className="text-brand-600 underline">
           Back to groups
         </Link>
       </div>
@@ -33,6 +35,7 @@ export function GroupPage() {
 }
 
 function Detail({ group }: { group: Group }) {
+  const mp = useModulePath();
   const update = useUpdateGroup(group.id);
   const remove = useDeleteGroup();
   const navigate = useNavigate();
@@ -43,7 +46,7 @@ function Detail({ group }: { group: Group }) {
       <header className="space-y-3">
         <p className="text-sm">
           <Link
-            to="/groups"
+            to={mp("/groups")}
             className="text-brand-600 underline dark:text-brand-500"
           >
             All groups
@@ -69,7 +72,7 @@ function Detail({ group }: { group: Group }) {
                   )
                 ) {
                   remove.mutate(group.id, {
-                    onSuccess: () => navigate("/groups"),
+                    onSuccess: () => navigate(mp("/groups")),
                   });
                 }
               }}

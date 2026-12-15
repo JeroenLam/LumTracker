@@ -5,7 +5,7 @@ in `frontend/src/pwa/` plus `frontend/public/` (manifest, icons, `sw.js`).
 
 ## What you get
 
-- **Installable**: `manifest.webmanifest` (standalone display, start at `/library`), 192/512 px
+- **Installable**: `manifest.webmanifest` (standalone display, start at `/library`, which redirects to the last used module), 192/512 px
   icons, a maskable 512 px icon and an SVG icon (all generated from `icon.svg`; the PNGs are
   committed), and a service worker. Chromium offers installation; a dismissible "Install
   LumTracker" hint appears when the browser fires `beforeinstallprompt`. Dismissal is remembered

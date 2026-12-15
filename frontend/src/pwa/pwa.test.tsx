@@ -76,7 +76,7 @@ describe("offline library", () => {
       },
     });
     const u = userEvent.setup();
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByText("Frieren");
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     setOnline(false);
@@ -118,7 +118,7 @@ describe("offline library", () => {
       },
     });
     const u = userEvent.setup();
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByText("Frieren");
     await u.click(
       screen.getByRole("button", { name: "Add one episode to Frieren" }),
@@ -145,7 +145,7 @@ describe("offline library", () => {
       },
     });
     const u = userEvent.setup();
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByText("Frieren");
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     setOnline(false);
@@ -179,7 +179,7 @@ describe("install hint", () => {
       "GET /api/library/stats": stats,
     });
     const u = userEvent.setup();
-    const { unmount } = renderApp("/library");
+    const { unmount } = renderApp("/watch/library");
     await screen.findByText("Frieren");
     expect(
       screen.queryByRole("region", { name: "Install app" }),
@@ -209,7 +209,7 @@ describe("install hint", () => {
       "GET /api/library": list,
       "GET /api/library/stats": stats,
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByText("Frieren");
     act(() => void window.dispatchEvent(promptEvent()));
     expect(

@@ -56,7 +56,7 @@ describe("media page in the mobile layout", () => {
 
   it("collapses sections into accordions in the usual order, poster and title first", async () => {
     mockApi(api);
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const h1 = await screen.findByRole("heading", { level: 1, name: "Frieren" });
     expect(screen.getByRole("img", { name: "Cover of Frieren" })).toBeInTheDocument();
     const buttons = screen
@@ -82,7 +82,7 @@ describe("media page in the mobile layout", () => {
 
   it("opens and closes a section on tap", async () => {
     mockApi(api);
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const toggle = await screen.findByRole("button", { name: "Description" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(toggle);
@@ -96,7 +96,7 @@ describe("media page in the mobile layout", () => {
   it("the desktop layout has plain headings, not accordions", async () => {
     mockViewport({ narrow: false });
     mockApi(api);
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     expect(await screen.findByRole("heading", { level: 2, name: "Description" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Description" })).toBeNull();
     expect(screen.getByText("An elf travels.")).toBeVisible();

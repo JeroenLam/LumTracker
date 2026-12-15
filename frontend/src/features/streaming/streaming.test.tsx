@@ -81,7 +81,7 @@ const base = {
 describe("where to watch (media page)", () => {
   it("shows provider chips grouped, the JustWatch link and the attribution", async () => {
     mockApi({ ...base, "GET /api/media/5/watch": ok(watch()) });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const heading = await screen.findByRole("heading", {
       name: "Where to watch",
     });
@@ -122,7 +122,7 @@ describe("where to watch (media page)", () => {
 
   it("sits after the units/library and before the description", async () => {
     mockApi({ ...base, "GET /api/media/5/watch": ok(watch()) });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const watchHeading = await screen.findByRole("heading", {
       name: "Where to watch",
     });
@@ -143,7 +143,7 @@ describe("where to watch (media page)", () => {
         }),
       ),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await screen.findByRole("heading", { level: 1, name: "The Matrix" });
     expect(
       screen.queryByRole("heading", { name: "Where to watch" }),
@@ -177,7 +177,7 @@ describe("where to watch (media page)", () => {
         return prefs("DE");
       },
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const picker = await screen.findByRole("combobox", { name: "Region" });
     expect(picker).toHaveValue("");
     await waitFor(() =>
@@ -208,7 +208,7 @@ describe("where to watch (media page)", () => {
       "GET /api/media/5/watch": ok(watch()),
       "PATCH /api/me/preferences": prefs("DE"),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const select = await screen.findByRole("combobox", { name: "Region" });
     await waitFor(() =>
       expect(
@@ -236,7 +236,7 @@ describe("where to watch (media page)", () => {
         watch({ flatrate: [], rent: [], buy: [], ads: [], link: null }),
       ),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     expect(
       await screen.findByText(
         "Not available to stream, rent or buy in this region.",
@@ -265,7 +265,7 @@ describe("where to watch (media page)", () => {
         }),
       ),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     expect(
       await screen.findByText(/not available: source disabled/),
     ).toBeInTheDocument();
@@ -282,7 +282,7 @@ describe("where to watch (media page)", () => {
         body: { error: { code: "bad_gateway", message: "TMDB failed: down" } },
       },
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     expect(await screen.findByRole("status")).toBeInTheDocument();
     expect(await screen.findByText("TMDB failed: down")).toBeInTheDocument();
     expect(

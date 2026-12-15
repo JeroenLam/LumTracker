@@ -85,24 +85,27 @@ afterEach(() => {
 describe("library prefetching", () => {
   it("warms the other tabs and chips once each, with the current filters", async () => {
     const api = setup();
-    renderApp("/library?sort=title");
+    renderApp("/watch/library?sort=title");
     await screen.findByRole("link", { name: "all item" });
     // Tabs with a zero count (paused, dropped, repeating) are not worth a request.
-    await waitFor(() => expect(lists(api.fetchMock)).toHaveLength(1 + 3 + 2));
+    await waitFor(() => expect(lists(api.fetchMock)).toHaveLength(1 + 3 + 1));
     const sp = lists(api.fetchMock);
     for (const s of ["planning", "current", "completed"])
       expect(of(sp, "status", s)).toHaveLength(1);
-    for (const t of ["anime", "manga"]) expect(of(sp, "media_type", t)).toHaveLength(1);
+    // Only the module's own chips: anime (movies and series are empty, manga belongs to Read).
+    expect(of(sp, "media_type", "anime")).toHaveLength(1);
+    expect(of(sp, "media_type", "manga")).toHaveLength(0);
+    expect(sp.every((q) => q.get("module") === "watch")).toBe(true);
     expect(sp.every((q) => q.get("sort") === "title" && q.get("offset") === "0")).toBe(true);
     expect(of(sp, "status", "paused")).toHaveLength(0);
     // Nothing is requested twice, however long we wait.
     await new Promise((r) => setTimeout(r, 200));
-    expect(lists(api.fetchMock)).toHaveLength(6);
+    expect(lists(api.fetchMock)).toHaveLength(5);
   });
 
   it("uses the very keys the hooks read (hook and prefetch cannot drift)", async () => {
     setup();
-    const { client } = renderApp("/library?status=current");
+    const { client } = renderApp("/watch/library?status=current");
     await screen.findByRole("link", { name: "current item" });
     const p = parseParams(new URLSearchParams("status=current"), { mode: "none", sort: "updated", dir: "", hideCompleted: false, pageSize: 24 });
     expect(client.getQueryData(flatQuery(p).queryKey)).toBeDefined();
@@ -113,7 +116,7 @@ describe("library prefetching", () => {
 
   it("prefetches a tab on hover, once", async () => {
     const api = setup();
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("link", { name: "all item" });
     const paused = screen.getByRole("tab", { name: /Paused/ });
     await userEvent.hover(paused);
@@ -127,7 +130,7 @@ describe("library prefetching", () => {
 
   it("shows a prefetched tab at once, without loading state or new request", async () => {
     const api = setup();
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("link", { name: "all item" });
     await waitFor(() => expect(of(lists(api.fetchMock), "status", "completed")).toHaveLength(1));
     await new Promise((r) => setTimeout(r, 100));
@@ -155,7 +158,7 @@ describe("library prefetching", () => {
       if (new URL(input.url).searchParams.get("status") === "current") await gate;
       return real(input);
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("link", { name: "all item" });
     const current = screen.getByRole("tab", { name: /Current/ });
     await userEvent.click(current);
@@ -176,7 +179,7 @@ describe("library prefetching", () => {
   it("does not prefetch with Data Saver on", async () => {
     Object.defineProperty(navigator, "connection", { configurable: true, value: { saveData: true } });
     const api = setup();
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("link", { name: "all item" });
     await userEvent.hover(screen.getByRole("tab", { name: /Planning/ }));
     await new Promise((r) => setTimeout(r, 250));
@@ -187,7 +190,7 @@ describe("library prefetching", () => {
     const api = setup({
       "PATCH /api/library/1": { status: 200, body: entry(1) },
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("link", { name: "all item" });
     await waitFor(() => expect(of(lists(api.fetchMock), "status", "planning")).toHaveLength(1));
     await userEvent.click(screen.getByRole("button", { name: "Add one episode to all item" }));
@@ -202,7 +205,7 @@ describe("library prefetching", () => {
     const api = setup({
       "GET /api/media/101": { status: 200, body: { id: 101, title: "x" } },
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     const link = await screen.findByRole("link", { name: "all item" });
     await userEvent.hover(link);
     await userEvent.unhover(link);

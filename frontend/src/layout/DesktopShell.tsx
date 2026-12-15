@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { ModuleSwitcher } from "@/modules/ModuleSwitcher";
+import { useCurrentModule } from "@/modules/useCurrentModule";
 import { NAV_ITEMS, type NavItem } from "@/navigation";
 import { useAuthStatus, useLogout } from "@/auth/useAuth";
 import { useTheme } from "@/theme/useTheme";
@@ -38,7 +40,11 @@ export function DesktopShell() {
   const location = useLocation();
   const { detected } = useUiMode();
   const user = status.data?.user;
-  const items = NAV_ITEMS.filter((item) => !item.adminOnly || user?.is_admin);
+  const module = useCurrentModule();
+  // The module's own entries live under its base path; the global ones (Settings) do not.
+  const items = [...module.navItems.map((i) => ({ ...i, to: `${module.basePath}${i.to}` })), ...NAV_ITEMS].filter(
+    (item) => !item.adminOnly || user?.is_admin,
+  );
   const primary = items.filter((i) => i.group === "primary");
   const bottom = items.filter((i) => i.group === "bottom");
   const current = items.find((i) => location.pathname === i.to || location.pathname.startsWith(`${i.to}/`));
@@ -77,7 +83,7 @@ export function DesktopShell() {
         }`}
       >
         <div className="flex h-12 items-center gap-2 px-4 text-white">
-          <Link to="/home" className="flex items-center gap-2 text-lg font-bold">
+          <Link to={`${module.basePath}/home`} className="flex items-center gap-2 text-lg font-bold">
             <LogoIcon className="text-brand-500" width={24} height={24} />
             LumTracker
           </Link>
@@ -93,6 +99,7 @@ export function DesktopShell() {
             <CloseIcon />
           </button>
         </div>
+        <ModuleSwitcher variant="sidebar" />
         <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
           <ul className="flex-1 overflow-y-auto py-2">
             {primary.map((item) => (

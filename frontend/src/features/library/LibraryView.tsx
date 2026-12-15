@@ -5,7 +5,7 @@ import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
 import { Sheet } from "@/components/Sheet";
 import { useIsMobile } from "@/ui/useUiMode";
-import { MEDIA_TYPES } from "@/config/mediaTypes";
+import { mediaTypesOfModule } from "@/modules/registry";
 import { useOnline } from "@/pwa/useOnline";
 import { entriesOf, useGroupedLibrary } from "@/features/groups/api";
 import { GroupedLibrary } from "@/features/groups/GroupedLibrary";
@@ -35,6 +35,7 @@ import { useHideCompleted } from "./useHideCompleted";
 import { usePageSize } from "./usePageSize";
 import { useSortPref } from "./useSortPref";
 import { listClass, useViewMode, type ViewMode } from "./useViewMode";
+import { useCurrentModule, useModulePath } from "@/modules/useCurrentModule";
 
 const field =
   "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900";
@@ -143,6 +144,7 @@ function ViewToggle({
 }
 
 export function LibraryView() {
+  const mp = useModulePath();
   const [sp, setSp] = useSearchParams();
   const [savedMode, saveMode] = useGroupMode();
   const [savedSort, saveSort] = useSortPref();
@@ -154,7 +156,8 @@ export function LibraryView() {
     hideCompleted: savedHide,
     pageSize: savedSize,
   };
-  const params = parseParams(sp, saved);
+  const module = useCurrentModule();
+  const params = parseParams(sp, saved, module.id);
   const [savedView, setView] = useViewMode();
   const mobile = useIsMobile();
   // The mobile layout is always a single-column list.
@@ -166,7 +169,7 @@ export function LibraryView() {
   // Both hooks share the page/filter state; only the active one is fetched.
   const customGroups = useGroupedLibrary(params);
   const list = params.groups ? customGroups : params.group ? grouped : flat;
-  const stats = useLibraryStats(params.type, params.status);
+  const stats = useLibraryStats(module.id, params.type, params.status);
   const update = useUpdateEntry();
   const online = useOnline();
   const client = useQueryClient();
@@ -261,7 +264,7 @@ export function LibraryView() {
         ? Object.values(byType).reduce((a, b) => a + b, 0)
         : undefined,
     },
-    ...MEDIA_TYPES.map((t) => ({
+    ...mediaTypesOfModule(module.id).map((t) => ({
       id: t.id,
       label: t.label,
       count: stats.data ? (byType[t.id] ?? 0) : undefined,
@@ -619,7 +622,7 @@ export function LibraryView() {
             <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
               <p>Your library is empty.</p>
               <Link
-                to="/search"
+                to={mp("/search")}
                 className="mt-2 inline-block text-brand-600 underline dark:text-brand-500"
               >
                 Search for something to add

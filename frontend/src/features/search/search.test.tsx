@@ -63,7 +63,7 @@ describe("search page", () => {
       ...auth,
       "GET /api/search": { status: 200, body: response([result()]) },
     });
-    const { router } = renderApp("/search");
+    const { router } = renderApp("/watch/search");
     const box = await screen.findByLabelText("Search for a title");
     expect(screen.getByText(/type a title/i)).toBeInTheDocument();
 
@@ -86,7 +86,7 @@ describe("search page", () => {
       ...auth,
       "GET /api/search": { status: 200, body: response([result()]) },
     });
-    renderApp("/search");
+    renderApp("/watch/search");
     const box = await screen.findByLabelText("Search for a title");
     await userEvent.type(box, "x{Enter}");
     await screen.findByRole("heading", { name: "Frieren" });
@@ -100,7 +100,7 @@ describe("search page", () => {
       ...auth,
       "GET /api/search": { status: 200, body: response([result()]) },
     });
-    const { router } = renderApp("/search?q=frieren&type=manga");
+    const { router } = renderApp("/read/search?q=frieren&type=manga");
     await screen.findByRole("heading", { name: "Frieren" });
     expect(
       (await api.calls.find((c) => c.key === "GET /api/search")) &&
@@ -115,18 +115,19 @@ describe("search page", () => {
       within(group)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["All", "Anime", "Manga", "Movies", "Series"]);
+    ).toEqual(["All", "Manga"]);
+    expect(url).toContain("module=read");
     expect(
       within(group).getByRole("button", { name: "Manga" }),
     ).toHaveAttribute("aria-pressed", "true");
 
-    await userEvent.click(within(group).getByRole("button", { name: "Anime" }));
-    await waitFor(() =>
-      expect(router.state.location.search).toBe("?q=frieren&type=anime"),
-    );
     await userEvent.click(within(group).getByRole("button", { name: "All" }));
     await waitFor(() =>
       expect(router.state.location.search).toBe("?q=frieren"),
+    );
+    await userEvent.click(within(group).getByRole("button", { name: "Manga" }));
+    await waitFor(() =>
+      expect(router.state.location.search).toBe("?q=frieren&type=manga"),
     );
   });
 
@@ -150,7 +151,7 @@ describe("search page", () => {
         ]),
       },
     });
-    renderApp("/search?q=f");
+    renderApp("/watch/search?q=f");
     await screen.findByRole("heading", { name: "Frieren" });
     expect(screen.getByText("Anime · 2023 · tv")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "anilist" })).toHaveAttribute(
@@ -200,7 +201,7 @@ describe("search page", () => {
         ),
       },
     });
-    renderApp("/search?q=f");
+    renderApp("/watch/search?q=f");
     const strip = await screen.findByRole("group", { name: "Provider status" });
     expect(
       within(strip)
@@ -221,7 +222,7 @@ describe("search page", () => {
       ...auth,
       "GET /api/search": { status: 200, body: response([result()]) },
     });
-    renderApp("/search?q=f");
+    renderApp("/watch/search?q=f");
     await screen.findByRole("heading", { name: "Frieren" });
     expect(screen.queryByText(/may be incomplete/i)).not.toBeInTheDocument();
   });
@@ -238,7 +239,7 @@ describe("search page", () => {
       if (String((input as Request).url).includes("/api/search")) await gate;
       return inner(input, init);
     });
-    const first = renderApp("/search?q=zzz");
+    const first = renderApp("/watch/search?q=zzz");
     expect(await screen.findByText("Searching")).toBeInTheDocument();
     release();
     expect(await screen.findByText(/No results for/)).toBeInTheDocument();
@@ -251,7 +252,7 @@ describe("search page", () => {
         body: { error: { message: "providers exploded" } },
       },
     });
-    renderApp("/search?q=zzz");
+    renderApp("/watch/search?q=zzz");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "providers exploded",
     );
@@ -269,7 +270,7 @@ describe("add to library", () => {
         body: { items: [], total: 0, limit: 50, offset: 0 },
       },
     });
-    renderApp("/search?q=frieren");
+    renderApp("/watch/search?q=frieren");
     await screen.findByRole("heading", { name: "Frieren" });
     await userEvent.selectOptions(
       screen.getByLabelText("Status for Frieren"),
@@ -299,7 +300,7 @@ describe("add to library", () => {
       },
       "POST /api/library": { status: 201, body: entry },
     });
-    renderApp("/search?q=frieren");
+    renderApp("/watch/search?q=frieren");
     await screen.findByRole("heading", { name: "Frieren" });
     await userEvent.click(
       screen.getByRole("button", { name: "Add Frieren to library" }),
@@ -333,7 +334,7 @@ describe("add to library", () => {
         };
       },
     });
-    renderApp("/search?q=frieren");
+    renderApp("/watch/search?q=frieren");
     await screen.findByRole("heading", { name: "Frieren" });
     await userEvent.click(
       screen.getByRole("button", { name: "Add Frieren to library" }),
@@ -351,7 +352,7 @@ describe("add to library", () => {
         body: { error: { code: "bad_gateway", message: "Provider failed" } },
       },
     });
-    renderApp("/search?q=frieren");
+    renderApp("/watch/search?q=frieren");
     await screen.findByRole("heading", { name: "Frieren" });
     await userEvent.click(
       screen.getByRole("button", { name: "Add Frieren to library" }),
@@ -374,7 +375,7 @@ describe("add to library", () => {
         ]),
       },
     });
-    renderApp("/search?q=frieren");
+    renderApp("/watch/search?q=frieren");
     expect(await screen.findByText("In library")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Add/ }),
@@ -430,7 +431,7 @@ describe("helpers", () => {
       },
       "GET /api/sources": { status: 200, body: [] },
     });
-    renderApp("/search?q=frieren");
+    renderApp("/watch/search?q=frieren");
     expect(await screen.findByText(/2 sources turned off/)).toBeInTheDocument();
     expect(screen.queryByText(/did not respond/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Jikan/)).not.toBeInTheDocument();
@@ -463,7 +464,7 @@ describe("helpers", () => {
         },
       },
     });
-    renderApp("/search?q=frieren");
+    renderApp("/watch/search?q=frieren");
     expect(
       await screen.findByText(/All sources for anime are turned off/),
     ).toBeInTheDocument();

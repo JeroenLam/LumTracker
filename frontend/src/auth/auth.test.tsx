@@ -18,14 +18,14 @@ const emptyHome = {
 describe("auth guard", () => {
   it("sends anonymous visitors to the login page", async () => {
     mockApi({ "GET /api/auth/status": status() });
-    const { router } = renderApp("/library");
+    const { router } = renderApp("/watch/library");
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/login");
   });
 
   it("shows the app shell to signed-in users", async () => {
     mockApi({ "GET /api/auth/status": status({ authenticated: true, user }) });
-    renderApp("/library");
+    renderApp("/watch/library");
     expect(await screen.findByRole("heading", { name: "Library" })).toBeInTheDocument();
     expect(screen.getByText("admin")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Search" }).length).toBeGreaterThan(0);
@@ -35,14 +35,14 @@ describe("auth guard", () => {
     mockApi({ "GET /api/auth/status": status({ authenticated: true, user }), ...emptyHome });
     const { router } = renderApp("/");
     await screen.findByRole("heading", { name: "Home" });
-    expect(router.state.location.pathname).toBe("/home");
+    expect(router.state.location.pathname).toBe("/watch/home");
     await router.navigate("/nope");
     expect(await screen.findByText("Page not found")).toBeInTheDocument();
   });
 
   it("explains a server that cannot be reached", async () => {
     mockApi({ "GET /api/auth/status": { status: 500, body: { error: { message: "boom" } } } });
-    renderApp("/library");
+    renderApp("/watch/library");
     expect(await screen.findByRole("alert")).toHaveTextContent(/cannot reach/i);
   });
 });
@@ -58,12 +58,12 @@ describe("login page", () => {
         return { status: 200, body: user };
       },
     });
-    const { router } = renderApp("/search");
+    const { router } = renderApp("/watch/search");
     await userEvent.type(await screen.findByLabelText("Username"), "admin");
     await userEvent.type(screen.getByLabelText("Password"), "hunter2hunter2");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("heading", { name: "Search" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/search");
+    expect(router.state.location.pathname).toBe("/watch/search");
     expect(api.calls.find((c) => c.key === "POST /api/auth/login")?.body).toEqual({
       username: "admin",
       password: "hunter2hunter2",
@@ -113,7 +113,7 @@ describe("login page", () => {
     mockApi({ "GET /api/auth/status": status({ authenticated: true, user }), ...emptyHome });
     const { router } = renderApp("/login");
     await screen.findByRole("heading", { name: "Home" });
-    expect(router.state.location.pathname).toBe("/home");
+    expect(router.state.location.pathname).toBe("/watch/home");
   });
 });
 
@@ -127,14 +127,14 @@ describe("sign out", () => {
         return { status: 204 };
       },
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
   });
 
   it("hides sign-out in proxy mode", async () => {
     mockApi({ "GET /api/auth/status": status({ mode: "proxy", authenticated: true, user }) });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("heading", { name: "Library" });
     expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
   });

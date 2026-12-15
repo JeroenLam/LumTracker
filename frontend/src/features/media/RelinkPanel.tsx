@@ -7,6 +7,7 @@ import { mediaType } from "@/config/mediaTypes";
 import { useDebouncedValue } from "@/features/search/useDebouncedValue";
 import { useSearch } from "@/features/search/api";
 import { useRelink, type MediaDetail, type SearchResult } from "./api";
+import { useModulePath } from "@/modules/useCurrentModule";
 
 const btn =
   "rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:opacity-50";
@@ -18,6 +19,7 @@ const secondary = `${btn} border border-slate-300 hover:bg-slate-100 dark:border
  * (units carried over, units that cannot be, a merge with an existing entry) and confirm.
  */
 export function RelinkPanel({ media, entryId, onClose }: { media: MediaDetail; entryId: number; onClose: () => void }) {
+  const mp = useModulePath();
   const [text, setText] = useState(media.title);
   const q = useDebouncedValue(text.trim(), 300);
   const search = useSearch(q, media.media_type);
@@ -38,7 +40,7 @@ export function RelinkPanel({ media, entryId, onClose }: { media: MediaDetail; e
     if (!picked || !preview) return;
     relink.mutate(
       { result: picked, merge: preview.requires_merge },
-      { onSuccess: (out) => navigate(`/media/${out.target.id}`) },
+      { onSuccess: (out) => navigate(mp(`/media/${out.target.id}`)) },
     );
   }
 

@@ -40,7 +40,7 @@ function Location() {
   return <div data-testid="loc">{useLocation().search}</div>;
 }
 
-function renderView(path = "/calendar", timeZone = "UTC") {
+function renderView(path = "/watch/calendar", timeZone = "UTC") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -104,7 +104,7 @@ describe("calendar view", () => {
       },
       "GET /api/feed/new": emptyFeed,
     });
-    renderView("/calendar", "Asia/Tokyo");
+    renderView("/watch/calendar", "Asia/Tokyo");
     // Tokyo: item 1 moves to Tuesday 8 Jan, 08:30 local.
     const tuesday = (await screen.findByText("Show 1")).closest("li[data-day]") as HTMLElement;
     expect(tuesday.dataset.day).toBe("2030-01-08");
@@ -114,7 +114,7 @@ describe("calendar view", () => {
     expect(within(tuesday).getByText("Aired")).toBeInTheDocument();
     expect(screen.getByText("Upcoming")).toBeInTheDocument();
     expect(screen.getByText("Chapter 3")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Show 2" })).toHaveAttribute("href", "/media/102");
+    expect(screen.getByRole("link", { name: "Show 2" })).toHaveAttribute("href", "/watch/media/102");
     expect(screen.getByText(/Times shown in Asia\/Tokyo/)).toBeInTheDocument();
     const call = api.fetchMock.mock.calls.map((c) => String(c[0] instanceof Request ? c[0].url : c[0]));
     expect(call.find((u) => u.includes("/api/calendar"))).toContain("start=2030-01-06&end=2030-01-14");
@@ -144,17 +144,17 @@ describe("calendar view", () => {
         body: {
           start: "",
           end: "",
-          items: [item(1, "2030-01-08T10:00:00Z"), item(2, "2030-01-08T11:00:00Z", {}, { media_type: "manga" })],
+          items: [item(1, "2030-01-08T10:00:00Z"), item(2, "2030-01-08T11:00:00Z", {}, { media_type: "movie" })],
         },
       },
       "GET /api/feed/new": emptyFeed,
     });
     renderView();
     await screen.findByText("Show 1");
-    await userEvent.click(screen.getByRole("button", { name: "Manga" }));
+    await userEvent.click(screen.getByRole("button", { name: "Movies" }));
     expect(screen.queryByText("Show 1")).not.toBeInTheDocument();
     expect(screen.getByText("Show 2")).toBeInTheDocument();
-    expect(screen.getByTestId("loc")).toHaveTextContent("type=manga");
+    expect(screen.getByTestId("loc")).toHaveTextContent("type=movie");
     await userEvent.click(screen.getByRole("button", { name: "All" }));
     expect(screen.getByText("Show 1")).toBeInTheDocument();
   });
@@ -280,7 +280,7 @@ describe("calendar route", () => {
       "GET /api/calendar": { status: 200, body: { start: "", end: "", items: [] } },
       "GET /api/feed/new": emptyFeed,
     });
-    renderApp("/calendar");
+    renderApp("/watch/calendar");
     expect(await screen.findByRole("heading", { name: "Calendar" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Calendar" }).length).toBeGreaterThan(0);
   });

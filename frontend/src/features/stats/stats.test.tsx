@@ -57,7 +57,7 @@ const stats = (over = {}) => ({
   ...over,
 });
 
-function renderView(path = "/stats") {
+function renderView(path = "/watch/stats") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -151,14 +151,13 @@ describe("StatsView", () => {
       await screen.findByRole("heading", { name: "By category" }),
     ).toBeInTheDocument();
     const group = screen.getByRole("group", { name: "Media type" });
+    // Manga belongs to Read: the Watch stats offer neither a tab nor a row for it.
     expect(
       within(group)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["All", "Anime", "Manga"]);
-    expect(
-      screen.getByRole("row", { name: /Manga 1 40 chapters – 70\/100/ }),
-    ).toBeInTheDocument();
+    ).toEqual(["All", "Anime"]);
+    expect(screen.queryByRole("row", { name: /Manga/ })).not.toBeInTheDocument();
     expect(
       screen.getByRole("row", { name: /Anime 2 12 episodes 3h 20m/ }),
     ).toBeInTheDocument();
@@ -184,7 +183,7 @@ describe("StatsView", () => {
         };
       },
     });
-    renderView("/stats?type=manga&year=2024");
+    renderView("/read/stats?type=manga&year=2024");
     expect(await screen.findByText("Chapters read")).toBeInTheDocument();
     expect(screen.queryByText("Time watched")).not.toBeInTheDocument();
     expect(
@@ -199,9 +198,9 @@ describe("StatsView", () => {
     const url = urls.at(-1)!;
     expect(url.searchParams.get("type")).toBe("manga");
     expect(url.searchParams.get("year")).toBe("2024");
-    await userEvent.click(screen.getByRole("button", { name: "Anime" }));
-    expect(await screen.findByText("Time watched")).toBeInTheDocument();
-    expect(screen.queryByText("Chapters read")).not.toBeInTheDocument();
+    expect(url.searchParams.get("module")).toBe("read");
+    await userEvent.click(screen.getByRole("button", { name: "All" }));
+    expect((await screen.findAllByText("Time watched")).length).toBeGreaterThan(0);
   });
 
   it("shows an empty state for an empty library", async () => {
@@ -241,7 +240,7 @@ describe("StatsView", () => {
         }),
       },
     });
-    renderView("/stats?year=2020");
+    renderView("/watch/stats?year=2020");
     expect(
       await screen.findByText("Nothing tracked in 2020 yet."),
     ).toBeInTheDocument();
