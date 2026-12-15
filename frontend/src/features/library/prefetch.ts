@@ -7,7 +7,7 @@ import {
   prefetchSoon,
 } from "@/api/prefetch";
 import type { Schema } from "@/api/client";
-import { PAGE_SIZE, type LibraryParams } from "./params";
+import type { LibraryParams } from "./params";
 import { listQuery } from "./queries";
 import { STATUSES } from "./statuses";
 
@@ -64,7 +64,7 @@ export function usePrefetchNeighbours(
     ? JSON.stringify([stats.total, stats.by_status, stats.by_type])
     : "";
   const view = JSON.stringify(listQuery(p).queryKey);
-  const hasMore = total !== undefined && p.page * PAGE_SIZE < total;
+  const hasMore = total !== undefined && p.page * p.pageSize < total;
   const counts = useMemo(
     () => (countsSig ? { total: stats?.total, byStatus: stats?.by_status, byType: stats?.by_type } : {}),
     // eslint-disable-next-line react-hooks/exhaustive-deps

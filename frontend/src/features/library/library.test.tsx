@@ -403,7 +403,7 @@ describe("library page", () => {
     });
     const { router } = renderApp("/library");
     await screen.findByRole("link", { name: "Title 1" });
-    expect(screen.getByText(/Page 1 of 2 · 30 entries/)).toBeInTheDocument();
+    expect(screen.getByText(/Page 1 of 2 · 1–24 of 30 entries/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(

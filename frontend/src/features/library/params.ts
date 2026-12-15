@@ -1,7 +1,15 @@
 import { MEDIA_TYPES } from "@/config/mediaTypes";
 import { SORTS, STATUSES, type LibraryStatus, type SortKey } from "./statuses";
 
-export const PAGE_SIZE = 24;
+/** Entries per page the user can choose; the backend allows up to 200 per request. */
+export const PAGE_SIZES = [24, 48, 100, 200] as const;
+export type PageSize = (typeof PAGE_SIZES)[number];
+export const DEFAULT_PAGE_SIZE: PageSize = 24;
+
+/** `value` if it is one of the offered page sizes, else the default (24). */
+export function toPageSize(value: unknown): PageSize {
+  return PAGE_SIZES.find((s) => s === value) ?? DEFAULT_PAGE_SIZE;
+}
 export const DEFAULT_SORT: SortKey = "updated";
 
 /** How the library groups entries: the user's own groups, franchises, or not at all. */
@@ -31,6 +39,8 @@ export interface LibraryParams {
   groups: boolean;
   /** Leave completed entries out (`hide=completed|none` in the URL, else the saved choice). */
   hideCompleted: boolean;
+  /** Entries (or groups) per page (`limit=` in the URL, else the saved choice). */
+  pageSize: PageSize;
   /** 1-based. */
   page: number;
 }
@@ -41,6 +51,7 @@ export interface SavedParams {
   sort: SortKey;
   dir: "asc" | "desc" | "";
   hideCompleted: boolean;
+  pageSize: PageSize;
 }
 
 export const DEFAULT_SAVED: SavedParams = {
@@ -48,6 +59,7 @@ export const DEFAULT_SAVED: SavedParams = {
   sort: DEFAULT_SORT,
   dir: "",
   hideCompleted: false,
+  pageSize: DEFAULT_PAGE_SIZE,
 };
 
 /** `saved` supplies grouping, sort and direction when the URL has no (valid) value for them. */
@@ -63,6 +75,7 @@ export function parseParams(
   const dir = sp.get("dir");
   const hide = sp.get("hide");
   const urlSort = SORTS.some((o) => o.id === sort) ? (sort as SortKey) : null;
+  const limit = sp.get("limit");
   const page = Number.parseInt(sp.get("page") ?? "1", 10);
   return {
     status: STATUSES.some((s) => s.id === status)
@@ -88,6 +101,7 @@ export function parseParams(
         : hide === "none"
           ? false
           : saved.hideCompleted,
+    pageSize: PAGE_SIZES.find((s) => String(s) === limit) ?? saved.pageSize,
     page: Number.isFinite(page) && page > 0 ? page : 1,
   };
 }
@@ -109,6 +123,7 @@ export function toSearchParams(
   if (mode !== saved.mode) sp.set("group", mode);
   if (p.hideCompleted !== saved.hideCompleted)
     sp.set("hide", p.hideCompleted ? "completed" : "none");
+  if (p.pageSize !== saved.pageSize) sp.set("limit", String(p.pageSize));
   if (p.page > 1) sp.set("page", String(p.page));
   return sp;
 }

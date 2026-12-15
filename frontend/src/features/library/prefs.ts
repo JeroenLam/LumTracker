@@ -1,8 +1,11 @@
 import {
   DEFAULT_GROUP_MODE,
   DEFAULT_SORT,
+  DEFAULT_PAGE_SIZE,
   GROUP_MODES,
+  toPageSize,
   type GroupMode,
+  type PageSize,
 } from "./params";
 import { SORTS, type SortKey } from "./statuses";
 
@@ -23,6 +26,8 @@ export interface LibraryPrefs {
   dir: SortDir;
   /** Leave completed entries out of the library listings. */
   hideCompleted: boolean;
+  /** Entries per page (24, 48, 100 or 200). */
+  pageSize: PageSize;
 }
 
 export const DEFAULT_PREFS: LibraryPrefs = {
@@ -31,6 +36,7 @@ export const DEFAULT_PREFS: LibraryPrefs = {
   sort: DEFAULT_SORT,
   dir: "",
   hideCompleted: false,
+  pageSize: DEFAULT_PAGE_SIZE,
 };
 
 function cookieValue(): string | null {
@@ -55,6 +61,7 @@ export function readPrefs(): LibraryPrefs {
       sort: SORTS.find((s) => s.id === data.sort)?.id ?? DEFAULT_PREFS.sort,
       dir: data.dir === "asc" || data.dir === "desc" ? data.dir : "",
       hideCompleted: data.hideCompleted === true,
+      pageSize: toPageSize(data.pageSize),
     };
   } catch {
     return DEFAULT_PREFS;

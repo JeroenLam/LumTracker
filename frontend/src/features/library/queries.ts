@@ -1,7 +1,6 @@
 import { keepPreviousData } from "@tanstack/react-query";
 import { api, unwrap, type Schema } from "@/api/client";
 import type { LibraryParams } from "./params";
-import { PAGE_SIZE } from "./params";
 
 /**
  * The one place that decides what a library listing request looks like. The hooks
@@ -30,8 +29,8 @@ export function listQueryParams(p: LibraryParams) {
     q: p.q || undefined,
     sort: p.sort,
     descending: p.dir ? p.dir === "desc" : undefined,
-    limit: PAGE_SIZE,
-    offset: (p.page - 1) * PAGE_SIZE,
+    limit: p.pageSize,
+    offset: (p.page - 1) * p.pageSize,
   };
 }
 
