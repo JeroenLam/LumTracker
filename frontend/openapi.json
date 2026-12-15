@@ -7155,6 +7155,7 @@
           "manga",
           "movie",
           "series",
+          "book",
           "needs_update"
         ],
         "title": "RefreshScope",

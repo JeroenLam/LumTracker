@@ -54,7 +54,22 @@ FIELD_GROUPS: tuple[str, ...] = (
     "score",
     "units",
     "latest_chapter",
+    "edition",
 )
+
+#: Built-in provider order for book field groups (``media_type == book``), used under the
+#: user's ``aggregation.field_priority``. Only book providers appear here, so anime, manga and
+#: video merges are unaffected. ``title`` also orders the collections (genres, credits,
+#: covers), so Open Library leads for those too. ``isbn`` is not a group: ISBNs follow the
+#: edition that supplied the page count, see :func:`merge_details`.
+BOOK_FIELD_PRIORITY: dict[str, tuple[str, ...]] = {
+    "title": ("openlibrary", "googlebooks"),
+    "dates": ("openlibrary", "googlebooks"),
+    "status": ("openlibrary", "googlebooks"),
+    "description": ("googlebooks", "openlibrary"),
+    "counts": ("googlebooks", "openlibrary"),
+    "edition": ("googlebooks", "openlibrary"),
+}
 
 #: Provider order for the ``latest_chapter`` group unless ``aggregation.field_priority`` sets
 #: one: MangaUpdates tracks releases of running series, MangaDex is the fallback.
@@ -187,10 +202,10 @@ def merge_details(sources: Sequence[MediaDetails], priorities: FieldPriorities) 
     merged.unit_duration_minutes = pick("duration", lambda d: d.unit_duration_minutes)
     merged.country_of_origin = pick("country", lambda d: d.country_of_origin)
     merged.average_score = pick("score", lambda d: d.average_score)
-    merged.subtitle = pick("title", lambda d: d.subtitle, "subtitle")
-    merged.publisher = pick("title", lambda d: d.publisher, "publisher")
-    merged.language = pick("title", lambda d: d.language, "language")
-    merged.edition = pick("title", lambda d: d.edition, "edition")
+    merged.subtitle = pick("edition", lambda d: d.subtitle, "subtitle")
+    merged.publisher = pick("edition", lambda d: d.publisher, "publisher")
+    merged.language = pick("edition", lambda d: d.language, "language")
+    merged.edition = pick("edition", lambda d: d.edition, "edition")
     merged.is_adult = any(s.is_adult for s in sources)
 
     # Dates come as a pair from one provider so start/end stay consistent.
@@ -212,7 +227,16 @@ def merge_details(sources: Sequence[MediaDetails], priorities: FieldPriorities) 
     merged.credits = _merge_credits(order)
     merged.images = _merge_images(order)
     merged.relations = _merge_relations(order)
-    merged.external_ids = _merge_external_ids(order)
+    cross_order = order
+    if media_type is MediaType.BOOK:
+        # The edition that gave the page count gives the ISBNs first (the same book), then
+        # the other providers fill the keys it lacks.
+        names = priorities.ranked("edition", by_provider)
+        count_provider = used.get("unit_count")
+        if count_provider in by_provider:
+            names = [count_provider, *(p for p in names if p != count_provider)]
+        cross_order = [by_provider[p] for p in names]
+    merged.external_ids = _merge_external_ids(order, cross_order)
     merged.sources = used
     return merged
 
@@ -303,8 +327,14 @@ def _merge_relations(order: Sequence[MediaDetails]) -> list[MergedRelation]:
     return out
 
 
-def _merge_external_ids(order: Sequence[MediaDetails]) -> list[MergedExternalId]:
-    """Own ids win over cross-references; among cross-references the higher priority wins."""
+def _merge_external_ids(
+    order: Sequence[MediaDetails], cross_order: Sequence[MediaDetails] | None = None
+) -> list[MergedExternalId]:
+    """Own ids win over cross-references; among cross-references the higher priority wins.
+
+    ``cross_order`` (default ``order``) decides which provider's cross-reference wins a
+    namespace; for books it is the edition order, so ISBNs come from one edition.
+    """
     own: dict[str, MergedExternalId] = {}
     cross: dict[str, MergedExternalId] = {}
     for details in order:
@@ -313,7 +343,7 @@ def _merge_external_ids(order: Sequence[MediaDetails]) -> list[MergedExternalId]
             namespace,
             MergedExternalId(namespace, details.external_id, details.url, authoritative=True),
         )
-    for details in order:
+    for details in cross_order if cross_order is not None else order:
         for namespace, external_id in details.cross_references.items():
             ns = canonical_namespace(namespace)
             if ns not in own:

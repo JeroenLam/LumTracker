@@ -4351,7 +4351,7 @@ export interface components {
          * @description Which of the user's library items a bulk refresh covers.
          * @enum {string}
          */
-        RefreshScope: "all" | "anime" | "manga" | "movie" | "series" | "needs_update";
+        RefreshScope: "all" | "anime" | "manga" | "movie" | "series" | "book" | "needs_update";
         /**
          * RefreshState
          * @description Lifecycle of a refresh job.

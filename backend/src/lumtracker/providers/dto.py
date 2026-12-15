@@ -106,6 +106,10 @@ class SearchResult(_Frozen):
     cover_url: str | None = None
     description: str | None = None
     url: str | None = None
+    #: Author names, main author first (books). Tells editions of different works apart.
+    authors: tuple[str, ...] = ()
+    #: ISBN-10 / ISBN-13 numbers the hit is known under (books), digits only, upper-case.
+    isbns: tuple[str, ...] = ()
 
 
 class MediaDetails(_Frozen):

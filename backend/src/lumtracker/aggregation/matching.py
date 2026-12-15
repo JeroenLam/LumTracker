@@ -15,7 +15,7 @@ import unicodedata
 from collections.abc import Iterable, Sequence
 from difflib import SequenceMatcher
 
-from lumtracker.models.enums import MediaFormat
+from lumtracker.models.enums import MediaFormat, MediaType
 from lumtracker.providers.dto import SearchResult
 
 _NAMESPACE_ALIASES = {"jikan": "mal"}
@@ -174,6 +174,151 @@ def is_plausible_match(
     return best_title_similarity(a_titles, b_titles) >= threshold
 
 
+# --- books -----------------------------------------------------------------------------
+#
+# A book is one *work*: its editions (paperback, reprint, translation) share the title and
+# author and differ in ISBN, page count and publisher. Two hits are the same book when they
+# share an ISBN (in either form), or when the authors agree and the titles are the same up to
+# the normal title rules. Years are ignored: Open Library dates the first publication, Google
+# Books the edition. Different volumes stay apart because numeric and sequel markers cap the
+# title score ("Dune" vs "Dune Messiah" is well below the threshold).
+
+_ISBN_SHAPE = re.compile(r"^(?:\d{9}[\dX]|\d{13})$")
+_ISBN_LABEL = re.compile(r"^isbn[-: ]*(?:1[03][-: ]*)?", re.IGNORECASE)
+_AUTHOR_THRESHOLD = 0.8
+
+
+def normalize_isbn(value: str) -> str | None:
+    """The bare ISBN (digits, final ``X`` upper-cased) in ``value``, or ``None`` if not one.
+
+    Accepts hyphens, spaces and an ``ISBN`` label. Only the shape is checked here; use
+    :func:`isbn13_of` to also verify the check digit.
+    """
+    text = _ISBN_LABEL.sub("", value.strip())
+    text = re.sub(r"[\s-]+", "", text).upper()
+    return text if _ISBN_SHAPE.match(text) else None
+
+
+def _isbn13_check(twelve: str) -> str:
+    total = sum(int(c) * (1 if i % 2 == 0 else 3) for i, c in enumerate(twelve))
+    return str((10 - total % 10) % 10)
+
+
+def _isbn10_check(nine: str) -> str:
+    check = (11 - sum((10 - i) * int(c) for i, c in enumerate(nine)) % 11) % 11
+    return "X" if check == 10 else str(check)
+
+
+def isbn13_of(value: str) -> str | None:
+    """The ISBN-13 form of a valid ISBN-10 or ISBN-13; ``None`` for anything else.
+
+    Both forms of one edition map to the same ISBN-13, which is how an ISBN-10 from one
+    provider and an ISBN-13 from another are recognised as the same book.
+    """
+    isbn = normalize_isbn(value)
+    if isbn is None:
+        return None
+    if len(isbn) == 10:
+        if isbn[9] != _isbn10_check(isbn[:9]):
+            return None
+        core = "978" + isbn[:9]
+        return core + _isbn13_check(core)
+    return isbn if isbn[12] == _isbn13_check(isbn[:12]) else None
+
+
+def book_isbn_keys(isbns: Iterable[str]) -> set[str]:
+    """ISBNs as comparable ISBN-13 strings; invalid numbers are ignored."""
+    return {k for k in (isbn13_of(i) for i in isbns) if k}
+
+
+def author_key(name: str) -> str:
+    """Order-insensitive form of a person name (``"Herbert, Frank"`` equals ``"Frank Herbert"``)."""
+    return " ".join(sorted(normalize_title(name).split()))
+
+
+def authors_compatible(a: Sequence[str], b: Sequence[str]) -> bool:
+    """True when either list is empty, they share an author, or the first authors are alike.
+
+    A missing author list never counts against a match; a different first author does
+    (same title, different author is a different book).
+    """
+    if not a or not b:
+        return True
+    keys_a = [author_key(x) for x in a]
+    keys_b = [author_key(x) for x in b]
+    if set(keys_a) & set(keys_b):
+        return True
+    return SequenceMatcher(None, keys_a[0], keys_b[0]).ratio() >= _AUTHOR_THRESHOLD
+
+
+def same_book(
+    a_titles: Sequence[str],
+    a_authors: Sequence[str],
+    a_isbns: Iterable[str],
+    b_titles: Sequence[str],
+    b_authors: Sequence[str],
+    b_isbns: Iterable[str],
+    *,
+    threshold: float = 0.88,
+) -> bool:
+    """Whether two descriptions are the same book (one work, any edition).
+
+    A shared ISBN is decisive. Otherwise the authors must be compatible and the best title
+    similarity must reach ``threshold``.
+    """
+    if book_isbn_keys(a_isbns) & book_isbn_keys(b_isbns):
+        return True
+    if not authors_compatible(a_authors, b_authors):
+        return False
+    return best_title_similarity(a_titles, b_titles) >= threshold
+
+
+def books_match(a: SearchResult, b: SearchResult, *, threshold: float = 0.88) -> bool:
+    """:func:`same_book` for two search hits."""
+    return same_book(
+        [a.title], a.authors, a.isbns, [b.title], b.authors, b.isbns, threshold=threshold
+    )
+
+
+def prepare_book_hits(query: str, hits: Sequence[SearchResult]) -> list[SearchResult]:
+    """Make one provider's answer to an ISBN query point at exactly one book.
+
+    An ISBN identifies one edition, so when ``query`` is a valid ISBN a provider's book hits
+    are tagged with that ISBN (the provider answered *for* it, even if its hit does not list
+    it) and only its first book hit is kept: several hits for one ISBN are the same book.
+    Other queries, and non-book hits, are returned unchanged.
+    """
+    isbn = normalize_isbn(query)
+    if isbn is None or isbn13_of(isbn) is None:
+        return list(hits)
+    out: list[SearchResult] = []
+    for hit in hits:
+        if hit.media_type is not MediaType.BOOK:
+            out.append(hit)
+            continue
+        if any(o.media_type is MediaType.BOOK and o.provider == hit.provider for o in out):
+            continue  # one book per provider for an ISBN
+        if isbn not in hit.isbns:
+            hit = hit.model_copy(update={"isbns": (*hit.isbns, isbn)})
+        out.append(hit)
+    return out
+
+
+def _same_hit(a: SearchResult, b: SearchResult, threshold: float) -> bool:
+    """Books use ISBN and author rules; every other media type the title/year/format rules."""
+    if a.media_type is MediaType.BOOK and b.media_type is MediaType.BOOK:
+        return books_match(a, b, threshold=threshold)
+    return is_plausible_match(
+        [a.title],
+        [b.title],
+        a_year=a.year,
+        b_year=b.year,
+        a_format=a.format,
+        b_format=b.format,
+        threshold=threshold,
+    )
+
+
 def group_search_results(
     results: Sequence[SearchResult], *, threshold: float = 0.88
 ) -> list[list[SearchResult]]:
@@ -190,18 +335,7 @@ def group_search_results(
         for group in groups:
             if any(m.provider == result.provider for m in group):
                 continue
-            if any(
-                is_plausible_match(
-                    [m.title],
-                    [result.title],
-                    a_year=m.year,
-                    b_year=result.year,
-                    a_format=m.format,
-                    b_format=result.format,
-                    threshold=threshold,
-                )
-                for m in group
-            ):
+            if any(_same_hit(m, result, threshold) for m in group):
                 group.append(result)
                 break
         else:

@@ -41,7 +41,9 @@ Errors: HTTP 429 becomes `RateLimited` (with a hint to set a key when none is co
 * Google's operators (`intitle:`, `inauthor:`, ...) are passed through unchanged.
 * Hits without an id or title are skipped; no hits is an empty list.
 
-Each hit carries title, year, cover, description (as text) and a link to the Google Books page.
+Each hit carries title, year, cover, description (as text), authors, ISBN-10/13 and a link to the
+Google Books page. Authors and ISBNs are what aggregation uses to match a hit with the same book at
+Open Library ([../books.md](../books.md)).
 
 ## Details
 

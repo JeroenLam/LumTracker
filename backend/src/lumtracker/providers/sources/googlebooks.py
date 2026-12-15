@@ -155,6 +155,12 @@ def _pages(info: Mapping[str, Any]) -> int | None:
     return None
 
 
+def _author_names(info: Mapping[str, Any]) -> tuple[str, ...]:
+    """Author names in the order given, blanks and repeats dropped."""
+    names = (_text(a) for a in _as_list(info.get("authors")))
+    return tuple(dict.fromkeys(n for n in names if n))
+
+
 @register_provider
 class GoogleBooksProvider(MetadataProvider):
     """Books from the Google Books API v1. An API key is optional."""
@@ -262,6 +268,8 @@ class GoogleBooksProvider(MetadataProvider):
             cover_url=cover_url(_as_mapping(info.get("imageLinks"))),
             description=html_to_text(info.get("description")),
             url=f"{WEB_URL}?id={volume_id}",
+            authors=_author_names(info),
+            isbns=tuple(_isbns(info).values()),
         )
 
     # -- details ---------------------------------------------------------------------
@@ -324,9 +332,7 @@ class GoogleBooksProvider(MetadataProvider):
             genres=split_categories(info.get("categories")),
             credits=tuple(
                 CreditDTO(name=name, kind=CreatorKind.PERSON, role=CreditRole.AUTHOR, is_main=True)
-                for name in dict.fromkeys(
-                    n for n in (_text(a) for a in _as_list(info.get("authors"))) if n
-                )
+                for name in _author_names(info)
             ),
             images=(ImageDTO(kind=ImageKind.COVER, url=cover),) if cover else (),
             cross_references=_isbns(info),

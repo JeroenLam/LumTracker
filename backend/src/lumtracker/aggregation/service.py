@@ -25,15 +25,19 @@ from datetime import datetime
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from lumtracker.aggregation.images import ImageCache
+from lumtracker.aggregation.images import ImageCache, ImageFetchError
 from lumtracker.aggregation.matching import (
     canonical_namespace,
     group_search_results,
     is_plausible_match,
+    prepare_book_hits,
+    same_book,
 )
 from lumtracker.aggregation.merge import (
+    BOOK_FIELD_PRIORITY,
     DEFAULT_LATEST_CHAPTER_ORDER,
     FieldPriorities,
+    MergedExternalId,
     MergedMedia,
     merge_details,
     merge_units,
@@ -54,7 +58,7 @@ from lumtracker.models import (
     MediaUnit,
     Tag,
 )
-from lumtracker.models.enums import ImageKind, MediaType
+from lumtracker.models.enums import CreditRole, ImageKind, MediaType
 from lumtracker.models.types import utcnow
 from lumtracker.providers import (
     LatestChapter,
@@ -90,8 +94,22 @@ MERGED_SCALARS = (
     "average_score",
 )
 
+#: Cross-reference namespaces that hold a book's ISBN (one per edition form).
+ISBN_NAMESPACES = frozenset({"isbn10", "isbn13"})
+
 #: Images worth caching locally (one of each kind).
 CACHED_IMAGE_KINDS = (ImageKind.COVER, ImageKind.BANNER, ImageKind.POSTER)
+
+
+async def _owner_of(session: AsyncSession, media: Media, wanted: MergedExternalId) -> int | None:
+    """The media that already owns ``wanted`` at its provider (same media type), if any."""
+    return await session.scalar(
+        select(ExternalId.media_id).where(
+            ExternalId.provider == wanted.namespace,
+            ExternalId.media_type == media.media_type,
+            ExternalId.external_id == wanted.external_id,
+        )
+    )
 
 
 @dataclass(frozen=True)
@@ -146,6 +164,11 @@ _EXCLUDED: contextvars.ContextVar[frozenset[str]] = contextvars.ContextVar(
 )
 
 
+def _authors(details: MediaDetails) -> list[str]:
+    """Author names of a provider record, in credit order."""
+    return [c.name for c in details.credits if c.role is CreditRole.AUTHOR]
+
+
 class AggregationService:
     """Searches providers and keeps merged ``Media`` rows up to date."""
 
@@ -170,6 +193,7 @@ class AggregationService:
     def priorities(self) -> FieldPriorities:
         """Field priorities: provider priority order plus configured overrides."""
         overrides = {
+            **BOOK_FIELD_PRIORITY,
             "latest_chapter": DEFAULT_LATEST_CHAPTER_ORDER,
             **self._settings.field_priority,
         }
@@ -209,6 +233,8 @@ class AggregationService:
         async def one(p: MetadataProvider) -> tuple[ProviderOutcome, list[SearchResult]]:
             try:
                 hits = await self._timed(p.search(query, media_type, limit=limit))
+                if media_type is MediaType.BOOK:
+                    hits = prepare_book_hits(query, hits)
             except ProviderError as exc:
                 return ProviderOutcome(p.name, False, error=str(exc)), []
             except TimeoutError:
@@ -355,6 +381,8 @@ class AggregationService:
         warnings: list[str],
     ) -> MediaDetails | None:
         """Find ``reference`` at ``provider`` by title when no id is known (conservative)."""
+        if media_type is MediaType.BOOK:
+            return await self._fuzzy_book(provider, reference, warnings)
         ref_titles = [reference.title, *(t.title for t in reference.titles)]
         ref_year = reference.start_date.year if reference.start_date else reference.season_year
         try:
@@ -381,6 +409,45 @@ class AggregationService:
             # Re-check with the full title set of the candidate before trusting it.
             candidate_titles = [details.title, *(t.title for t in details.titles)]
             if is_plausible_match(ref_titles, candidate_titles, threshold=threshold):
+                return details
+        return None
+
+    async def _fuzzy_book(
+        self, provider: MetadataProvider, reference: MediaDetails, warnings: list[str]
+    ) -> MediaDetails | None:
+        """Book twin of the fuzzy lookup: same work = shared ISBN, or same author and title.
+
+        Years are not compared (the first publication and an edition differ), see
+        :mod:`lumtracker.aggregation.matching`.
+        """
+        titles = [reference.title, *(t.title for t in reference.titles)]
+        authors = _authors(reference)
+        isbns = list(reference.cross_references.values())
+        threshold = self._settings.match_threshold
+        try:
+            hits = await self._timed(provider.search(reference.title, MediaType.BOOK, limit=5))
+        except (ProviderError, TimeoutError) as exc:
+            warnings.append(f"{provider.display_name}: title search failed ({exc})")
+            return None
+        for hit in hits:
+            if not same_book(
+                titles, authors, isbns, [hit.title], hit.authors, hit.isbns, threshold=threshold
+            ):
+                continue
+            details = await self._safe_get(provider, hit.external_id, MediaType.BOOK)
+            if isinstance(details, str):
+                warnings.append(details)
+                return None
+            # Re-check with the candidate's full title and author set before trusting it.
+            if same_book(
+                titles,
+                authors,
+                isbns,
+                [details.title, *(t.title for t in details.titles)],
+                _authors(details),
+                details.cross_references.values(),
+                threshold=threshold,
+            ):
                 return details
         return None
 
@@ -618,14 +685,20 @@ class AggregationService:
                         )
                     current.external_id = wanted.external_id
                     current.url = wanted.url or current.url
+                    continue
+                if media.media_type is MediaType.BOOK and wanted.namespace in ISBN_NAMESPACES:
+                    # A book's ISBNs follow the edition the merge picks now (a provider that
+                    # joined later may supply the page count), unless another work owns it.
+                    owner = await _owner_of(session, media, wanted)
+                    if owner in (None, media.id):
+                        current.external_id = wanted.external_id
+                    else:
+                        warnings.append(
+                            f"{wanted.namespace}:{wanted.external_id} already belongs to "
+                            f"media {owner}"
+                        )
                 continue
-            owner = await session.scalar(
-                select(ExternalId.media_id).where(
-                    ExternalId.provider == wanted.namespace,
-                    ExternalId.media_type == media.media_type,
-                    ExternalId.external_id == wanted.external_id,
-                )
-            )
+            owner = await _owner_of(session, media, wanted)
             if owner is not None and owner != media.id:
                 warnings.append(
                     f"{wanted.namespace}:{wanted.external_id} already belongs to media {owner}"
@@ -802,10 +875,18 @@ class AggregationService:
                 row.duration_minutes = dto.duration_minutes or row.duration_minutes
 
     async def _cache_images(self, media: Media) -> None:
-        """Best-effort download of one cover/banner/poster; failures are only logged."""
+        """Best-effort download of one cover/banner/poster; failures are only logged.
+
+        Books keep one cover: the candidates are tried in merge order (Open Library first),
+        the first that caches wins, and the others are dropped so the API never serves a
+        cover that was not cached (for example Open Library's 1x1 placeholder).
+        """
         if self._images is None:
             return
         cache = self._images
+        if media.media_type is MediaType.BOOK:
+            await self._cache_book_cover(media, cache)
+            return
         chosen: dict[ImageKind, MediaImage] = {}
         for image in media.images:
             if image.kind in CACHED_IMAGE_KINDS and image.kind not in chosen:
@@ -819,3 +900,24 @@ class AggregationService:
                 logger.warning("Could not cache image %s: %s", image.url, exc)
 
         await asyncio.gather(*(one(i) for i in todo))
+
+    @staticmethod
+    async def _cache_book_cover(media: Media, cache: ImageCache) -> None:
+        candidates = [i for i in media.images if i.kind is ImageKind.COVER]
+        chosen: MediaImage | None = None
+        for image in candidates:
+            if image.local_path and cache.exists(image.local_path):
+                chosen = image
+                break
+            try:
+                image.local_path = await cache.fetch(image.url)
+            except ImageFetchError as exc:
+                logger.info("Skipping cover %s: %s", image.url, exc)
+                continue
+            except Exception as exc:  # image problems must never break an import
+                logger.warning("Could not cache image %s: %s", image.url, exc)
+                continue
+            chosen = image
+            break
+        if chosen is not None:
+            media.images = [i for i in media.images if i.kind is not ImageKind.COVER or i is chosen]
