@@ -146,8 +146,9 @@ are not pinned as marks. Cooperative plays hide ranks and marks and show one *Wo
 `playForm.ts` mirrors the server rules (a player, a game, no duplicates, rank 1 or higher, numeric
 scores); the server's 422 text is shown too.
 
-## Future work
+## Backup
 
-The JSON backup (`GET /api/export`, see [import-export.md](import-export.md)) does not include
-games, players or plays yet. The backup is versioned, so adding them is a follow-up change that
-bumps its version.
+The JSON backup (`GET /api/export`, `POST /api/import/backup`) includes games, players, plays and
+results in its `games` section (backup version 2); restoring matches games by BGG id or name,
+players by name and plays by game, time and players. See
+[import-export.md](import-export.md#native-backup).

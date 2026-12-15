@@ -16,7 +16,8 @@ from pydantic import BaseModel, Field
 from lumtracker.models import LibraryStatus, MediaType, ProgressSource, UnitKind
 
 BACKUP_FORMAT = "lumtracker-backup"
-BACKUP_VERSION = 1
+#: Version 2 added the ``games`` section; version 1 documents are still read.
+BACKUP_VERSION = 2
 
 
 class ImportSource(StrEnum):
@@ -114,6 +115,8 @@ class ParsedImport:
 
     #: Library groups (backups only).
     groups: list[ParsedGroup] = field(default_factory=list)
+    #: Games, players and plays (backups of version 2 and later only).
+    games: BackupGames | None = None
 
     @property
     def total(self) -> int:
@@ -191,6 +194,68 @@ class BackupGroup(BaseModel):
     members: list[BackupGroupMember] = Field(default_factory=list)
 
 
+_KEY = Field(min_length=1, max_length=64)
+
+
+class BackupGame(BaseModel):
+    """A board game. ``key`` is local to the document (never a database id)."""
+
+    key: str = _KEY
+    name: str = Field(min_length=1, max_length=256)
+    bgg_id: int | None = Field(default=None, ge=1)
+    year: int | None = Field(default=None, ge=1, le=3000)
+    image_url: str | None = Field(default=None, max_length=1024)
+    min_players: int | None = Field(default=None, ge=1, le=1000)
+    max_players: int | None = Field(default=None, ge=1, le=1000)
+    playing_time_minutes: int | None = Field(default=None, ge=1, le=100_000)
+    weight: float | None = Field(default=None, ge=1, le=5)
+    designers: list[str] = Field(default_factory=list, max_length=100)
+    categories: list[str] = Field(default_factory=list, max_length=100)
+    source: str = Field(default="manual", max_length=16)
+    notes: str | None = Field(default=None, max_length=10_000)
+    archived: bool = False
+
+
+class BackupPlayer(BaseModel):
+    """A player. The ``is_me`` player maps to the importing user's own player."""
+
+    key: str = _KEY
+    name: str = Field(min_length=1, max_length=128)
+    colour: str | None = Field(default=None, max_length=32)
+    archived: bool = False
+    is_me: bool = False
+
+
+class BackupPlayResult(BaseModel):
+    """One player's outcome; ``is_winner`` is the stored value (also for co-op plays)."""
+
+    player_key: str = _KEY
+    score: float | None = None
+    rank: int | None = Field(default=None, ge=1)
+    is_winner: bool = False
+    team: str | None = Field(default=None, max_length=64)
+
+
+class BackupPlay(BaseModel):
+    """A logged play of a game, with its results."""
+
+    game_key: str = _KEY
+    played_at: datetime
+    duration_minutes: int | None = Field(default=None, ge=0)
+    location: str | None = Field(default=None, max_length=256)
+    notes: str | None = Field(default=None, max_length=10_000)
+    cooperative: bool = False
+    results: list[BackupPlayResult] = Field(default_factory=list, max_length=200)
+
+
+class BackupGames(BaseModel):
+    """The Games module's data (see ``docs/games.md``); absent in backups before version 2."""
+
+    games: list[BackupGame] = Field(default_factory=list)
+    players: list[BackupPlayer] = Field(default_factory=list)
+    plays: list[BackupPlay] = Field(default_factory=list)
+
+
 class BackupDocument(BaseModel):
     """The native, versioned backup document."""
 
@@ -200,6 +265,8 @@ class BackupDocument(BaseModel):
     entries: list[BackupEntry]
     #: Absent in backups made before groups existed.
     groups: list[BackupGroup] = Field(default_factory=list)
+    #: Absent in backups made before version 2 (and when the module has no data to carry).
+    games: BackupGames | None = None
 
 
 # --- preview report --------------------------------------------------------------------------
@@ -259,6 +326,34 @@ class ConflictOut(ItemOut):
     changes: list[FieldChange]
 
 
+class GamesPreview(BaseModel):
+    """What restoring the Games section would do, per kind; ``existing`` rows are matched."""
+
+    games_to_create: int = 0
+    games_existing: int = 0
+    players_to_create: int = 0
+    players_existing: int = 0
+    plays_to_create: int = 0
+    plays_existing: int = 0
+    #: Plays that refer to something missing or break the play rules; they are skipped.
+    plays_invalid: int = 0
+
+
+class GamesRestored(BaseModel):
+    """The outcome of restoring the Games section."""
+
+    games_created: int = 0
+    games_updated: int = 0
+    games_skipped: int = 0
+    players_created: int = 0
+    players_updated: int = 0
+    players_skipped: int = 0
+    plays_created: int = 0
+    plays_updated: int = 0
+    plays_skipped: int = 0
+    plays_invalid: int = 0
+
+
 class ImportReport(BaseModel):
     """What an import would do (the dry run)."""
 
@@ -271,6 +366,8 @@ class ImportReport(BaseModel):
     #: Matched entries already identical to the incoming data.
     unchanged: int
     warnings: list[str]
+    #: Present for backups that carry Games data.
+    games: GamesPreview | None = None
 
 
 # --- commit ----------------------------------------------------------------------------------
@@ -308,6 +405,8 @@ class CommitReport(BaseModel):
     warnings: list[str]
     #: Groups of a backup that were created or received members.
     groups_restored: int = 0
+    #: Present for backups that carry Games data.
+    games: GamesRestored | None = None
 
 
 class Counters(BaseModel):

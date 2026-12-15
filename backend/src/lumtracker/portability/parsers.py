@@ -29,6 +29,7 @@ from lumtracker.portability.schemas import (
     BACKUP_FORMAT,
     BACKUP_VERSION,
     BackupDocument,
+    BackupGames,
     ExternalRef,
     ImportItem,
     ImportSource,
@@ -446,4 +447,22 @@ def parse_backup(data: bytes) -> ParsedImport:
                 group.cover_entry_index,
             )
         )
+    if backup.games is not None:
+        _check_games(backup.games)
+        parsed.games = backup.games
     return parsed
+
+
+def _check_games(games: BackupGames) -> None:
+    """Size limits and unique keys of the Games section (references are checked on restore)."""
+    for rows in (games.games, games.players, games.plays):
+        _check_count(len(rows))
+    for name, keys in (
+        ("games", [g.key for g in games.games]),
+        ("players", [p.key for p in games.players]),
+    ):
+        seen: set[str] = set()
+        for index, key in enumerate(keys):
+            if key in seen:
+                raise ImportParseError(f"invalid backup at games.{name}.{index}: duplicate key")
+            seen.add(key)

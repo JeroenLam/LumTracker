@@ -1885,11 +1885,12 @@ export interface components {
              * @constant
              */
             format: "lumtracker-backup";
+            games?: components["schemas"]["BackupGames"] | null;
             /** Groups */
             groups?: components["schemas"]["BackupGroup"][];
             /**
              * Version
-             * @default 1
+             * @default 2
              */
             version: number;
         };
@@ -1937,6 +1938,58 @@ export interface components {
             provider: string;
         };
         /**
+         * BackupGame
+         * @description A board game. ``key`` is local to the document (never a database id).
+         */
+        BackupGame: {
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /** Bgg Id */
+            bgg_id?: number | null;
+            /** Categories */
+            categories?: string[];
+            /** Designers */
+            designers?: string[];
+            /** Image Url */
+            image_url?: string | null;
+            /** Key */
+            key: string;
+            /** Max Players */
+            max_players?: number | null;
+            /** Min Players */
+            min_players?: number | null;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes?: string | null;
+            /** Playing Time Minutes */
+            playing_time_minutes?: number | null;
+            /**
+             * Source
+             * @default manual
+             */
+            source: string;
+            /** Weight */
+            weight?: number | null;
+            /** Year */
+            year?: number | null;
+        };
+        /**
+         * BackupGames
+         * @description The Games module's data (see ``docs/games.md``); absent in backups before version 2.
+         */
+        BackupGames: {
+            /** Games */
+            games?: components["schemas"]["BackupGame"][];
+            /** Players */
+            players?: components["schemas"]["BackupPlayer"][];
+            /** Plays */
+            plays?: components["schemas"]["BackupPlay"][];
+        };
+        /**
          * BackupGroup
          * @description A user-defined library group (see ``docs/groups.md``); members are in group order.
          */
@@ -1970,6 +2023,73 @@ export interface components {
             media_type: components["schemas"]["MediaType"];
             /** Title */
             title: string;
+        };
+        /**
+         * BackupPlay
+         * @description A logged play of a game, with its results.
+         */
+        BackupPlay: {
+            /**
+             * Cooperative
+             * @default false
+             */
+            cooperative: boolean;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Game Key */
+            game_key: string;
+            /** Location */
+            location?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Played At
+             * Format: date-time
+             */
+            played_at: string;
+            /** Results */
+            results?: components["schemas"]["BackupPlayResult"][];
+        };
+        /**
+         * BackupPlayResult
+         * @description One player's outcome; ``is_winner`` is the stored value (also for co-op plays).
+         */
+        BackupPlayResult: {
+            /**
+             * Is Winner
+             * @default false
+             */
+            is_winner: boolean;
+            /** Player Key */
+            player_key: string;
+            /** Rank */
+            rank?: number | null;
+            /** Score */
+            score?: number | null;
+            /** Team */
+            team?: string | null;
+        };
+        /**
+         * BackupPlayer
+         * @description A player. The ``is_me`` player maps to the importing user's own player.
+         */
+        BackupPlayer: {
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /** Colour */
+            colour?: string | null;
+            /**
+             * Is Me
+             * @default false
+             */
+            is_me: boolean;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
         };
         /**
          * BackupSeasonScore
@@ -2131,6 +2251,7 @@ export interface components {
             created: number;
             /** Failed */
             failed: number;
+            games?: components["schemas"]["GamesRestored"] | null;
             /**
              * Groups Restored
              * @default 0
@@ -2691,6 +2812,103 @@ export interface components {
             year?: number | null;
         };
         /**
+         * GamesPreview
+         * @description What restoring the Games section would do, per kind; ``existing`` rows are matched.
+         */
+        GamesPreview: {
+            /**
+             * Games Existing
+             * @default 0
+             */
+            games_existing: number;
+            /**
+             * Games To Create
+             * @default 0
+             */
+            games_to_create: number;
+            /**
+             * Players Existing
+             * @default 0
+             */
+            players_existing: number;
+            /**
+             * Players To Create
+             * @default 0
+             */
+            players_to_create: number;
+            /**
+             * Plays Existing
+             * @default 0
+             */
+            plays_existing: number;
+            /**
+             * Plays Invalid
+             * @default 0
+             */
+            plays_invalid: number;
+            /**
+             * Plays To Create
+             * @default 0
+             */
+            plays_to_create: number;
+        };
+        /**
+         * GamesRestored
+         * @description The outcome of restoring the Games section.
+         */
+        GamesRestored: {
+            /**
+             * Games Created
+             * @default 0
+             */
+            games_created: number;
+            /**
+             * Games Skipped
+             * @default 0
+             */
+            games_skipped: number;
+            /**
+             * Games Updated
+             * @default 0
+             */
+            games_updated: number;
+            /**
+             * Players Created
+             * @default 0
+             */
+            players_created: number;
+            /**
+             * Players Skipped
+             * @default 0
+             */
+            players_skipped: number;
+            /**
+             * Players Updated
+             * @default 0
+             */
+            players_updated: number;
+            /**
+             * Plays Created
+             * @default 0
+             */
+            plays_created: number;
+            /**
+             * Plays Invalid
+             * @default 0
+             */
+            plays_invalid: number;
+            /**
+             * Plays Skipped
+             * @default 0
+             */
+            plays_skipped: number;
+            /**
+             * Plays Updated
+             * @default 0
+             */
+            plays_updated: number;
+        };
+        /**
          * GroupCreate
          * @description A new group, optionally with its first members in order.
          */
@@ -2864,6 +3082,7 @@ export interface components {
         ImportReport: {
             /** Conflicts */
             conflicts: components["schemas"]["ConflictOut"][];
+            games?: components["schemas"]["GamesPreview"] | null;
             /** Matched */
             matched: components["schemas"]["MatchedOut"][];
             source: components["schemas"]["ImportSource"];
