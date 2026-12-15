@@ -127,6 +127,11 @@ class MediaDetails(_Frozen):
     volume_count: int | None = Field(default=None, ge=0)
     unit_duration_minutes: int | None = Field(default=None, ge=0)
     country_of_origin: str | None = None
+    #: Book fields (stored on ``Media.subtitle`` / ``publisher`` / ``language`` / ``edition``).
+    subtitle: str | None = None
+    publisher: str | None = None
+    language: str | None = None
+    edition: str | None = None
     is_adult: bool = False
     average_score: float | None = Field(default=None, ge=0, le=100)  # normalised to 0-100
     genres: tuple[str, ...] = ()
@@ -138,11 +143,6 @@ class MediaDetails(_Frozen):
     #: This is what makes cross-provider matching reliable.
     cross_references: dict[str, str] = Field(default_factory=dict)
     url: str | None = None
-    #: Book fields (``media.subtitle`` / ``publisher`` / ``language`` / ``edition``).
-    subtitle: str | None = None
-    publisher: str | None = None
-    language: str | None = None
-    edition: str | None = None
 
 
 class UnitInfo(_Frozen):

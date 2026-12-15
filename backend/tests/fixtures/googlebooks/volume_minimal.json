@@ -1,0 +1,5 @@
+{
+  "kind": "books#volume",
+  "id": "YearOnly0001",
+  "volumeInfo": {"title": "Dune Companion", "publishedDate": "1984"}
+}

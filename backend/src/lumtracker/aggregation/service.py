@@ -82,12 +82,12 @@ MERGED_SCALARS = (
     "volume_count",
     "unit_duration_minutes",
     "country_of_origin",
-    "is_adult",
-    "average_score",
     "subtitle",
     "publisher",
     "language",
     "edition",
+    "is_adult",
+    "average_score",
 )
 
 #: Images worth caching locally (one of each kind).

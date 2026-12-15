@@ -1,0 +1,11 @@
+{
+  "kind": "books#volume",
+  "id": "NoCoverNoPages1",
+  "volumeInfo": {
+    "title": "Dune Messiah",
+    "publishedDate": "1969-07",
+    "pageCount": 0,
+    "language": "nl",
+    "imageLinks": {"large": "http://books.google.com/books/content?id=x&zoom=0&edge=curl"}
+  }
+}

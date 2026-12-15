@@ -1,0 +1,38 @@
+{
+  "kind": "books#volume",
+  "id": "B1hSG45JCX4C",
+  "etag": "abc",
+  "selfLink": "https://www.googleapis.com/books/v1/volumes/B1hSG45JCX4C",
+  "volumeInfo": {
+    "title": "Dune",
+    "subtitle": "Deluxe Edition",
+    "authors": ["Frank Herbert", "Frank Herbert", "Brian Herbert"],
+    "publisher": "Penguin",
+    "publishedDate": "2005-08-02",
+    "description": "<p>Set on the desert planet Arrakis, <b>Dune</b> is the story of the boy Paul Atreides.</p><p>It is also &quot;a classic&quot; &amp; a bestseller.<br />Read it.</p>",
+    "industryIdentifiers": [
+      {"type": "ISBN_13", "identifier": "978-0-441-17271-9"},
+      {"type": "ISBN_10", "identifier": "0441172717"},
+      {"type": "OTHER", "identifier": "OCLC:12345"}
+    ],
+    "readingModes": {"text": false, "image": false},
+    "pageCount": 896,
+    "printedPageCount": 912,
+    "printType": "BOOK",
+    "categories": ["Fiction / Science Fiction / General", "Fiction / Classics", "Juvenile Fiction"],
+    "averageRating": 4.5,
+    "ratingsCount": 12,
+    "language": "en",
+    "imageLinks": {
+      "smallThumbnail": "http://books.google.com/books/content?id=B1hSG45JCX4C&printsec=frontcover&img=1&zoom=5&edge=curl&source=gbs_api",
+      "thumbnail": "http://books.google.com/books/content?id=B1hSG45JCX4C&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+    },
+    "infoLink": "http://books.google.com/books?id=B1hSG45JCX4C"
+  },
+  "seriesInfo": {
+    "kind": "books#volume_series_info",
+    "shortSeriesBookTitle": "Dune",
+    "bookDisplayNumber": "1",
+    "volumeSeries": [{"seriesId": "abcd", "seriesBookType": "COLLECTION", "orderNumber": 1}]
+  }
+}

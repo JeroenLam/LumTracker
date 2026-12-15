@@ -67,6 +67,11 @@ Open Library ([providers/openlibrary.md](providers/openlibrary.md)) serves books
 TMDB (`api_key`) and MyAnimeList ([providers/mal.md](providers/mal.md), `client_id`) need a
 credential; each is shown as disabled, with the reason, in `GET /api/providers` until it is set.
 
+Google Books ([providers/googlebooks.md](providers/googlebooks.md)) works without a key at a low
+quota and is on by default; an optional `api_key` (`[providers.googlebooks] api_key = "..."` or
+`LUMTRACKER_PROVIDERS__GOOGLEBOOKS__API_KEY`) raises the quota. It also accepts `language`
+(restricts search results to one language, such as `nl`).
+
 BoardGameGeek ([providers/bgg.md](providers/bgg.md), `token`) is not a media provider: it is the
 source for adding games and is configured the same way (`[providers.bgg] token = "..."` or
 `LUMTRACKER_PROVIDERS__BGG__TOKEN`). Without the token searching BGG fails with a clear message;

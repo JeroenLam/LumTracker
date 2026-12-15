@@ -32,6 +32,7 @@ PROBES: dict[str, str] = {
     "mangaupdates": "https://api.mangaupdates.com/v1/genres",
     "openlibrary": "https://openlibrary.org/search.json?q=dune&limit=1&fields=key",
     "tmdb": "https://api.themoviedb.org/3/configuration",
+    "googlebooks": "https://www.googleapis.com/books/v1/volumes?q=dune&maxResults=1",
 }
 TCP_TIMEOUT = 8.0
 HTTP_TIMEOUT = 25.0
