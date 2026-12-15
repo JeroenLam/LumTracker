@@ -23,6 +23,14 @@ function Report({ job }: { job: Job }) {
           </div>
         ))}
       </dl>
+      {report.games && (
+        <p aria-label="Games result" className="text-sm text-slate-600 dark:text-slate-400">
+          Games: {report.games.games_created} games, {report.games.players_created} players and{" "}
+          {report.games.plays_created} plays added; {report.games.plays_updated} plays updated,{" "}
+          {report.games.plays_skipped} left as they were
+          {report.games.plays_invalid > 0 ? `, ${report.games.plays_invalid} could not be restored` : ""}.
+        </p>
+      )}
       {report.problems.length > 0 && (
         <details open className="rounded-md border border-slate-200 dark:border-slate-800">
           <summary className="cursor-pointer px-3 py-2 text-sm font-medium">

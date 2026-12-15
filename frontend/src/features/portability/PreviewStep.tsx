@@ -41,6 +41,14 @@ export function PreviewStep({
         <Count label="Already in library" value={report.conflicts.length + report.unchanged} />
         <Count label="Cannot import" value={report.unmatched.length} />
       </dl>
+      {report.games && (
+        <p aria-label="Games preview" className="text-sm text-slate-600 dark:text-slate-400">
+          Games: {report.games.games_to_create} new games, {report.games.players_to_create} new players and{" "}
+          {report.games.plays_to_create} new plays ({report.games.games_existing} games,{" "}
+          {report.games.players_existing} players and {report.games.plays_existing} plays already exist
+          {report.games.plays_invalid > 0 ? `, ${report.games.plays_invalid} plays cannot be restored` : ""}).
+        </p>
+      )}
       <Section title="Cannot be imported" count={report.unmatched.length}>
         <ul className="space-y-1 text-sm">
           {report.unmatched.map((u) => (

@@ -267,6 +267,24 @@ describe("import wizard", () => {
     expect(screen.getByRole("button", { name: "Preview import" })).toBeInTheDocument();
   });
 
+  it("shows the games counts of a backup preview", async () => {
+    const games = {
+      games_to_create: 3,
+      games_existing: 1,
+      players_to_create: 2,
+      players_existing: 1,
+      plays_to_create: 5,
+      plays_existing: 0,
+      plays_invalid: 1,
+    };
+    mockApi({ ...auth, "POST /api/import/preview": { status: 200, body: { ...report, games } } });
+    renderApp("/settings/import-export");
+    await chooseFileAndPreview();
+    const line = await screen.findByLabelText("Games preview");
+    expect(line).toHaveTextContent("3 new games, 2 new players and 5 new plays");
+    expect(line).toHaveTextContent("1 plays cannot be restored");
+  });
+
   it("cannot continue when nothing is importable", async () => {
     mockApi({
       ...auth,
