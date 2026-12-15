@@ -111,6 +111,7 @@ def test_empty_library(auth_client: TestClient) -> None:
         "entries": 0,
         "episodes_watched": 0,
         "chapters_read": 0,
+        "pages_read": 0,
         "minutes_watched": 0,
         "mean_score": None,
     }
@@ -159,7 +160,7 @@ def test_year_filter_and_recap(seeded: TestClient) -> None:
 
 def test_categories_cover_every_type(seeded: TestClient) -> None:
     cats = {c["media_type"]: c for c in seeded.get("/api/stats").json()["categories"]}
-    assert list(cats) == ["anime", "manga", "movie", "series"]
+    assert list(cats) == ["anime", "manga", "movie", "series", "book"]
     assert cats["anime"] == {
         "media_type": "anime",
         "entries": 1,
@@ -187,6 +188,7 @@ def test_type_filter_scopes_every_figure(seeded: TestClient) -> None:
         "entries": 1,
         "episodes_watched": 0,
         "chapters_read": 40,
+        "pages_read": 0,
         "minutes_watched": 0,
         "mean_score": 100.0,
     }
@@ -198,7 +200,7 @@ def test_type_filter_scopes_every_figure(seeded: TestClient) -> None:
     assert b["studios"] == [] and b["authors"] == [{"key": "Author B", "count": 1}]
     assert sum(c["count"] for c in b["scores"]) == 1
     # categories ignore the filter so the tabs keep working
-    assert len(b["categories"]) == 4 and b["categories"][0]["entries"] == 1
+    assert len(b["categories"]) == 5 and b["categories"][0]["entries"] == 1
 
 
 def test_type_filter_with_year_and_recap(seeded: TestClient) -> None:

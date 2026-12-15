@@ -57,6 +57,7 @@ class Totals:
     entries: int
     episodes_watched: int
     chapters_read: int
+    pages_read: int
     minutes_watched: int
     mean_score: float | None  # 0-100 scale
 
@@ -82,7 +83,7 @@ class CategoryStats:
 
     media_type: str
     entries: int
-    units: int  # episodes + films + chapters consumed
+    units: int  # episodes + films + chapters + pages consumed
     minutes: int
     mean_score: float | None  # 0-100 scale
 
@@ -112,6 +113,10 @@ class _Event:
     day: date | None
     kind_counts: Counter[UnitKind] = field(default_factory=Counter)
     minutes: int = 0
+
+
+#: The unit an entry's bare ``progress`` counter counts, where it is not an episode.
+_ENTRY_UNIT_KIND = {MediaType.MANGA: UnitKind.CHAPTER, MediaType.BOOK: UnitKind.PAGE}
 
 
 def _in_year(day: date | None, year: int | None) -> bool:
@@ -185,23 +190,24 @@ async def compute(
             active.add(e.id)
         if e.id in with_units or e.progress <= 0 or not _in_year(e.completed_on, year):
             continue
-        kind = UnitKind.CHAPTER if e.media.media_type == MediaType.MANGA else UnitKind.EPISODE
+        kind = _ENTRY_UNIT_KIND.get(e.media.media_type, UnitKind.EPISODE)
         ev = events.setdefault((e.id, e.completed_on), _Event(e.id, e.completed_on))
         ev.kind_counts[kind] += e.progress
         ev.minutes += e.progress * (e.media.unit_duration_minutes or 0)
 
     scoped = entries if year is None else [e for e in entries if e.id in active]
 
-    def consumption(ids: set[int] | None) -> tuple[int, int, int, int]:
-        """(chapters, episodes, minutes, units) of the events of ``ids`` (all when None)."""
-        ch = ep = mins = 0
+    def consumption(ids: set[int] | None) -> tuple[int, int, int, int, int]:
+        """(chapters, episodes, minutes, units, pages) of the events of ``ids`` (all if None)."""
+        ch = ep = pg = mins = 0
         for ev in events.values():
             if ids is not None and ev.entry_id not in ids:
                 continue
             ch += ev.kind_counts[UnitKind.CHAPTER]
+            pg += ev.kind_counts[UnitKind.PAGE]
             ep += ev.kind_counts[UnitKind.EPISODE] + ev.kind_counts[UnitKind.MOVIE]
             mins += ev.minutes
-        return ch, ep, mins, ch + ep
+        return ch, ep, mins, ch + ep + pg, pg
 
     def mean_of(items: list[LibraryEntry]) -> float | None:
         vals = [e.score for e in items if e.score is not None]
@@ -211,7 +217,7 @@ async def compute(
     shown_types: Iterable[MediaType] = MediaType if scope is None else scope
     for t in shown_types:
         members = [e for e in scoped if e.media.media_type == t]
-        _, _, mins, units = consumption({e.id for e in members})
+        _, _, mins, units, _ = consumption({e.id for e in members})
         categories.append(CategoryStats(t.value, len(members), units, mins, mean_of(members)))
 
     if media_type is not None:
@@ -221,7 +227,7 @@ async def compute(
         events = {k: v for k, v in events.items() if v.entry_id in kept}
         years = {k: v for k, v in years.items() if k in kept}
 
-    chapters, episodes, minutes, _ = consumption(None)
+    chapters, episodes, minutes, _, pages = consumption(None)
     activity: Counter[str] = Counter()
     activity_min: Counter[str] = Counter()
     for ev in events.values():
@@ -284,7 +290,7 @@ async def compute(
         media_type=media_type.value if media_type else None,
         categories=categories,
         available_years=sorted({y for ys in years.values() for y in ys}, reverse=True),
-        totals=Totals(len(scoped), episodes, chapters, minutes, mean),
+        totals=Totals(len(scoped), episodes, chapters, pages, minutes, mean),
         activity=points,
         statuses=[Count(s.value, statuses[s.value]) for s in LibraryStatus],
         media_types=[Count(t.value, types[t.value]) for t in shown_types],

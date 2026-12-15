@@ -20,6 +20,7 @@ def test_every_media_type_belongs_to_exactly_one_module() -> None:
 def test_module_assignment_and_helpers() -> None:
     assert module_of("anime") == module_of("movie") == module_of("series") == ModuleId.WATCH
     assert module_of(MediaType.MANGA) == ModuleId.READ
+    assert module_of(MediaType.BOOK) == ModuleId.READ
     assert media_types_of("watch") == ("anime", "movie", "series")
     assert media_types_of(ModuleId.GAMES) == ()
     assert [m.id.value for m in MODULES] == ["watch", "read", "games"]
@@ -49,7 +50,7 @@ def test_modules_endpoint_lists_registry_all_enabled(auth_client: TestClient) ->
             "media_types": ["anime", "movie", "series"],
             "enabled": True,
         },
-        {"id": "read", "label": "Read", "media_types": ["manga"], "enabled": True},
+        {"id": "read", "label": "Read", "media_types": ["manga", "book"], "enabled": True},
         {"id": "games", "label": "Games", "media_types": [], "enabled": True},
     ]
 

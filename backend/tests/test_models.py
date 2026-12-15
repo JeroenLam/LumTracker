@@ -111,6 +111,7 @@ async def test_unit_count_cannot_be_negative(session: AsyncSession) -> None:
         (MediaType.MANGA, UnitKind.CHAPTER),
         (MediaType.MOVIE, UnitKind.MOVIE),
         (MediaType.SERIES, UnitKind.EPISODE),
+        (MediaType.BOOK, UnitKind.PAGE),
     ],
 )
 async def test_every_media_type_uses_the_same_schema(

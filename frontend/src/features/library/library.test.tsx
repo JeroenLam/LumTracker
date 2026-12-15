@@ -302,7 +302,7 @@ describe("library page", () => {
     expect(within(group).getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("offers only manga in Read", async () => {
+  it("offers the Read types (manga and books) in Read", async () => {
     mockApi({
       ...auth,
       "GET /api/library": page([entry(1, {}, { media_type: "manga" })]),
@@ -312,7 +312,7 @@ describe("library page", () => {
     await screen.findByRole("link", { name: "Title 1" });
     const group = screen.getByRole("group", { name: "Media type" });
     await waitFor(() => expect(within(group).getByRole("button", { name: /Manga\s*2/ })).toBeInTheDocument());
-    expect(within(group).getAllByRole("button").map((c) => c.textContent)).toEqual(["All2", "Manga2"]);
+    expect(within(group).getAllByRole("button").map((c) => c.textContent)).toEqual(["All2", "Manga2", "Books0"]);
   });
 
   it("ignores a type of another module in the URL", async () => {

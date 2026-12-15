@@ -28,7 +28,7 @@ export interface ModuleDef {
   icon: ComponentType<IconProps>;
   /** URL prefix of the module's routes (`/watch/library`, ...). */
   basePath: `/${ModuleId}`;
-  /** Media types the module owns (strings; `book` joins with the books issues). */
+  /** Media types the module owns (strings). */
   mediaTypes: readonly string[];
   /** The module's own navigation section; `to` is relative to `basePath`. */
   navItems: readonly NavItem[];
@@ -60,7 +60,7 @@ export const MODULES: readonly ModuleDef[] = [
     label: "Read",
     icon: ReadIcon,
     basePath: "/read",
-    mediaTypes: ["manga"],
+    mediaTypes: ["manga", "book"],
     navItems: MEDIA_NAV,
   },
   {

@@ -10,7 +10,7 @@ import { ComingUp, Empty, NewSince, Planned, Section } from "./Sections";
 import { useModulePath } from "@/modules/useCurrentModule";
 
 /** Order of the Continue sections; types not listed follow in the order they appear. */
-const TYPE_ORDER = ["anime", "movie", "series", "manga"];
+const TYPE_ORDER = ["anime", "movie", "series", "manga", "book"];
 
 /** Continue items split per media type (fixed order, empty types left out), keeping their order. */
 function groupByType(items: ContinueItem[]): { type: MediaTypeConfig; items: ContinueItem[] }[] {

@@ -30,6 +30,10 @@ Definition, per media item:
    unknown. Numbers below 1 (chapter 0, prologue extras) are ignored. Anime, series and
    movies never have one, so they are unaffected.
 
+7. **Books** (``MediaType.BOOK``) are always fully released: a book has no ``MediaUnit`` rows
+   (progress is a page counter on the library entry), so whatever its release status says the
+   answer is the page count (``unit_count``, ``None`` while unknown) and nothing ever waits.
+
 Known limit: AniList pads anime without a stored schedule with undated rows up to the
 announced count; those count as out (null = out), so such a show reads as fully released.
 """
@@ -54,6 +58,7 @@ PROGRESS_KIND: Mapping[MediaType, UnitKind] = {
     MediaType.SERIES: UnitKind.EPISODE,
     MediaType.MANGA: UnitKind.CHAPTER,
     MediaType.MOVIE: UnitKind.MOVIE,
+    MediaType.BOOK: UnitKind.PAGE,
 }
 
 
@@ -158,9 +163,9 @@ async def units_out_for(
     medias = list(medias)
     rows = await unit_rows_for(session, medias, now=now)
     return {
-        m.id: compute_units_out(
-            m.release_status, m.unit_count, rows.get(m.id), latest_chapter_of(m)
-        )
+        m.id: m.unit_count
+        if m.media_type is MediaType.BOOK
+        else compute_units_out(m.release_status, m.unit_count, rows.get(m.id), latest_chapter_of(m))
         for m in medias
     }
 

@@ -2004,7 +2004,7 @@ export interface components {
          * @description Role a creator played on a media item.
          * @enum {string}
          */
-        CreditRole: "studio" | "producer" | "publisher" | "author" | "artist" | "director" | "writer" | "actor" | "creator";
+        CreditRole: "studio" | "producer" | "publisher" | "author" | "artist" | "director" | "writer" | "actor" | "creator" | "translator" | "illustrator";
         /**
          * DiscoverKind
          * @description What to list: a provider list, or recommendations similar to one work.
@@ -2677,6 +2677,8 @@ export interface components {
             credits: components["schemas"]["CreditOut"][];
             /** Description */
             description: string | null;
+            /** Edition */
+            edition: string | null;
             /** End Date */
             end_date: string | null;
             /** External Ids */
@@ -2690,6 +2692,8 @@ export interface components {
             images: components["schemas"]["ImageOut"][];
             /** Is Adult */
             is_adult: boolean;
+            /** Language */
+            language: string | null;
             /** Latest Chapter */
             latest_chapter: number | null;
             /** Latest Chapter At */
@@ -2703,6 +2707,8 @@ export interface components {
             metadata_refreshed_at: string | null;
             /** Original Title */
             original_title: string;
+            /** Publisher */
+            publisher: string | null;
             /** Relations */
             relations: components["schemas"]["RelationOut"][];
             release_status: components["schemas"]["ReleaseStatus"];
@@ -2712,6 +2718,8 @@ export interface components {
             season_year: number | null;
             /** Start Date */
             start_date: string | null;
+            /** Subtitle */
+            subtitle: string | null;
             /** Tags */
             tags: components["schemas"]["TagOut"][];
             /** Title */
@@ -2813,7 +2821,7 @@ export interface components {
          * @description Top-level kind of media. ``MOVIE`` and ``SERIES`` are served by the TMDB provider.
          * @enum {string}
          */
-        MediaType: "anime" | "manga" | "movie" | "series";
+        MediaType: "anime" | "manga" | "movie" | "series" | "book";
         /** MemberAdd */
         MemberAdd: {
             /** Entry Id */
@@ -3459,6 +3467,8 @@ export interface components {
             mean_score: number | null;
             /** Minutes Watched */
             minutes_watched: number;
+            /** Pages Read */
+            pages_read: number;
         };
         /**
          * StatsOut
@@ -3628,7 +3638,7 @@ export interface components {
          * @description What a ``MediaUnit`` is: the thing a user consumes and progresses through.
          * @enum {string}
          */
-        UnitKind: "episode" | "chapter" | "volume" | "movie";
+        UnitKind: "episode" | "chapter" | "volume" | "movie" | "page";
         /** UnitOut */
         UnitOut: {
             /** Duration Minutes */

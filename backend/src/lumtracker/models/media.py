@@ -75,6 +75,13 @@ class Media(Base):
     latest_chapter_source: Mapped[str | None] = mapped_column(String(32), default=None)
     #: When that chapter came out (the provider's date), if it gave one.
     latest_chapter_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
+    #: Book fields (``MediaType.BOOK``; ``unit_count`` is the page count and ``start_date`` the
+    #: publication date). ISBNs are external ids (providers ``isbn10`` and ``isbn13``); authors,
+    #: translators and illustrators are credits; the series is a group/relations.
+    subtitle: Mapped[str | None] = mapped_column(String(512), default=None)
+    publisher: Mapped[str | None] = mapped_column(String(256), default=None)
+    language: Mapped[str | None] = mapped_column(String(16), default=None)  # e.g. "en"
+    edition: Mapped[str | None] = mapped_column(String(256), default=None)  # "2nd ed., hardcover"
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     metadata_refreshed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)

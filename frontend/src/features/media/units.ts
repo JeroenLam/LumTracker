@@ -8,7 +8,7 @@ export interface UnitGroup {
   units: Unit[];
 }
 
-const KIND_ORDER: Unit["kind"][] = ["episode", "chapter", "volume", "movie"];
+const KIND_ORDER: Unit["kind"][] = ["episode", "chapter", "page", "volume", "movie"];
 
 /** Group units by kind, then by season when `season_number > 0`; each group sorted by number. */
 export function groupUnits(units: readonly Unit[]): UnitGroup[] {

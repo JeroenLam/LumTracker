@@ -115,7 +115,7 @@ describe("search page", () => {
       within(group)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["All", "Manga"]);
+    ).toEqual(["All", "Manga", "Books"]);
     expect(url).toContain("module=read");
     expect(
       within(group).getByRole("button", { name: "Manga" }),

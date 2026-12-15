@@ -1311,7 +1311,9 @@
           "director",
           "writer",
           "actor",
-          "creator"
+          "creator",
+          "translator",
+          "illustrator"
         ],
         "title": "CreditRole",
         "type": "string"
@@ -3309,6 +3311,17 @@
             ],
             "title": "Description"
           },
+          "edition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition"
+          },
           "end_date": {
             "anyOf": [
               {
@@ -3359,6 +3372,17 @@
           "is_adult": {
             "title": "Is Adult",
             "type": "boolean"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
           },
           "latest_chapter": {
             "anyOf": [
@@ -3424,6 +3448,17 @@
             "title": "Original Title",
             "type": "string"
           },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
           "relations": {
             "items": {
               "$ref": "#/components/schemas/RelationOut"
@@ -3467,6 +3502,17 @@
               }
             ],
             "title": "Start Date"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
           },
           "tags": {
             "items": {
@@ -3557,6 +3603,10 @@
           "latest_chapter_at",
           "volume_count",
           "unit_duration_minutes",
+          "subtitle",
+          "publisher",
+          "language",
+          "edition",
           "country_of_origin",
           "is_adult",
           "average_score",
@@ -3860,7 +3910,8 @@
           "anime",
           "manga",
           "movie",
-          "series"
+          "series",
+          "book"
         ],
         "title": "MediaType",
         "type": "string"
@@ -5554,12 +5605,17 @@
           "minutes_watched": {
             "title": "Minutes Watched",
             "type": "integer"
+          },
+          "pages_read": {
+            "title": "Pages Read",
+            "type": "integer"
           }
         },
         "required": [
           "entries",
           "episodes_watched",
           "chapters_read",
+          "pages_read",
           "minutes_watched",
           "mean_score"
         ],
@@ -6000,7 +6056,8 @@
           "episode",
           "chapter",
           "volume",
-          "movie"
+          "movie",
+          "page"
         ],
         "title": "UnitKind",
         "type": "string"

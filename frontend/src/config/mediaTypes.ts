@@ -20,6 +20,7 @@ export interface MediaTypeConfig {
 export const MEDIA_TYPES: readonly MediaTypeConfig[] = [
   { id: "anime", label: "Anime", unit: { singular: "episode", plural: "episodes" }, verb: "Watched" },
   { id: "manga", label: "Manga", unit: { singular: "chapter", plural: "chapters" }, verb: "Read" },
+  { id: "book", label: "Books", unit: { singular: "page", plural: "pages" }, verb: "Read" },
   { id: "movie", label: "Movies", unit: { singular: "movie", plural: "movies" }, verb: "Watched", single: true },
   { id: "series", label: "Series", unit: { singular: "episode", plural: "episodes" }, verb: "Watched" },
 ];

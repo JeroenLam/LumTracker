@@ -20,6 +20,7 @@ TEST_QUERIES: dict[MediaType, str] = {
     MediaType.MANGA: "one piece",
     MediaType.MOVIE: "dune",
     MediaType.SERIES: "dune",
+    MediaType.BOOK: "dune",
 }
 #: Minimum seconds between two connection tests of one provider by one user.
 TEST_INTERVAL = 5.0

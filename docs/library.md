@@ -36,7 +36,7 @@ stored title) and `sort=title` orders by that displayed title, in SQL, so paging
 ## Values
 
 * **Score** is 0–100, the canonical scale; the UI maps it to stars or 10-point displays.
-* **Progress** counts episodes/chapters/movies; **progress_volumes** counts volumes.
+* **Progress** counts episodes/chapters/movies (for a book: the current page, see [books.md](books.md)); **progress_volumes** counts volumes.
 * **Units out.** Progress is measured against the units that are *out now*, not the announced
   total. Every `media` summary carries both `unit_count` (announced, may be ahead or unknown)
   and `units_out`; clients use `units_out` for "3 / 12" labels and progress bars (falling back
@@ -49,6 +49,8 @@ stored title) and `sort=title` orders by that displayed title, in SQL, so paging
   * `finished` media: everything is out (`unit_count`, else the rows);
   * otherwise the number of rows that are out; with no rows at all, the announced `unit_count`
     (or `null` when that is unknown too);
+  * books are always fully released: `units_out` is the page count (`unit_count`), whatever
+    the release status says, and nothing ever waits (see [books.md](books.md));
   * manga only: a stored **latest chapter** (`media.latest_chapter`, from MangaUpdates or else
     MangaDex, see [providers/mangaupdates.md](providers/mangaupdates.md)) raises that to at least
     its whole part (`12.5` counts as 12; chapter 0 is ignored) for media that is not `finished`,
