@@ -1,5 +1,4 @@
 import {
-  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -8,15 +7,13 @@ import { api, unwrap, type Schema } from "@/api/client";
 import { AUTH_KEY, type AuthStatus } from "@/auth/useAuth";
 import { enqueue } from "@/pwa/offlineQueue";
 import { setUnreachable } from "@/pwa/useOnline";
-import { PAGE_SIZE, type LibraryParams } from "./params";
+import type { LibraryParams } from "./params";
+import { GROUPS_KEY, LIBRARY_KEY as KEY, flatQuery, franchiseQuery, statsQuery } from "./queries";
 import { unitsTotal } from "./progress";
 
 export type Entry = Schema["EntryOut"];
 export type EntryPatch = Schema["EntryFields"];
 type Page = Schema["Page"];
-
-const KEY = ["library"] as const;
-const GROUPS_KEY = ["library", "groups"] as const;
 
 type Snapshot = [readonly unknown[], unknown][];
 
@@ -76,55 +73,18 @@ function patchGroupData(
 }
 
 export function useLibraryList(p: LibraryParams) {
-  const query = {
-    media_type: (p.type || undefined) as Schema["MediaType"] | undefined,
-    status: p.status || undefined,
-    hide_completed: p.hideCompleted && !p.status ? true : undefined,
-    genre: p.genre || undefined,
-    q: p.q || undefined,
-    sort: p.sort,
-    descending: p.dir ? p.dir === "desc" : undefined,
-    limit: PAGE_SIZE,
-    offset: (p.page - 1) * PAGE_SIZE,
-  };
-  return useQuery({
-    queryKey: [...KEY, "list", query],
-    queryFn: async () =>
-      unwrap(await api.GET("/api/library", { params: { query } })),
-    placeholderData: keepPreviousData,
-    enabled: !p.group && !p.groups,
-  });
+  return useQuery({ ...flatQuery(p), enabled: !p.group && !p.groups });
 }
 
 export type FranchiseGroup = Schema["FranchiseGroupOut"];
 
 /** The library grouped by franchise; pages count groups, not entries. */
 export function useLibraryFranchises(p: LibraryParams) {
-  const query = {
-    media_type: (p.type || undefined) as Schema["MediaType"] | undefined,
-    status: p.status || undefined,
-    hide_completed: p.hideCompleted && !p.status ? true : undefined,
-    genre: p.genre || undefined,
-    q: p.q || undefined,
-    sort: p.sort,
-    descending: p.dir ? p.dir === "desc" : undefined,
-    limit: PAGE_SIZE,
-    offset: (p.page - 1) * PAGE_SIZE,
-  };
-  return useQuery({
-    queryKey: [...KEY, "franchises", query],
-    queryFn: async () =>
-      unwrap(await api.GET("/api/library/franchises", { params: { query } })),
-    placeholderData: keepPreviousData,
-    enabled: p.group,
-  });
+  return useQuery({ ...franchiseQuery(p), enabled: p.group });
 }
 
 export function useLibraryStats() {
-  return useQuery({
-    queryKey: [...KEY, "stats"],
-    queryFn: async () => unwrap(await api.GET("/api/library/stats")),
-  });
+  return useQuery(statsQuery());
 }
 
 /**

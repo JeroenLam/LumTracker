@@ -37,6 +37,9 @@ export function GroupCard({
       src={group.cover_url}
       alt=""
       loading="lazy"
+      decoding="async"
+      width={200}
+      height={300}
       className="h-full w-full object-cover"
     />
   ) : (

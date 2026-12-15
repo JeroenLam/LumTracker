@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useIsMobile } from "@/ui/useUiMode";
+import { usePrefetchMedia } from "@/features/media/api";
 import { mediaType } from "@/config/mediaTypes";
 import type { Entry, EntryPatch } from "./api";
 import { atMax, formatProgress } from "./progress";
@@ -21,7 +22,15 @@ import type { ViewMode } from "./useViewMode";
 const control =
   "rounded-md border border-slate-300 bg-white px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900";
 
-function Cover({ entry, className }: { entry: Entry; className: string }) {
+function Cover({
+  entry,
+  className,
+  eager,
+}: {
+  entry: Entry;
+  className: string;
+  eager?: boolean;
+}) {
   const [failed, setFailed] = useState(false);
   const url = entry.media.cover_url;
   if (!url || failed) {
@@ -38,7 +47,10 @@ function Cover({ entry, className }: { entry: Entry; className: string }) {
     <img
       src={url}
       alt=""
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      width={200}
+      height={300}
       onError={() => setFailed(true)}
       className={`${className} object-cover`}
     />
@@ -63,9 +75,18 @@ interface Props {
   onUpdate: (id: number, patch: EntryPatch) => void;
   /** Offline: only the quick +1 (which is queued) stays enabled. */
   readOnly?: boolean;
+  /** Above the fold: load the cover right away instead of lazily. */
+  eager?: boolean;
 }
 
-export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
+/** Memoized: a tab switch or a +1 on one entry re-renders only the cards whose data changed. */
+export const EntryItem = memo(function EntryItem({
+  entry,
+  view,
+  onUpdate,
+  readOnly = false,
+  eager = false,
+}: Props) {
   const title = entry.media.title;
   const type = mediaType(entry.media.media_type);
   const max = atMax(entry);
@@ -141,9 +162,11 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
     </div>
   );
 
+  const intent = usePrefetchMedia(entry.media.id);
   const heading = (
     <Link
       to={`/media/${entry.media.id}`}
+      {...intent}
       className="line-clamp-2 font-medium hover:text-brand-600 focus-visible:underline dark:hover:text-brand-500"
     >
       {title}
@@ -154,7 +177,7 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
     return (
       <li className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center gap-3">
-          <Cover entry={entry} className="h-20 w-14 shrink-0 rounded" />
+          <Cover eager={eager} entry={entry} className="h-20 w-14 shrink-0 rounded" />
           <div className="min-w-0 flex-1 space-y-1">
             {heading}
             <p className="text-sm text-slate-500">
@@ -186,7 +209,7 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
     return (
       <li className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <Cover entry={entry} className="h-20 w-14 shrink-0 rounded" />
+          <Cover eager={eager} entry={entry} className="h-20 w-14 shrink-0 rounded" />
           <div className="min-w-0">
             {heading}
             <p className="text-sm text-slate-500">
@@ -218,7 +241,7 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
   return (
     <li className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       <div className="relative">
-        <Cover entry={entry} className="aspect-[2/3] w-full" />
+        <Cover eager={eager} entry={entry} className="aspect-[2/3] w-full" />
         <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-xs text-white">
           {type.label}
         </span>
@@ -248,4 +271,4 @@ export function EntryItem({ entry, view, onUpdate, readOnly = false }: Props) {
       </div>
     </li>
   );
-}
+});

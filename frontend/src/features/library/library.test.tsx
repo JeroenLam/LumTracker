@@ -410,8 +410,11 @@ describe("library page", () => {
       await screen.findByRole("link", { name: "Title 99" }),
     ).toBeInTheDocument();
     expect(router.state.location.search).toBe("?page=2");
-    expect(queryOf(api.calls, api.fetchMock).get("offset")).toBe("24");
-    expect(queryOf(api.calls, api.fetchMock).get("limit")).toBe("24");
+    // (Background prefetches of neighbouring tabs may follow, so look for the page request itself.)
+    const second = api.fetchMock.mock.calls
+      .map((c) => new URL((c[0] as Request).url))
+      .find((u) => u.pathname === "/api/library" && u.searchParams.get("offset") === "24");
+    expect(second?.searchParams.get("limit")).toBe("24");
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 
