@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<items totalitems="3" termsofuse="https://boardgamegeek.com/xmlapi/termsofuse" pubdate="Sat, 02 Mar 2024 10:00:00 +0000">
+  <item objecttype="thing" objectid="13" subtype="boardgame" collid="1001">
+    <name sortindex="1">CATAN</name>
+    <yearpublished>1995</yearpublished>
+    <image>https://cf.geekdo-images.com/catan.jpg</image>
+    <thumbnail>https://cf.geekdo-images.com/catan_t.jpg</thumbnail>
+    <stats minplayers="3" maxplayers="4" minplaytime="60" maxplaytime="120" playingtime="90" numowned="200000">
+      <rating value="N/A"><average value="7.1"/></rating>
+    </stats>
+    <status own="1" prevowned="0" fortrade="0" want="0" wanttoplay="0" wanttobuy="0" wishlist="0" preordered="0" lastmodified="2024-01-01 10:00:00"/>
+    <numplays>12</numplays>
+  </item>
+  <item objecttype="thing" objectid="230802" subtype="boardgame" collid="1002">
+    <name sortindex="1">Azul</name>
+    <yearpublished>2017</yearpublished>
+    <thumbnail>https://cf.geekdo-images.com/azul_t.jpg</thumbnail>
+    <stats minplayers="2" maxplayers="4" playingtime="45"><rating value="9"/></stats>
+    <status own="1"/>
+    <numplays>3</numplays>
+  </item>
+  <item objecttype="thing" objectid="30549" subtype="boardgame" collid="1003">
+    <name sortindex="1">Pandemic</name>
+    <status own="1"/>
+  </item>
+  <item objecttype="thing" objectid="" subtype="boardgame" collid="1004">
+    <name sortindex="1">Broken entry without an id</name>
+  </item>
+</items>

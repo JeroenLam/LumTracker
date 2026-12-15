@@ -69,6 +69,17 @@ client.configured                          # False without a token (calls raise 
 * XML is parsed with `defusedxml` with `forbid_dtd=True`: a document that declares entities is
   refused, never expanded.
 
+## User data (collection and plays)
+
+For the [BGG import](../import-export.md#boardgamegeek-games-and-plays) the client also has
+`await client.collection(username)` (owned base games, `list[CollectionItem]`) and
+`await client.plays(username, page, mindate=None, maxdate=None)` (one page of 100, `PlaysPage`
+with `BggPlay` items). Parsers: `parse_collection`, `parse_plays` (missing fields become `None`,
+non-board-game plays are counted in `skipped`, an `<errors>` document or HTTP 400 is `NotFound`).
+A 202 "queued" answer for a collection is retried with backoff (5 attempts), then
+`ProviderUnavailable("... try again later")`. These calls are never cached and, like all of this
+client, **fixture-tested only**.
+
 ## Not wired (yet)
 
 BGG is not listed under *Settings > Sources*: that mechanism is tied to the media provider

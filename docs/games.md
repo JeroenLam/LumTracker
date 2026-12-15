@@ -151,6 +151,14 @@ are not pinned as marks. Cooperative plays hide ranks and marks and show one *Wo
 `playForm.ts` mirrors the server rules (a player, a game, no duplicates, rank 1 or higher, numeric
 scores); the server's 422 text is shown too.
 
+## Importing from BoardGameGeek
+
+A BGG user's owned games and logged plays can be imported through the import wizard
+(*Settings > Import and export*, source *BoardGameGeek*) or `POST /api/import/bgg/preview` and
+`/commit`. Players are created by name, results carry the score and the win flag, and your own
+name maps to the "me" player. See [import-export.md](import-export.md#boardgamegeek-games-and-plays)
+for the mapping, limits and caveats (it needs the BGG token and is fixture-tested only).
+
 ## Backup
 
 The JSON backup (`GET /api/export`, `POST /api/import/backup`) includes games, players, plays and

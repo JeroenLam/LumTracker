@@ -31,6 +31,13 @@ function Report({ job }: { job: Job }) {
           {report.games.plays_invalid > 0 ? `, ${report.games.plays_invalid} could not be restored` : ""}.
         </p>
       )}
+      {report.bgg && (
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          BoardGameGeek {report.bgg.username}: {report.bgg.games_created} games and{" "}
+          {report.bgg.plays_created} plays added, {report.bgg.players_created} new players
+          {report.bgg.truncated ? " (the history was longer than the import limit)" : ""}.
+        </p>
+      )}
       {report.problems.length > 0 && (
         <details open className="rounded-md border border-slate-200 dark:border-slate-800">
           <summary className="cursor-pointer px-3 py-2 text-sm font-medium">

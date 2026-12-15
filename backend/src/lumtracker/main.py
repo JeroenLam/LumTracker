@@ -45,6 +45,7 @@ from lumtracker.middleware import RequestIdMiddleware
 from lumtracker.modules.router import router as modules_router
 from lumtracker.notifications import NotificationService
 from lumtracker.notifications.router import router as notifications_router
+from lumtracker.portability.bgg_router import router as bgg_import_router
 from lumtracker.portability.jobs import ImportJobManager
 from lumtracker.portability.router import router as portability_router
 from lumtracker.preferences.router import router as preferences_router
@@ -151,6 +152,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(library_router)
     app.include_router(groups_router)
     app.include_router(games_router)
+    app.include_router(bgg_import_router)
     app.include_router(calendar_router)
     app.include_router(home_router)
     app.include_router(stats_router)

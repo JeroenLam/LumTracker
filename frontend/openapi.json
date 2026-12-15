@@ -1096,6 +1096,181 @@
         "title": "BggAdd",
         "type": "object"
       },
+      "BggConflictPolicy": {
+        "description": "What to do with a game or play that already exists.",
+        "enum": [
+          "skip",
+          "merge",
+          "overwrite"
+        ],
+        "title": "BggConflictPolicy",
+        "type": "string"
+      },
+      "BggImportRequest": {
+        "description": "Body of ``POST /api/import/bgg/preview`` and ``/commit``.",
+        "properties": {
+          "fetch_details": {
+            "default": false,
+            "title": "Fetch Details",
+            "type": "boolean"
+          },
+          "import_collection": {
+            "default": true,
+            "title": "Import Collection",
+            "type": "boolean"
+          },
+          "import_plays": {
+            "default": true,
+            "title": "Import Plays",
+            "type": "boolean"
+          },
+          "me_names": {
+            "items": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Me Names",
+            "type": "array"
+          },
+          "on_conflict": {
+            "$ref": "#/components/schemas/BggConflictPolicy",
+            "default": "skip"
+          },
+          "username": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[\\w .\\-]+$",
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "title": "BggImportRequest",
+        "type": "object"
+      },
+      "BggPreview": {
+        "description": "The dry run of a BGG import (nothing is written).",
+        "properties": {
+          "collection_items": {
+            "title": "Collection Items",
+            "type": "integer"
+          },
+          "games_existing": {
+            "title": "Games Existing",
+            "type": "integer"
+          },
+          "games_to_create": {
+            "title": "Games To Create",
+            "type": "integer"
+          },
+          "me_matches": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Me Matches",
+            "type": "array"
+          },
+          "players_existing": {
+            "title": "Players Existing",
+            "type": "integer"
+          },
+          "players_to_create": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Players To Create",
+            "type": "array"
+          },
+          "plays_existing": {
+            "title": "Plays Existing",
+            "type": "integer"
+          },
+          "plays_found": {
+            "title": "Plays Found",
+            "type": "integer"
+          },
+          "plays_to_create": {
+            "title": "Plays To Create",
+            "type": "integer"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/BggRejectedPlay"
+            },
+            "title": "Rejected",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "unknown_me_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unknown Me Names",
+            "type": "array"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "username",
+          "collection_items",
+          "plays_found",
+          "truncated",
+          "games_to_create",
+          "games_existing",
+          "players_to_create",
+          "players_existing",
+          "me_matches",
+          "unknown_me_names",
+          "plays_to_create",
+          "plays_existing",
+          "rejected",
+          "warnings"
+        ],
+        "title": "BggPreview",
+        "type": "object"
+      },
+      "BggRejectedPlay": {
+        "description": "A BGG play that cannot be imported.",
+        "properties": {
+          "play_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Play Id"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "play_id",
+          "reason"
+        ],
+        "title": "BggRejectedPlay",
+        "type": "object"
+      },
       "BggSearchHit": {
         "properties": {
           "already_added": {
@@ -1162,6 +1337,90 @@
           "items"
         ],
         "title": "BggSearchOut",
+        "type": "object"
+      },
+      "BggStatus": {
+        "description": "Whether the server can reach BGG at all.",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "required": [
+          "configured"
+        ],
+        "title": "BggStatus",
+        "type": "object"
+      },
+      "BggSummary": {
+        "description": "Details of a finished BGG import (``CommitReport.bgg``).",
+        "properties": {
+          "games_created": {
+            "default": 0,
+            "title": "Games Created",
+            "type": "integer"
+          },
+          "games_skipped": {
+            "default": 0,
+            "title": "Games Skipped",
+            "type": "integer"
+          },
+          "games_updated": {
+            "default": 0,
+            "title": "Games Updated",
+            "type": "integer"
+          },
+          "players_created": {
+            "default": 0,
+            "title": "Players Created",
+            "type": "integer"
+          },
+          "plays_created": {
+            "default": 0,
+            "title": "Plays Created",
+            "type": "integer"
+          },
+          "plays_failed": {
+            "default": 0,
+            "title": "Plays Failed",
+            "type": "integer"
+          },
+          "plays_skipped": {
+            "default": 0,
+            "title": "Plays Skipped",
+            "type": "integer"
+          },
+          "plays_updated": {
+            "default": 0,
+            "title": "Plays Updated",
+            "type": "integer"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "title": "BggSummary",
         "type": "object"
       },
       "CalendarItem": {
@@ -1388,6 +1647,16 @@
       "CommitReport": {
         "description": "The final result of a commit.",
         "properties": {
+          "bgg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BggSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created": {
             "title": "Created",
             "type": "integer"
@@ -4116,7 +4385,8 @@
         "enum": [
           "mal",
           "anilist",
-          "backup"
+          "backup",
+          "bgg"
         ],
         "title": "ImportSource",
         "type": "string"
@@ -11950,6 +12220,112 @@
         ]
       }
     },
+    "/api/import/bgg/commit": {
+      "post": {
+        "description": "Import in the background; poll ``/api/import/jobs/{id}`` for progress and the report.",
+        "operationId": "commit_bgg_api_import_bgg_commit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BggImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Commit Bgg",
+        "tags": [
+          "import-export"
+        ]
+      }
+    },
+    "/api/import/bgg/preview": {
+      "post": {
+        "description": "Dry run: read the user's BGG data and report what an import would do (writes nothing).",
+        "operationId": "preview_bgg_api_import_bgg_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BggImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BggPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Bgg",
+        "tags": [
+          "import-export"
+        ]
+      }
+    },
+    "/api/import/bgg/status": {
+      "get": {
+        "description": "Whether a BGG token is configured (without one the import cannot run).",
+        "operationId": "bgg_status_api_import_bgg_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BggStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Bgg Status",
+        "tags": [
+          "import-export"
+        ]
+      }
+    },
     "/api/import/commit": {
       "post": {
         "description": "Start importing in the background; poll ``/api/import/jobs/{id}`` for progress.",
@@ -12010,7 +12386,8 @@
                     "enum": [
                       "mal",
                       "anilist",
-                      "backup"
+                      "backup",
+                      "bgg"
                     ],
                     "type": "string"
                   },
@@ -12149,7 +12526,8 @@
                     "enum": [
                       "mal",
                       "anilist",
-                      "backup"
+                      "backup",
+                      "bgg"
                     ],
                     "type": "string"
                   },

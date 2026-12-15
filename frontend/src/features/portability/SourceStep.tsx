@@ -1,14 +1,18 @@
 import { useId, useState } from "react";
 import { SOURCES, sourceOption, type SourceChoice } from "./sources";
 import type { ImportInput } from "./api";
+import { BggImport } from "./BggImport";
 
 /** Step 1: what to import, and from where. */
 export function SourceStep({
   busy,
   onPreview,
+  onBggStarted,
 }: {
   busy: boolean;
   onPreview: (input: ImportInput) => void;
+  /** The BoardGameGeek import has its own preview; it hands over the started job. */
+  onBggStarted: (jobId: string) => void;
 }) {
   const [choice, setChoice] = useState<SourceChoice>("mal");
   const [file, setFile] = useState<File | null>(null);
@@ -17,6 +21,7 @@ export function SourceStep({
   const nameId = useId();
   const option = sourceOption(choice);
   const ready = option.input === "file" ? file !== null : username.trim() !== "";
+  const own = option.input === "bgg";
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -45,7 +50,9 @@ export function SourceStep({
         </div>
       </fieldset>
       <p className="text-sm text-slate-600 dark:text-slate-400">{option.hint}</p>
-      {option.input === "file" ? (
+      {own ? (
+        <BggImport onStarted={onBggStarted} />
+      ) : option.input === "file" ? (
         <div>
           <label htmlFor={fileId} className="block text-sm font-medium">
             File
@@ -74,6 +81,7 @@ export function SourceStep({
           />
         </div>
       )}
+      {!own && (
       <button
         type="submit"
         disabled={!ready || busy}
@@ -81,6 +89,7 @@ export function SourceStep({
       >
         {busy ? "Checking..." : "Preview import"}
       </button>
+      )}
     </form>
   );
 }
