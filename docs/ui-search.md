@@ -1,7 +1,8 @@
 # Search UI
 
-`/search` (`src/pages/SearchPage.tsx`, components in `src/features/search/`) lets a user find
-works and add them to their library.
+`/watch/search` and `/read/search` (`src/pages/SearchPage.tsx`, components in `src/features/search/`)
+let a user find works and add them to their library. The search box in the header searches every
+enabled module at once ([modules](modules.md#module-homes-hub-and-global-search)).
 
 * The query and media-type tab live in the URL (`?q=&type=`), so searches are linkable and
   survive reload. Typing is debounced (300 ms) into the URL; Enter applies immediately and

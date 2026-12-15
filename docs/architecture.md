@@ -15,8 +15,9 @@ Living document. Decisions are tracked in the [roadmap epic](https://github.com/
 ## Principles
 
 1. **Self-contained**: one container, one volume (`/data`).
-2. **Media-type agnostic**: anime, manga, movies and series, added by a provider and an enum value (see [movies-series.md](movies-series.md)).
-3. **Pluggable sources**: all external data comes through the `MetadataProvider` interface.
+2. **Media-type agnostic**: anime, manga, books, movies and series are `Media`, added by a provider and an enum value (see [movies-series.md](movies-series.md) and [books.md](books.md)).
+3. **Pluggable sources**: all external data comes through the `MetadataProvider` interface. Board games are not media and use their own provider interface (see [Modules](#modules)).
+4. **Modules**: the app is three sub-applications, Watch, Read and Games, that share accounts, settings and the scheduler (see [Modules](#modules)).
 
 ## Backend layout & configuration
 
@@ -53,6 +54,9 @@ Settings are read from environment variables, then from an optional `<data_dir>/
 | `LUMTRACKER_PORT` | `8000` | Bind port |
 | `LUMTRACKER_SECRET_KEY` | *(generated key file)* | Master key for stored integration credentials, see [integrations.md](integrations.md#credentials) |
 
+This table lists only the core settings. Provider keys (`LUMTRACKER_PROVIDERS__*`), authentication,
+aggregation, scheduler and integration tuning are in [configuration.md](configuration.md).
+
 ## Database
 
 SQLite in `<data_dir>/lumtracker.db`, accessed through SQLAlchemy 2.x (async, `aiosqlite`).
@@ -85,8 +89,20 @@ forgotten migration is caught in CI. Migrations run automatically on startup.
 
 ## Domain model
 
-The model is **media-type agnostic**. Anime, manga, movies and series are all `Media` rows
-that differ only in `media_type` and in the kind of `MediaUnit` they contain. The enum columns
+The model is **media-type agnostic**. Anime, manga, books, movies and series are all `Media` rows
+that differ only in `media_type` and in the kind of `MediaUnit` they contain (episodes, chapters,
+volumes or films; books have no unit rows and count pages in the library entry's `progress`).
+
+### What is Media and what is not
+
+| | Stored as | Why |
+|---|---|---|
+| Anime, manga, books, movies, series | `Media` with a library entry per user | Works that providers describe and that are matched across sources |
+| Board games | `game`, `player`, `play`, `play_result` (per user) | Each user's plays, players and winners are private and have no units or release dates. BoardGameGeek only fills in game details; it is not a media source. See [games.md](games.md) |
+
+Everything the aggregation layer does (provider merge, one work per id, relations, groups, franchises)
+applies to `Media` only. A board game has no `media_type`, so `MediaType` and the library code know
+nothing about it. The enum columns
 are plain `VARCHAR` with **no `CHECK` constraint**, so supporting a new type or format is a
 Python enum change plus a provider, never a schema migration (see
 `test_no_check_constraint_on_enum_columns`).
@@ -111,12 +127,13 @@ erDiagram
 
     MEDIA {
         int id PK
-        string media_type "anime|manga|movie|series"
+        string media_type "anime|manga|book|movie|series"
         string format
         string release_status
         string title "display title"
-        int unit_count
+        int unit_count "episodes, chapters, or pages for a book"
         int volume_count
+        string source "NULL from providers, manual for a hand-made book"
     }
     MEDIA_UNIT {
         int id PK
@@ -260,9 +277,25 @@ watch-state logic in `integrations/mediaserver.py`).
 *Decision record for the Watch / Read / Games split (#67, #68). Details and the how-to: [modules.md](modules.md).*
 
 **Decision.** LumTracker is one app made of three sub-applications, called *modules*: **Watch**
-(anime, movies, series), **Read** (manga, later books) and **Games** (board games). Each module
+(anime, movies, series), **Read** (manga and books) and **Games** (board games). Each module
 owns its navigation section, home, library, search and stats. Shared across modules: auth and
 users, settings, notifications, the scheduler, the PWA, themes and mobile mode.
+
+**Books and the provider framework.** Books are `Media` with `media_type = book` and the unit kind
+`page`, so they use the same `MetadataProvider` interface, aggregation (one `Media` per work, with
+the priority table in [aggregation.md](aggregation.md)) and image cache as the other media. Two
+providers serve them: [Open Library](providers/openlibrary.md) (no key) and
+[Google Books](providers/googlebooks.md) (optional key). Their merge rules are in
+[books.md](books.md#aggregation-one-media-per-work).
+
+**The manual book path.** A book that no provider knows is created by `POST /api/media/manual`. It
+is an ordinary `Media` with `media.source = manual`, which the refresh paths skip, so it is never
+overwritten by providers. Adding the book to a library and tracking pages then works as for any
+other book. Details: [books.md](books.md#manual-books).
+
+**Module scoping.** The read APIs take a `module` filter, so a module only sees its own media types
+(Watch: anime, movie, series; Read: manga, book; Games owns no media types). The rules and the list of
+endpoints are in [modules.md](modules.md#module-scoped-apis).
 
 **Games are not Media.** Watch and Read keep using `Media`, `LibraryEntry` and the provider
 framework (books are a new `MediaType`). Games get their own tables and routers; nothing in the
