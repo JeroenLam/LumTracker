@@ -143,7 +143,13 @@ def test_franchise_listing_query_count_is_flat(auth_client: TestClient) -> None:
 
 
 def test_plain_library_and_home_query_count_is_flat(auth_client: TestClient) -> None:
-    paths = ["/api/library?limit=50&status=current", "/api/library/stats", "/api/home"]
+    paths = [
+        "/api/library?limit=50&status=current",
+        "/api/library/stats",
+        "/api/home",
+        "/api/stats",
+        "/api/stats?type=anime&year=2001",
+    ]
     populate(auth_client, groups=3)
     few = [statements_for(auth_client, p) for p in paths]
     populate(auth_client, groups=12, first=3)

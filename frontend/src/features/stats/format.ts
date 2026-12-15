@@ -1,9 +1,10 @@
-/** "3 h 20 min" style duration; "0 min" for nothing. */
+/** "3d 4h 12m" style duration (1440 min = 1 day); zero units are omitted, "0m" for nothing. */
 export function formatMinutes(total: number): string {
-  const h = Math.floor(total / 60);
+  const d = Math.floor(total / 1440);
+  const h = Math.floor((total % 1440) / 60);
   const m = total % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  const parts = [d && `${d}d`, h && `${h}h`, m && `${m}m`].filter(Boolean);
+  return parts.length ? parts.join(" ") : "0m";
 }
 
 const MONTHS = [

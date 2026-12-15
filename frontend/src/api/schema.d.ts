@@ -3363,6 +3363,21 @@ export interface components {
             units: number;
         };
         /**
+         * StatCategoryOut
+         * @description Summary of one media type, independent of the ``type`` filter.
+         */
+        StatCategoryOut: {
+            /** Entries */
+            entries: number;
+            /** Mean Score */
+            mean_score: number | null;
+            media_type: components["schemas"]["MediaType"];
+            /** Minutes */
+            minutes: number;
+            /** Units */
+            units: number;
+        };
+        /**
          * StatCountOut
          * @description A labelled count (status, genre, score bucket, studio, ...).
          */
@@ -3705,8 +3720,11 @@ export interface components {
             authors: components["schemas"]["StatCountOut"][];
             /** Available Years */
             available_years: number[];
+            /** Categories */
+            categories: components["schemas"]["StatCategoryOut"][];
             /** Genres */
             genres: components["schemas"]["StatCountOut"][];
+            media_type: components["schemas"]["MediaType"] | null;
             /** Media Types */
             media_types: components["schemas"]["StatCountOut"][];
             recap: components["schemas"]["StatRecapOut"] | null;
@@ -6223,6 +6241,8 @@ export interface operations {
             query?: {
                 /** @description Limit to this calendar year (UTC) */
                 year?: number | null;
+                /** @description Limit every figure to this media type */
+                type?: components["schemas"]["MediaType"] | null;
             };
             header?: never;
             path?: never;

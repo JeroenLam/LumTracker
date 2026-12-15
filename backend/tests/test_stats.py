@@ -157,6 +157,61 @@ def test_year_filter_and_recap(seeded: TestClient) -> None:
     assert seeded.get("/api/stats", params={"year": 1800}).status_code == 422
 
 
+def test_categories_cover_every_type(seeded: TestClient) -> None:
+    cats = {c["media_type"]: c for c in seeded.get("/api/stats").json()["categories"]}
+    assert list(cats) == ["anime", "manga", "movie", "series"]
+    assert cats["anime"] == {
+        "media_type": "anime",
+        "entries": 1,
+        "units": 3,
+        "minutes": 24 + 48 + 24,
+        "mean_score": 85.0,
+    }
+    assert cats["manga"]["units"] == 40 and cats["manga"]["minutes"] == 0
+    assert cats["movie"]["units"] == 1 and cats["movie"]["minutes"] == 100
+    assert cats["series"] == {
+        "media_type": "series",
+        "entries": 0,
+        "units": 0,
+        "minutes": 0,
+        "mean_score": None,
+    }
+    year = {c["media_type"]: c for c in seeded.get("/api/stats?year=2024").json()["categories"]}
+    assert year["manga"]["entries"] == 0 and year["anime"]["units"] == 2
+
+
+def test_type_filter_scopes_every_figure(seeded: TestClient) -> None:
+    b = seeded.get("/api/stats", params={"type": "manga"}).json()
+    assert b["media_type"] == "manga"
+    assert b["totals"] == {
+        "entries": 1,
+        "episodes_watched": 0,
+        "chapters_read": 40,
+        "minutes_watched": 0,
+        "mean_score": 100.0,
+    }
+    assert b["available_years"] == [2023]
+    assert {a["period"]: a["units"] for a in b["activity"]} == {"2023": 40}
+    assert {c["key"]: c["count"] for c in b["media_types"]}["manga"] == 1
+    assert sum(c["count"] for c in b["media_types"]) == 1
+    assert b["genres"] == [{"key": "Action", "count": 1}]
+    assert b["studios"] == [] and b["authors"] == [{"key": "Author B", "count": 1}]
+    assert sum(c["count"] for c in b["scores"]) == 1
+    # categories ignore the filter so the tabs keep working
+    assert len(b["categories"]) == 4 and b["categories"][0]["entries"] == 1
+
+
+def test_type_filter_with_year_and_recap(seeded: TestClient) -> None:
+    b = seeded.get("/api/stats", params={"type": "anime", "year": 2024}).json()
+    assert b["totals"]["entries"] == 1 and b["totals"]["episodes_watched"] == 2
+    assert b["totals"]["minutes_watched"] == 72
+    assert b["recap"]["completed_titles"] == 0
+    assert b["recap"]["highest_rated"]["title"] == "Anime One"
+    empty = seeded.get("/api/stats", params={"type": "series"}).json()
+    assert empty["totals"]["entries"] == 0 and empty["available_years"] == []
+    assert seeded.get("/api/stats", params={"type": "nope"}).status_code == 422
+
+
 def test_user_isolation(seeded: TestClient) -> None:
     async def fn(s: Any) -> Any:
         return await service.compute(s, user_id=999, year=None)

@@ -75,8 +75,21 @@ class Recap:
 
 
 @dataclass(frozen=True, slots=True)
+class CategoryStats:
+    """Summary of one media type (always computed over all types, ignoring the type filter)."""
+
+    media_type: str
+    entries: int
+    units: int  # episodes + films + chapters consumed
+    minutes: int
+    mean_score: float | None  # 0-100 scale
+
+
+@dataclass(frozen=True, slots=True)
 class Stats:
     year: int | None
+    media_type: str | None
+    categories: list[CategoryStats]
     available_years: list[int]
     totals: Totals
     activity: list[ActivityPoint]
@@ -118,8 +131,12 @@ async def compute(
     user_id: int,
     year: int | None,
     language: TitleLanguage = DEFAULT_TITLE_LANGUAGE,
+    media_type: MediaType | None = None,
 ) -> Stats:
     """Compute the stats of ``user_id``, optionally limited to calendar ``year`` (UTC).
+
+    ``media_type`` scopes every figure to that type, except ``categories`` which always
+    covers all types (so the type picker keeps its tabs).
 
     Titles in the result (the recap's highest rated work) follow ``language``; which work wins
     ties is decided by the stored title, so the choice never changes the numbers.
@@ -136,7 +153,7 @@ async def compute(
     ).all()
     by_id = {e.id: e for e in entries}
 
-    years: set[int] = set()
+    years: dict[int, set[int]] = {}  # entry id -> years with activity
     with_units: set[int] = set()
     # (entry, day) -> event, for per-unit rows in the period
     events: dict[tuple[int, date | None], _Event] = {}
@@ -145,7 +162,7 @@ async def compute(
         entry = by_id[prog.entry_id]
         with_units.add(entry.id)
         day = prog.completed_at.date()
-        years.add(day.year)
+        years.setdefault(entry.id, set()).add(day.year)
         if not _in_year(day, year):
             continue
         active.add(entry.id)
@@ -154,7 +171,7 @@ async def compute(
         ev.minutes += duration or entry.media.unit_duration_minutes or 0
 
     for e in entries:
-        years.update(d.year for d in (e.started_on, e.completed_on) if d)
+        years.setdefault(e.id, set()).update(d.year for d in (e.started_on, e.completed_on) if d)
         if year is not None and (_in_year(e.started_on, year) or _in_year(e.completed_on, year)):
             active.add(e.id)
         if e.id in with_units or e.progress <= 0 or not _in_year(e.completed_on, year):
@@ -166,15 +183,39 @@ async def compute(
 
     scoped = entries if year is None else [e for e in entries if e.id in active]
 
-    chapters = episodes = minutes = 0
+    def consumption(ids: set[int] | None) -> tuple[int, int, int, int]:
+        """(chapters, episodes, minutes, units) of the events of ``ids`` (all when None)."""
+        ch = ep = mins = 0
+        for ev in events.values():
+            if ids is not None and ev.entry_id not in ids:
+                continue
+            ch += ev.kind_counts[UnitKind.CHAPTER]
+            ep += ev.kind_counts[UnitKind.EPISODE] + ev.kind_counts[UnitKind.MOVIE]
+            mins += ev.minutes
+        return ch, ep, mins, ch + ep
+
+    def mean_of(items: list[LibraryEntry]) -> float | None:
+        vals = [e.score for e in items if e.score is not None]
+        return round(sum(vals) / len(vals), 1) if vals else None
+
+    categories = []
+    for t in MediaType:
+        members = [e for e in scoped if e.media.media_type == t]
+        _, _, mins, units = consumption({e.id for e in members})
+        categories.append(CategoryStats(t.value, len(members), units, mins, mean_of(members)))
+
+    if media_type is not None:
+        scoped = [e for e in scoped if e.media.media_type == media_type]
+        entries = [e for e in entries if e.media.media_type == media_type]
+        kept = {e.id for e in entries}
+        events = {k: v for k, v in events.items() if v.entry_id in kept}
+        years = {k: v for k, v in years.items() if k in kept}
+
+    chapters, episodes, minutes, _ = consumption(None)
     activity: Counter[str] = Counter()
     activity_min: Counter[str] = Counter()
     for ev in events.values():
-        n_chapters = ev.kind_counts[UnitKind.CHAPTER]
         n_total = sum(ev.kind_counts.values())
-        chapters += n_chapters
-        episodes += ev.kind_counts[UnitKind.EPISODE] + ev.kind_counts[UnitKind.MOVIE]
-        minutes += ev.minutes
         if ev.day is not None:
             label = ev.day.strftime("%Y-%m" if year is not None else "%Y")
             activity[label] += n_total
@@ -227,10 +268,12 @@ async def compute(
             busiest_month=busiest.period if busiest and busiest.units else None,
         )
 
-    mean = round(sum(e.score or 0 for e in scored) / len(scored), 1) if scored else None
+    mean = mean_of(scoped)
     return Stats(
         year=year,
-        available_years=sorted(years, reverse=True),
+        media_type=media_type.value if media_type else None,
+        categories=categories,
+        available_years=sorted({y for ys in years.values() for y in ys}, reverse=True),
         totals=Totals(len(scoped), episodes, chapters, minutes, mean),
         activity=points,
         statuses=[Count(s.value, statuses[s.value]) for s in LibraryStatus],

@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
-from lumtracker.models import User
+from lumtracker.models import MediaType, User
 from lumtracker.preferences.deps import TitlePreference
 from lumtracker.stats import service
 
@@ -57,8 +57,23 @@ class StatRecapOut(BaseModel):
     busiest_month: str | None
 
 
+class StatCategoryOut(BaseModel):
+    """Summary of one media type, independent of the ``type`` filter."""
+
+    media_type: MediaType
+    entries: int
+    #: Episodes, films and chapters consumed.
+    units: int
+    minutes: int
+    #: Canonical 0-100 scale.
+    mean_score: float | None
+
+
 class UserStatsOut(BaseModel):
     year: int | None
+    media_type: MediaType | None
+    #: One item per media type, scoped by ``year`` only (not by ``type``).
+    categories: list[StatCategoryOut]
     #: Years with any activity, newest first (for the year picker).
     available_years: list[int]
     totals: StatTotalsOut
@@ -86,11 +101,25 @@ async def get_stats(
     year: Annotated[
         int | None, Query(ge=1900, le=2200, description="Limit to this calendar year (UTC)")
     ] = None,
+    type: Annotated[  # noqa: A002
+        MediaType | None, Query(description="Limit every figure to this media type")
+    ] = None,
 ) -> UserStatsOut:
     """Statistics of the signed-in user's library, all time or for one ``year`` (with a recap)."""
-    s = await service.compute(session, user.id, year, language)
+    s = await service.compute(session, user.id, year, language, type)
     return UserStatsOut(
         year=s.year,
+        media_type=MediaType(s.media_type) if s.media_type else None,
+        categories=[
+            StatCategoryOut(
+                media_type=MediaType(c.media_type),
+                entries=c.entries,
+                units=c.units,
+                minutes=c.minutes,
+                mean_score=c.mean_score,
+            )
+            for c in s.categories
+        ],
         available_years=s.available_years,
         totals=StatTotalsOut(
             entries=s.totals.entries,
