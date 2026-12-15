@@ -112,6 +112,17 @@ and nav entries a module has; see [modules.md](modules.md#frontend).
   A module without saved settings uses the defaults.
 * **Debug panel** shows the active module and the enabled ones.
 
+## Read
+
+The Read module (`/read/*`) runs the same screens as Watch and offers manga and books. Its
+differences are in the data, not the routes: the library's type chips come from the module
+(Manga, Books), a book's progress is a page counter (`formatPage`, "Page 212 of 480"), a book card
+shows its authors and year and publisher, and `/read/media/:id` renders `BookDetail`
+(`features/media/BookDetail.tsx`) instead of the watch detail. The page counter and its +1, +10
+and *Mark finished* controls are `BookProgress` (`features/media/BookProgress.tsx`, clamped by
+`clampPage` in `bookPages.ts`), above the entry form in *Your library*. The full UI description
+is in [books.md](books.md#ui).
+
 ## Games
 
 `src/features/games/` holds the Games module screens (`GamesHomePage`, `GamesLibraryPage`,

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Self
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumtracker.auth.deps import current_user
@@ -48,6 +48,8 @@ class ResultOut(BaseModel):
     media_id: int | None
     in_library: bool
     library_entry_id: int | None
+    #: Author names of the first source that names any (books); empty otherwise.
+    authors: list[str] = Field(default_factory=list)
 
     @classmethod
     def of(cls, item: SearchItem, language: TitleLanguage, known: str | None = None) -> Self:
@@ -73,6 +75,7 @@ class ResultOut(BaseModel):
             media_id=item.media_id,
             in_library=item.in_library,
             library_entry_id=item.library_entry_id,
+            authors=list(next((list(s.authors) for s in item.sources if s.authors), [])),
         )
 
 

@@ -50,8 +50,42 @@ the relations, and the user can group the entries by hand. There is no series UI
   the page count completes it (`completed_on` and a missing `started_on` are filled with today).
   Completing a book without a page value fills `progress` to the page count.
 * Started and finished dates, repeat count, score (0-100) and notes work as for any entry.
-* Labels read "212 / 480 pages" (or "212 pages" when the page count is unknown).
+* Labels read "Page 212 of 480" (or "Page 212" when the page count is unknown); see [UI](#ui).
 * A completed book is never reopened by the scheduler's "more units out" sweep.
+
+## UI
+
+The Read module (`/read/*`, see [frontend.md](frontend.md#read)) shows books next to manga.
+
+* **Library** (`/read/library`): one type chip per Read type (Manga, Books). A book card shows its
+  authors (`by Frank Herbert`, the `author` credits only, never director or studio) and a meta
+  line of year and publisher (`1965 · Chilton Books`). Progress reads "Page 212 of 480" with the
+  progress bar measured in pages (`aria-valuenow` is the page). Manga keep their chapter
+  progress. A book has no chapter language or release badges.
+* **Book page** (`/read/media/:id`; `/media/:id` and `/watch/media/:id` redirect to it). The
+  header holds the cover (on top in the mobile layout), title, subtitle, *In your library*, and
+  the facts: authors, publisher, year, language (named, e.g. "English"), edition, pages and the
+  ISBN-13 / ISBN-10 with a *Copy* button each. Then, in order: *Description*, *Genres*,
+  *Also known as*, *Credits* (translators and illustrators; authors are in the header),
+  *Sources* (Open Library and Google Books, linked, with a *Book data from ...* attribution line),
+  *Your library*, *Groups* (series) and *Related*. There is no units list, no integrations, no
+  Where to watch and no franchise panel for books. *Refresh now* (forced refresh) and *Wrong
+  match?* are the same as for other media.
+* **Your library** (`features/media/BookProgress.tsx`): a *Current page* number input (Enter or
+  *Set page*), *+1* and *+10*, and *Mark finished*. The page is clamped to `0..page count` (any
+  page is allowed while the count is unknown), *+1* and *+10* stop at the last page, and *Mark
+  finished* sends the last page and `status: completed`. The bar and the position text update
+  from the saved entry. Below it the usual form holds status, score, repeat count, started and
+  *Finished* dates and notes; the progress field is replaced by the counter.
+* **Continue** (home): a book card shows "Page 120 of 340" and the next page ("Page 121").
+* **Search** (`/read/search`): book results show their authors ("by Frank Herbert") and year.
+  Search results carry `authors` from the providers (`ResultOut.authors`).
+* **Mobile**: the page is accordions (the *Genres* and *Your library* sections start open), with
+  44px targets; the page counter's buttons wrap on narrow screens.
+
+The API additions behind the UI: `MediaSummary` (library lists, the continue cards and the groups
+endpoints) gained `authors` (author names) and `publisher`, and search `ResultOut` gained
+`authors`. Other book fields come from `GET /api/media/{id}` as above.
 
 ## Everywhere else
 
