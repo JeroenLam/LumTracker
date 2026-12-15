@@ -275,9 +275,9 @@ string, and slots for routers and scheduler jobs). Every `MediaType` belongs to 
 `src/modules/` (icon, base path, nav items) and `useModules()`.
 
 **URLs.** `/watch/...`, `/read/...`, `/games/...`. Today's routes (`/library`, `/search`, ...)
-become redirects to the Watch equivalents (and to Read where the media type says so), so bookmarks
-keep working. Settings, notifications and other shared pages stay at the top level. The move
-happens in #70; until then the registry is unused by routing and nothing changes for users.
+are redirects into the last used (else first enabled) module, and `/media/:id` goes to the module
+that owns the media's type, so bookmarks keep working. Settings and other shared pages stay at the
+top level. See [frontend.md](frontend.md#modules-routes-and-switcher).
 
 **Hiding a module.** The `hidden_modules` user preference (`PATCH /api/me/preferences`, default
 empty, so new modules are on) hides a module from that user's navigation and module switcher. Data

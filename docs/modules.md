@@ -3,7 +3,9 @@
 LumTracker is split into modules (sub-applications): **Watch** (anime, movie, series), **Read**
 (manga; books later) and **Games** (board games; not `Media`). The design decision is in
 [architecture.md](architecture.md#modules). This page is the reference for using and extending the
-registry. Routes and navigation are unchanged; the read APIs take a `module` filter (see below).
+registry. The frontend is split into `/watch`, `/read` and `/games` (see
+[frontend.md](frontend.md#modules-routes-and-switcher)); the read APIs take a `module` filter (see
+below).
 
 ## Backend
 
@@ -70,15 +72,35 @@ endpoint.
 ## Frontend
 
 `src/modules/`: `MODULES` (id, label, icon, `basePath` `/watch` `/read` `/games`, `mediaTypes`,
-`navItems`, empty until #70), `getModule`, `moduleOfMediaType`, and `useModules()` returning
-`{ modules, enabledModules, isPending, isError }` from `/api/modules`. While loading or on error
-all modules count as enabled. `useSetHiddenModules()` in `features/preferences/api.ts` saves the
-hidden list.
+`navItems` with paths relative to the base path), `getModule`, `moduleOfMediaType`,
+`moduleOfPath`, `mediaTypesOfModule(id)` (the `MEDIA_TYPES` entries of a module: what type chips
+offer) and `useModules()` returning `{ modules, enabledModules, isPending, isError }` from
+`/api/modules`. While loading or on error all modules count as enabled.
+`useSetHiddenModules()` in `features/preferences/api.ts` saves the hidden list.
+
+Routing helpers: `useCurrentModule()` (module of the URL, else the last used one),
+`useModulePath()` (prefix a module-relative path), `useDefaultModule()` (where an old URL lands),
+`switchTarget(module, pathname)`, `ModuleRoute`, `ModuleSwitcher`, `LegacyRedirect`,
+`MediaRedirect` and the remembered module (`lumtracker_module` in `localStorage`).
+
+URL map:
+
+| URL | Result |
+|---|---|
+| `/watch/{home,library,search,discover,calendar,stats,groups,groups/:id,media/:id}` | Watch screens |
+| `/read/...` | the same screens for Read (manga; books later) |
+| `/games`, `/games/home` | placeholder landing page |
+| `/`, `/home`, `/library`, `/search`, `/discover`, `/calendar`, `/stats`, `/groups`, `/groups/:id` | redirect to the same path in the last used (else first enabled) module, query and hash kept |
+| `/media/:id` | redirect to the module that owns the media's type |
+| `/settings/*`, `/login`, `/setup` | global, unchanged |
+| a hidden module's URL | redirect to the first enabled module (same screen) |
 
 ## Adding a module
 
 1. Add a `ModuleId` member and a `Module` entry to the backend registry; list its media types (if
    any) and extend `tests/test_modules.py`.
-2. Add the matching entry (icon, base path) to `frontend/src/modules/registry.ts`.
+2. Add the matching entry (icon, base path, `navItems`) to `frontend/src/modules/registry.ts`, and
+   its routes to `frontend/src/routes.tsx`. For a new media type add it to the module's
+   `mediaTypes` and to `MEDIA_TYPES`; chips and prefetching follow.
 3. Register its routers and scheduler jobs on the `Module`, and mount them from `main.py`.
 4. Run `make openapi` if an API changed and document the module here.

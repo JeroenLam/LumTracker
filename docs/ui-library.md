@@ -1,7 +1,10 @@
 # Library UI
 
-`/library` (`src/pages/LibraryPage.tsx`, components in `src/features/library/`) shows the
-signed-in user's entries from `GET /api/library`.
+`/watch/library` and `/read/library` (`src/pages/LibraryPage.tsx`, components in
+`src/features/library/`; `/library` redirects to the last used module) show the signed-in user's
+entries from `GET /api/library?module=`. Each module lists only its own media types, and keeps its
+own sort, view, grouping, page size and hide-completed settings in the library cookie (see
+[frontend.md](frontend.md#modules-routes-and-switcher)).
 
 * **Tabs** per status plus "All"; counts come from `GET /api/library/stats` (`by_status`,
   `total`). The status tabs and the media type chips count against each other, so the numbers
@@ -9,7 +12,7 @@ signed-in user's entries from `GET /api/library`.
   `?status=` narrows the type counts to that status (with *Paused* selected the chips show the
   paused entries per type and "All" is their sum). A facet never narrows itself, so every tab
   and chip stays visible; the text, genre and hide-completed filters do not change the counts.
-* **Filters**: media type (one option per `MEDIA_TYPES` entry, so a new type only needs
+* **Filters**: media type (one option per `MEDIA_TYPES` entry of the module, so a new type only needs
   config), debounced title text (`q`), genre (free text with suggestions from the loaded
   page; the API has no genre list endpoint), sort key and direction, pagination (24 per
   page by default, 48, 100 or 200 by choice, `limit`/`offset`, Previous/Next and
@@ -26,7 +29,7 @@ signed-in user's entries from `GET /api/library`.
   refetched afterwards.
 * **Scores** are stored 0-100 and shown as 0.5-10 in half steps; all conversion is in
   `score.ts` (`scoreToStars`, `starsToScore`, `formatScore`).
-* Each entry links to `/media/:media_id` (the detail page is a separate issue).
+* Each entry links to `/{module}/media/:media_id` (the detail page is a separate issue).
 * **Group by franchise**: a toggle (URL `group=franchise`) switches to
   `GET /api/library/franchises` ([franchise.md](franchise.md)). Entries are shown in one
   section per franchise, in watch/read order, with "N of M in your library"; pagination counts

@@ -14,8 +14,8 @@ frontend/
   src/pages/          # one file per screen
   src/config/mediaTypes.ts
   src/modules/        # module registry (Watch, Read, Games) and useModules(), see modules.md
-  src/navigation.ts   # sidebar entries (icon, group) and Settings tabs
-  src/routes.tsx      # route table (feature issues add routes here)
+  src/navigation.ts   # global sidebar entries (Settings) and Settings tabs
+  src/routes.tsx      # route table (module routes under /watch, /read, /games)
   src/test/           # test setup and helpers (mockApi, renderApp)
 ```
 
@@ -62,21 +62,66 @@ breaking. Set `single: true` for a one-unit type (films): progress renders as
 ## Adding a screen
 
 1. Create `src/pages/FooPage.tsx`.
-2. Add a route under the shell in `src/routes.tsx`.
-3. Add a `NAV_ITEMS` entry in `src/navigation.ts` (with an icon from `src/layout/icons.tsx`) if it belongs in the sidebar, or a `SETTINGS_TABS` entry plus a child route of `settings` if it is a Settings tab.
+2. Add a route under the shell in `src/routes.tsx`: in `mediaModuleRoutes` (or `gamesRoutes`) for a module screen, next to `settings` for a global one.
+3. Add the entry to the module's `navItems` in `src/modules/registry.ts` (relative `to`, an icon from `src/layout/icons.tsx`, `tab: true` for a mobile tab) if it belongs in a module's sidebar, a `NAV_ITEMS` entry in `src/navigation.ts` for a global one, or a `SETTINGS_TABS` entry plus a child route of `settings` if it is a Settings tab.
 4. Give it a mobile layout if the desktop one does not work on a phone (see [Mobile mode](#mobile-mode)).
 5. Test with `mockApi` and `renderApp` (see `src/auth/auth.test.tsx`); unmocked requests
    fail the test instead of reaching the network.
+
+## Modules (routes and switcher)
+
+The app is three sections, each with its own URL prefix: `/watch/*` (anime, movies, series),
+`/read/*` (manga, books later) and `/games/*` (a placeholder until the board game issues).
+Watch and Read share the same screens (`mediaModuleRoutes` in `src/routes.tsx`: `home`,
+`library`, `search`, `discover`, `calendar`, `stats`, `groups`, `groups/:id`, `media/:id`); the
+module comes from the URL, so the same page component serves both. Settings, `/login`
+and `/setup` stay global. The module registry (`src/modules/registry.ts`) says which media types
+and nav entries a module has; see [modules.md](modules.md#frontend).
+
+* **Which module am I in.** `useCurrentModule()` reads the first path segment; on a global page
+  (Settings) it is the last used module, else Watch. `ModuleRoute` (the element of each prefix)
+  remembers the module in `localStorage` (`lumtracker_module`) and keys its outlet by module, so
+  switching remounts the page and per-module state starts fresh.
+* **Links stay in the module.** Never hard-code `/library` or `/media/5`. Use
+  `const mp = useModulePath(); <Link to={mp("/media/5")}>`.
+* **Module-scoped requests.** Every request that lists media passes `module`: the library,
+  franchises, groups/library and library stats (`LibraryParams.module`, so it is part of the
+  query key), home, search, discover, calendar, feed and stats (the hook reads
+  `useCurrentModule()`). Query keys contain the module, so the two caches never mix; prefetching
+  only plans the module's own chips. Type chips (library, search, discover, stats, calendar) come
+  from `mediaTypesOfModule(module)`, so adding `book` to the Read module is a registry change
+  (plus a `MEDIA_TYPES` entry). A `?type=` of another module is ignored. The groups list
+  (`GET /api/groups`, not module-aware) is filtered client-side to groups with a member of the
+  module (empty groups show everywhere).
+* **Old URLs.** `/`, `/home`, `/library`, `/search`, `/discover`, `/calendar`, `/stats`, `/groups`
+  and `/groups/:id` redirect (`LegacyRedirect`, query string and hash kept) into the last used
+  module if it is enabled, else the first enabled one. `/media/:id` (`MediaRedirect`) loads the
+  media (a "Opening" spinner shows meanwhile) and goes to the module that owns its type; opening
+  a media page under the wrong module (a manga at `/watch/media/7`) does the same. The PWA
+  `start_url` stays `/library`, which redirects like any other bookmark.
+* **Switcher.** `ModuleSwitcher` lists the enabled modules: in the desktop sidebar under the logo
+  and at the top of the mobile *More* sheet. It lands on the same screen of the target module
+  when it has one (`switchTarget`), else its home. With a single enabled module it is not shown.
+* **Hidden modules.** Settings > General > Modules (`ModulesSection`, `useSetHiddenModules`)
+  hides modules; the last visible one cannot be hidden. A hidden module's URLs redirect (same
+  screen) to the first enabled module and it is never remembered. While `/api/modules` loads, or
+  fails (offline), every module counts as enabled.
+* **Library cookie.** `lumtracker_library` keeps Watch's settings at the top level (the format
+  before modules, so an old cookie keeps working) and the other modules' under their id
+  (`{"view":"list","read":{"sort":"title"}}`); `readPrefs(module)` / `writePrefs(change, module)`.
+  A module without saved settings uses the defaults.
+* **Debug panel** shows the active module and the enabled ones.
 
 ## Navigation
 
 `src/layout/Shell.tsx` picks the chrome from the [UI mode](#mobile-mode): `DesktopShell` (below) or `MobileShell`. `DesktopShell` is a Sonarr-style layout: a fixed dark sidebar (220px, dark in both
 themes) with the logo, the primary entries (Home, Library, Groups, Search, Discover, Calendar,
-Stats) and Settings pinned at the bottom, and a slim header above the content with the section
+Stats; Games has only Home) from the current module's `navItems`, a [module switcher](#modules-routes-and-switcher) under the logo and Settings pinned at the bottom, and a slim header above the content with the section
 name, theme toggle, user name and *Sign out* (local mode). The active entry has a coloured left
-accent bar and a highlighted background (`aria-current="page"`). Entries come from `NAV_ITEMS`
-in `src/navigation.ts` (`label`, `icon`, `group` of `primary` or `bottom`, plus `adminOnly` and
-`end`). Below `md` the sidebar is a slide-over menu opened by the hamburger button in the header
+accent bar and a highlighted background (`aria-current="page"`). A module's entries come from its
+`navItems` in `src/modules/registry.ts` (relative `to`, `label`, `icon`, `group` of `primary` or
+`bottom`, plus `adminOnly`, `end` and `tab`); global entries (Settings) from `NAV_ITEMS` in
+`src/navigation.ts`. Below `md` the sidebar is a slide-over menu opened by the hamburger button in the header
 (`aria-expanded`, `aria-controls`); Escape, a click on the overlay or any navigation closes it.
 The offline banner and install hint sit under the header.
 
