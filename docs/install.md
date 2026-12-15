@@ -46,6 +46,8 @@ Restart with `docker compose up -d` after changing `.env`.
 
 Terminate TLS in the proxy and forward to port 8000. Keep the original `Host` header and set
 `LUMTRACKER_AUTH__COOKIE_SECURE=true`.
+With the bundled `docker-compose.yml`, also uncomment the matching `LUMTRACKER_AUTH__COOKIE_SECURE`
+line there: the compose file only passes these options through once they are uncommented.
 
 Caddy:
 

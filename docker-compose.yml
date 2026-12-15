@@ -20,14 +20,15 @@ services:
       # Copy .env.example to .env and fill these in. Empty values mean "not set".
       LUMTRACKER_SECRET_KEY: ${LUMTRACKER_SECRET_KEY:-}
       LUMTRACKER_AUTH__SETUP_TOKEN: ${LUMTRACKER_AUTH__SETUP_TOKEN:-}
-      # Authentication. MODE defaults to local; the three below have no empty form (an empty value
-      # is an error), so they are forwarded only when set in .env and otherwise stay unset (null).
+      # Authentication. MODE defaults to local.
       LUMTRACKER_AUTH__MODE: ${LUMTRACKER_AUTH__MODE:-local}
-      LUMTRACKER_AUTH__COOKIE_SECURE:             # true behind HTTPS (see docs/install.md)
-      LUMTRACKER_AUTH__PROXY_TRUSTED_NETWORKS:    # JSON list, proxy mode only, e.g. ["172.18.0.0/16"]
-      LUMTRACKER_AUTH__PROXY_ADMINS:              # JSON list of usernames that become admins
+      # Only forwarded when you set them in .env (uncomment the line and the matching variable there).
+      # An empty value is an error for these, so they are not passed through by default:
+      # LUMTRACKER_AUTH__COOKIE_SECURE: ${LUMTRACKER_AUTH__COOKIE_SECURE}      # true behind HTTPS
+      # LUMTRACKER_AUTH__PROXY_TRUSTED_NETWORKS: ${LUMTRACKER_AUTH__PROXY_TRUSTED_NETWORKS}  # JSON list, proxy mode
+      # LUMTRACKER_AUTH__PROXY_ADMINS: ${LUMTRACKER_AUTH__PROXY_ADMINS}        # JSON list of usernames
       # Older secret keys still accepted for decryption after a rotation (JSON list).
-      LUMTRACKER_PREVIOUS_SECRET_KEYS:
+      # LUMTRACKER_PREVIOUS_SECRET_KEYS: ${LUMTRACKER_PREVIOUS_SECRET_KEYS}
       LUMTRACKER_PROVIDERS__TMDB__API_KEY: ${LUMTRACKER_PROVIDERS__TMDB__API_KEY:-}
       LUMTRACKER_PROVIDERS__MAL__CLIENT_ID: ${LUMTRACKER_PROVIDERS__MAL__CLIENT_ID:-}
       # BoardGameGeek token (Games search and BGG import) and the optional Google Books key.
