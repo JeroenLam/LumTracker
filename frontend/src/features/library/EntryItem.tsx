@@ -5,7 +5,7 @@ import { usePrefetchMedia } from "@/features/media/api";
 import { mediaType } from "@/config/mediaTypes";
 import type { Entry, EntryPatch } from "./api";
 import { atMax, formatProgress } from "./progress";
-import { entryMeta } from "./meta";
+import { entryAuthors, entryMeta } from "./meta";
 import { ReleaseBadges } from "./ReleaseBadges";
 import { hasReleaseBadges } from "./release";
 import { EntryProgress } from "./SegmentedProgress";
@@ -165,6 +165,12 @@ export const EntryItem = memo(function EntryItem({
     </div>
   );
 
+  const authors = entryAuthors(entry);
+  const authorLine = authors ? (
+    <p data-testid="entry-authors" className="truncate text-sm text-slate-500">
+      by {authors}
+    </p>
+  ) : null;
   const intent = usePrefetchMedia(entry.media.id);
   const heading = (
     <Link
@@ -185,6 +191,7 @@ export const EntryItem = memo(function EntryItem({
           <Cover eager={eager} entry={entry} className="h-20 w-14 shrink-0 rounded" />
           <div className="min-w-0 flex-1 space-y-1">
             {heading}
+            {authorLine}
             <p className="text-sm text-slate-500">
               <span data-testid="entry-meta">{entryMeta(entry)}</span> ·{" "}
               <span data-testid="progress">{formatProgress(entry)}</span>{" "}
@@ -217,6 +224,7 @@ export const EntryItem = memo(function EntryItem({
           <Cover eager={eager} entry={entry} className="h-20 w-14 shrink-0 rounded" />
           <div className="min-w-0">
             {heading}
+            {authorLine}
             <p className="text-sm text-slate-500">
               <span data-testid="entry-meta">{entryMeta(entry)}</span> ·{" "}
               <span data-testid="progress">{formatProgress(entry)}</span>{" "}
@@ -256,6 +264,7 @@ export const EntryItem = memo(function EntryItem({
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
         {heading}
+        {authorLine}
         <p data-testid="entry-meta" className="-mt-1 text-xs text-slate-500">
           {entryMeta(entry)}
         </p>

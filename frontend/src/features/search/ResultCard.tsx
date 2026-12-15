@@ -38,6 +38,11 @@ export function ResultCard({ result }: { result: SearchResult }) {
         <div>
           <h3 className="font-semibold leading-snug">{result.title}</h3>
           <p className="text-sm text-slate-500 dark:text-slate-400">{meta}</p>
+          {result.media_type === "book" && result.authors && result.authors.length > 0 && (
+            <p data-testid="result-authors" className="text-sm text-slate-600 dark:text-slate-300">
+              by {result.authors.join(", ")}
+            </p>
+          )}
         </div>
         {result.description && (
           <p className="line-clamp-3 text-sm text-slate-600 dark:text-slate-300">{result.description}</p>

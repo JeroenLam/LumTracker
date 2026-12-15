@@ -17,6 +17,7 @@ import { hasTmdbId } from "@/features/streaming/hasTmdbId";
 import { LibraryPanel } from "./LibraryPanel";
 import { RefreshNowButton } from "./RefreshNowButton";
 import { UnitList } from "./UnitList";
+import { BookDetail } from "./BookDetail";
 import { moduleOfMediaType } from "@/modules/registry";
 import { useCurrentModule, useModulePath } from "@/modules/useCurrentModule";
 
@@ -46,6 +47,7 @@ export function MediaPage() {
   // A manga opened under /watch (or an anime under /read) belongs to the other module.
   const owner = moduleOfMediaType(media.data.media_type);
   if (owner && owner.id !== module.id) return <Navigate to={`${owner.basePath}/media/${id}${search}${hash}`} replace />;
+  if (media.data.media_type === "book") return <BookDetail media={media.data} />;
   return <Detail media={media.data} />;
 }
 

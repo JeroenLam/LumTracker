@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { mediaType } from "@/config/mediaTypes";
+import { formatProgress } from "@/features/library/progress";
 import { entryMeta } from "@/features/library/meta";
 import { ProgressBar } from "@/features/library/ProgressBar";
 import { type ContinueItem } from "./api";
@@ -36,7 +37,8 @@ export function ContinueCard({ item, onStep, busy }: Props) {
   const title = entry.media.title;
   const type = mediaType(entry.media.media_type);
   const label = nextLabel(item);
-  const behind = item.behind > 1;
+  // A book has no releases, so it never shows a "behind" count.
+  const behind = item.behind > 1 && entry.media.media_type !== "book";
   return (
     <li
       data-testid="continue-card"
@@ -69,6 +71,11 @@ export function ContinueCard({ item, onStep, busy }: Props) {
           <span className="text-slate-500 dark:text-slate-400">Next: </span>
           {label}
         </p>
+        {entry.media.media_type === "book" && (
+          <p data-testid="page-progress" className="text-sm text-slate-500 dark:text-slate-400">
+            {formatProgress(entry)}
+          </p>
+        )}
         <ProgressBar entry={entry} />
         <div className="mt-auto flex justify-end pt-1">
           <button

@@ -1,6 +1,7 @@
 import { Section } from "@/components/Section";
 import { useState, type FormEvent } from "react";
 import { RelinkPanel } from "./RelinkPanel";
+import { BookProgress } from "./BookProgress";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
 import { mediaType } from "@/config/mediaTypes";
@@ -47,11 +48,12 @@ export function LibraryPanel({
       ) : entry.isError ? (
         <ErrorMessage error={entry.error} />
       ) : (
-        <EditForm
-          key={entry.data.updated_at}
-          media={media}
-          entry={entry.data}
-        />
+        <>
+          {media.media_type === "book" && (
+            <BookProgress key={`pages-${entry.data.updated_at}`} media={media} entry={entry.data} />
+          )}
+          <EditForm key={entry.data.updated_at} media={media} entry={entry.data} />
+        </>
       )}
     </Section>
   );
@@ -157,7 +159,7 @@ function EditForm({
               ))}
             </select>
           </label>
-          {type.single ? (
+          {media.media_type === "book" ? null : type.single ? (
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -200,7 +202,7 @@ function EditForm({
             />
           </label>
           <label className="block text-sm">
-            Completed
+            {media.media_type === "book" ? "Finished" : "Completed"}
             <input
               type="date"
               className={`${field} mt-1`}

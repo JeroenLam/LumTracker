@@ -5586,6 +5586,13 @@
             "title": "Airing",
             "type": "boolean"
           },
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Authors",
+            "type": "array"
+          },
           "cover_url": {
             "anyOf": [
               {
@@ -5668,6 +5675,17 @@
           "original_title": {
             "title": "Original Title",
             "type": "string"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
           },
           "release_status": {
             "$ref": "#/components/schemas/ReleaseStatus"
@@ -7413,6 +7431,13 @@
       "ResultOut": {
         "description": "A de-duplicated search result.",
         "properties": {
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Authors",
+            "type": "array"
+          },
           "cover_url": {
             "anyOf": [
               {

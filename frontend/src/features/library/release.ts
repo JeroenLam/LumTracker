@@ -103,8 +103,11 @@ const BEHIND_STATUSES = new Set([
   "completed",
 ]);
 
-/** Units the user is behind on, or 0 when not applicable. */
-export function behindCount(entry: Pick<Entry, "behind" | "status">): number {
+/** Units the user is behind on, or 0 when not applicable. A book has no releases, so never. */
+export function behindCount(
+  entry: Pick<Entry, "behind" | "status"> & { media?: Pick<Entry["media"], "media_type"> },
+): number {
+  if (entry.media?.media_type === "book") return 0;
   return BEHIND_STATUSES.has(entry.status) ? (entry.behind ?? 0) : 0;
 }
 

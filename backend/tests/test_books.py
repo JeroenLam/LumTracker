@@ -264,3 +264,15 @@ def test_migration_adds_book_columns_to_a_populated_database(tmp_path: Path) -> 
 def test_read_module_lists_books(auth_client: TestClient, path: str) -> None:
     read = next(m for m in auth_client.get(path).json() if m["id"] == "read")
     assert read["media_types"] == ["manga", "book"]
+
+
+def test_library_cards_carry_book_authors_and_publisher(auth_client: TestClient) -> None:
+    """The Read library shows authors and the publisher on a book card (issue #75)."""
+    mid = seed_book(auth_client)
+    auth_client.post("/api/library", json={"media_id": mid})
+    items = auth_client.get("/api/library", params={"module": "read"}).json()["items"]
+    media = items[0]["media"]
+    # Only the author credits count; the translator and illustrator are not listed.
+    assert media["authors"] == ["Frank Herbert"]
+    assert media["publisher"] == "Chilton Books"
+    assert media["year"] == 1965

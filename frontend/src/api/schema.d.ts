@@ -3825,6 +3825,8 @@ export interface components {
              * @default false
              */
             airing: boolean;
+            /** Authors */
+            authors?: string[];
             /** Cover Url */
             cover_url: string | null;
             format: components["schemas"]["MediaFormat"] | null;
@@ -3842,6 +3844,8 @@ export interface components {
             next_release?: components["schemas"]["NextReleaseOut"] | null;
             /** Original Title */
             original_title: string;
+            /** Publisher */
+            publisher?: string | null;
             release_status: components["schemas"]["ReleaseStatus"];
             /** Title */
             title: string;
@@ -4453,6 +4457,8 @@ export interface components {
          * @description A de-duplicated search result.
          */
         ResultOut: {
+            /** Authors */
+            authors?: string[];
             /** Cover Url */
             cover_url: string | null;
             /** Description */

@@ -18,6 +18,7 @@ from lumtracker.library import relink, service
 from lumtracker.library.released import latest_chapter_of, next_releases_for, units_out_for
 from lumtracker.library.service import LibraryError, LibraryFilter, SortKey
 from lumtracker.models import (
+    CreditRole,
     ImageKind,
     LibraryEntry,
     LibraryStatus,
@@ -92,6 +93,10 @@ class MediaSummary(BaseModel):
     genres: list[str]
     #: Release year: the start date's year, else the season year; null when unknown.
     year: int | None = None
+    #: Author names (the ``author`` credits, in order); empty when none. Shown for books.
+    authors: list[str] = Field(default_factory=list)
+    #: Publisher name (books); null otherwise.
+    publisher: str | None = None
 
     @classmethod
     def of(cls, media: Media, language: TitleLanguage) -> Self:
@@ -114,6 +119,8 @@ class MediaSummary(BaseModel):
             cover_url=cover.url if cover else None,
             genres=sorted(g.name for g in media.genres),
             year=media.start_date.year if media.start_date else media.season_year,
+            authors=[c.creator.name for c in media.credits if c.role == CreditRole.AUTHOR],
+            publisher=media.publisher,
         )
 
 

@@ -12,12 +12,22 @@ export function unitsTotal(media: {
   return media.units_out ?? media.unit_count ?? null;
 }
 
-/** "3 / 12 episodes", or "3 chapters" when the total is unknown. */
+/**
+ * A book's position: "Page 120 of 340" (or "Page 120" when the page count is unknown). Before the
+ * first page it reads "Not started" with the length of the book.
+ */
+export function formatPage(page: number, total: number | null): string {
+  if (page <= 0) return total ? `Not started · ${total} pages` : "Not started";
+  return total ? `Page ${page} of ${total}` : `Page ${page}`;
+}
+
+/** "3 / 12 episodes", or "3 chapters" when the total is unknown; "Page 3 of 12" for a book. */
 export function formatProgress(entry: Entry): string {
   const type = mediaType(entry.media.media_type);
   if (type.single) return entry.progress >= 1 ? "Watched" : "Not watched";
   const unit = type.unit;
   const total = unitsTotal(entry.media);
+  if (entry.media.media_type === "book") return formatPage(entry.progress, total);
   const noun = (n: number) => (n === 1 ? unit.singular : unit.plural);
   return total
     ? `${entry.progress} / ${total} ${noun(total)}`
