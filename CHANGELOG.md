@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2026-12-11
 
+### Added
+
+- Library: a *Per page* choice (24, 48, 100 or 200) in the toolbar and the mobile *Filter and sort* sheet, saved in the `lumtracker_library` cookie as `pageSize` (unknown values fall back to 24; `?limit=` overrides it for one view). It applies to the plain, franchise and my-groups listings, resets to page 1 when changed, and the pagination reads e.g. "1–100 of 292 entries". The size is part of the query keys used by the prefetcher. See `docs/ui-library.md`.
+
 ### Changed
 
 - Performance: the grouped library (`GET /api/groups/library`), `GET /api/groups` and the franchise listing no longer run a query per group or media item; a page of 24 groups with a status filter went from 246 to 46 SQL statements and the franchise listing from 318 to 27, with identical responses. Query-count regression tests guard this. JSON and text responses over 1 KB are now gzip-compressed (`Vary: Accept-Encoding`), and SQLite uses a 20 MB page cache and in-memory temp storage. See `docs/architecture.md#performance`.
