@@ -2,8 +2,9 @@
 
 Books are `Media` with `media_type = "book"`. They behave like manga but are measured in
 **pages**: the one unit kind is `page` and it is a counter, never a set of rows. Books belong to
-the **Read** module (see [modules.md](modules.md)). This page is the domain model; the providers
-(Open Library, Google Books) and the book UI are later issues of epic #67.
+the **Read** module (see [modules.md](modules.md)). This page is the domain model; the Open Library
+provider is described in [providers/openlibrary.md](providers/openlibrary.md); Google Books and the
+book UI are later issues of epic #67.
 
 Like every media type and unit kind, `book` and `page` are plain strings in the database (no
 CHECK constraint), so adding them needed no enum migration; only new nullable columns (below).

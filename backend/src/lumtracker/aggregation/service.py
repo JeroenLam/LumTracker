@@ -84,6 +84,10 @@ MERGED_SCALARS = (
     "country_of_origin",
     "is_adult",
     "average_score",
+    "subtitle",
+    "publisher",
+    "language",
+    "edition",
 )
 
 #: Images worth caching locally (one of each kind).

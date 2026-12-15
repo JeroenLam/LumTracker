@@ -34,6 +34,10 @@ Rules:
 * Fill `cross_references` (`{"mal": "52991"}`) whenever the API reveals ids at other
   providers; it is what makes cross-provider matching reliable.
 
+Book providers also fill `MediaDetails.subtitle`, `publisher`, `language` and `edition` and put
+ISBNs in `cross_references` under `isbn10` / `isbn13`; see
+[providers/openlibrary.md](providers/openlibrary.md).
+
 ## Optional: discovery
 
 A provider may also feed the Discover page (see [discovery](discovery.md)). Both operations are

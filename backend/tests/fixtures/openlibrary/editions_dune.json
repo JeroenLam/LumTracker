@@ -1,0 +1,9 @@
+{
+  "size": 5,
+  "entries": [
+    {"key": "/books/OL9999M", "title": "Dune", "languages": [{"key": "/languages/fre"}], "number_of_pages": 700, "isbn_13": ["9782266233200"], "publishers": ["Pocket"], "publish_date": "2012"},
+    {"key": "/books/OL3333M", "title": "Dune", "languages": [{"key": "/languages/eng"}], "publishers": ["Ace"], "publish_date": "1990"},
+    {"key": "/books/OL2222M", "title": "Dune (Ace Books)", "subtitle": "Deluxe", "languages": [{"key": "/languages/eng"}], "number_of_pages": 535, "isbn_10": ["0441172717"], "isbn_13": ["978-0-441-17271-9"], "publishers": ["Ace Books", "Penguin"], "publish_date": "August 1, 2005", "edition_name": "Reissue", "physical_format": "Paperback", "series": ["Dune Chronicles (1)"], "covers": [777], "contributions": ["Jane Doe (Translator)", "John Roe (Illustrator)", "Foreword by Brian Herbert"]},
+    {"key": "/books/OL1111M", "title": "Dune", "languages": [{"key": "/languages/eng"}], "number_of_pages": 412, "isbn_10": ["0441013597"], "publishers": ["Ace"], "publish_date": "1990"}
+  ]
+}

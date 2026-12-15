@@ -138,6 +138,11 @@ class MediaDetails(_Frozen):
     #: This is what makes cross-provider matching reliable.
     cross_references: dict[str, str] = Field(default_factory=dict)
     url: str | None = None
+    #: Book fields (``media.subtitle`` / ``publisher`` / ``language`` / ``edition``).
+    subtitle: str | None = None
+    publisher: str | None = None
+    language: str | None = None
+    edition: str | None = None
 
 
 class UnitInfo(_Frozen):
