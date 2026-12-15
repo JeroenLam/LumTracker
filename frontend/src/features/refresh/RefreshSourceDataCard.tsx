@@ -14,6 +14,7 @@ const SCOPES: { value: RefreshScope; label: string }[] = [
   { value: "anime", label: "Anime" },
   { value: "movie", label: "Movies" },
   { value: "series", label: "Series" },
+  { value: "book", label: "Books" },
   { value: "all", label: "My whole library" },
 ];
 

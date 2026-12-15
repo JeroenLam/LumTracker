@@ -26,6 +26,7 @@ class RefreshScope(StrEnum):
     MANGA = "manga"
     MOVIE = "movie"
     SERIES = "series"
+    BOOK = "book"
     #: Manga whose latest chapter is missing or does not come from MangaUpdates.
     NEEDS_UPDATE = "needs_update"
 

@@ -55,7 +55,9 @@ EDITION_PAGE_SIZE = 50
 MAX_AUTHORS = 5
 MAX_GENRES = 10
 MAX_PAGES = 20000
-SEARCH_FIELDS = "key,title,subtitle,author_name,first_publish_year,cover_i"
+SEARCH_FIELDS = "key,title,subtitle,author_name,first_publish_year,cover_i,isbn"
+#: ISBNs kept per search hit (the API lists every edition's); enough to match a Google volume.
+MAX_SEARCH_ISBNS = 60
 
 _WORK_ID = re.compile(r"^OL\d+W$")
 _AUTHOR_KEY = re.compile(r"^/authors/(OL\d+A)$")
@@ -356,6 +358,12 @@ class OpenLibraryProvider(MetadataProvider):
             cover_url=cover_url(doc.get("cover_i"), "M"),
             description=description or None,
             url=f"{API_BASE}/works/{key}",
+            authors=tuple(authors),
+            isbns=tuple(
+                dict.fromkeys(
+                    i for i in (normalize_isbn(x) for x in _strings(doc.get("isbn"))) if i
+                )
+            )[:MAX_SEARCH_ISBNS],
         )
 
     # -- details --------------------------------------------------------------------

@@ -15,7 +15,11 @@ from enum import StrEnum
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from lumtracker.aggregation.matching import canonical_namespace, group_search_results
+from lumtracker.aggregation.matching import (
+    canonical_namespace,
+    group_search_results,
+    prepare_book_hits,
+)
 from lumtracker.config import AggregationSettings
 from lumtracker.models import ExternalId, LibraryEntry, MediaType
 from lumtracker.modules import MediaScope, types_in_scope
@@ -120,6 +124,8 @@ class SearchService:
             return ProviderStatus.FAILED, [], str(exc)
         except Exception as exc:  # noqa: BLE001  (a misbehaving provider must not fail the search)
             return ProviderStatus.FAILED, [], f"unexpected error: {type(exc).__name__}"
+        if media_type is MediaType.BOOK:
+            hits = prepare_book_hits(query, hits)
         return ProviderStatus.OK, hits, None
 
     async def search(

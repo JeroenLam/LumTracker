@@ -60,6 +60,15 @@ def _sniff_extension(head: bytes) -> str | None:
     return None
 
 
+def is_placeholder(head: bytes) -> bool:
+    """True for a 1x1 GIF, which Open Library returns in place of a missing cover.
+
+    It is a valid image, so it is refused explicitly: caching it would show a blank cover
+    and hide the real one from any later source.
+    """
+    return head[:6] in (b"GIF87a", b"GIF89a") and head[6:10] == b"\x01\x00\x01\x00"
+
+
 def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     """True when ``ip`` is a globally routable unicast address."""
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
@@ -246,6 +255,8 @@ class ImageCache:
                         ext = _sniff_extension(head)
                         if ext is None:
                             raise ImageFetchError("not a supported image type")
+                        if is_placeholder(head):
+                            raise ImageFetchError("placeholder image (1x1 GIF); not cached")
                         handle.write(head)
                     else:
                         handle.write(chunk)
@@ -253,6 +264,8 @@ class ImageCache:
                     ext = _sniff_extension(head)
                     if ext is None:
                         raise ImageFetchError("not a supported image type")
+                    if is_placeholder(head):
+                        raise ImageFetchError("placeholder image (1x1 GIF); not cached")
                     handle.write(head)
             relative = f"{key[:2]}/{key}.{ext}"
             os.replace(tmp, self.root / relative)
