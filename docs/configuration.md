@@ -65,6 +65,11 @@ MangaUpdates ([providers/mangaupdates.md](providers/mangaupdates.md)) needs no k
 TMDB (`api_key`) and MyAnimeList ([providers/mal.md](providers/mal.md), `client_id`) need a
 credential; each is shown as disabled, with the reason, in `GET /api/providers` until it is set.
 
+BoardGameGeek ([providers/bgg.md](providers/bgg.md), `token`) is not a media provider: it is the
+source for adding games and is configured the same way (`[providers.bgg] token = "..."` or
+`LUMTRACKER_PROVIDERS__BGG__TOKEN`). Without the token searching BGG fails with a clear message;
+games can still be created by hand.
+
 ## Aggregation (`aggregation`)
 
 See [aggregation.md](aggregation.md). Prefix `LUMTRACKER_AGGREGATION__`.

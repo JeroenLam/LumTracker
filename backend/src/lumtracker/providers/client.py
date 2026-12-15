@@ -158,7 +158,8 @@ class ProviderHttpClient:
     Providers that authenticate can pass ``default_params`` (added to every request but kept out
     of cache keys), ``secrets`` (substrings scrubbed from every log line and exception message,
     in case a library echoes a URL) and ``auth_error`` (message of the
-    :class:`ProviderConfigError` raised on HTTP 401 instead of a generic error).
+    :class:`ProviderConfigError` raised on HTTP 401, or on any status in ``auth_statuses``,
+    instead of a generic error).
     """
 
     def __init__(
@@ -180,12 +181,14 @@ class ProviderHttpClient:
         default_params: Mapping[str, Any] | None = None,
         secrets: Sequence[str] = (),
         auth_error: str | None = None,
+        auth_statuses: Sequence[int] = (401,),
         force_ipv4: bool = False,
     ) -> None:
         self.provider = provider
         self._default_params = dict(default_params or {})
         self._secrets = tuple(s for s in secrets if s)
         self._auth_error = auth_error
+        self._auth_statuses = tuple(auth_statuses)
         self._retries = retries
         self._timeout = timeout
         self._deadline = deadline
@@ -264,6 +267,31 @@ class ProviderHttpClient:
             self._cache.set(key, data, cache_ttl)
         return data
 
+    async def get_text(
+        self,
+        url: str,
+        *,
+        params: Mapping[str, Any] | None = None,
+        retry_accepted: bool = False,
+        cache_ttl: float | None = None,
+    ) -> str:
+        """GET ``url`` and return the body as text (cached like :meth:`get_json`).
+
+        For XML APIs. With ``retry_accepted`` an HTTP 202 ("queued, try again shortly") is
+        retried with the usual backoff inside the deadline instead of being returned.
+        """
+        key = self._cache_key("GET-text", url, params, None)
+        if self._cache is not None and not _BYPASS_CACHE.get():
+            hit, value = self._cache.get(key)
+            if hit:
+                return str(value)
+        text = await self._send_with_retries(
+            "GET", url, params, None, as_text=True, retry_accepted=retry_accepted
+        )
+        if self._cache is not None:
+            self._cache.set(key, text, cache_ttl)
+        return str(text)
+
     async def get_json(self, url: str, *, params: Mapping[str, Any] | None = None) -> Any:
         """GET ``url`` and decode JSON (cached by default)."""
         return await self.request_json("GET", url, params=params)
@@ -277,7 +305,14 @@ class ProviderHttpClient:
         )
 
     async def _send_with_retries(
-        self, method: str, url: str, params: Mapping[str, Any] | None, body: Any
+        self,
+        method: str,
+        url: str,
+        params: Mapping[str, Any] | None,
+        body: Any,
+        *,
+        as_text: bool = False,
+        retry_accepted: bool = False,
     ) -> Any:
         last_error: ProviderError | None = None
         started = self._clock()
@@ -347,7 +382,7 @@ class ProviderHttpClient:
                 status = response.status_code
                 elapsed = self._clock() - began
                 self._log_response(where, tries, response, elapsed)
-                if status == 401 and self._auth_error is not None:
+                if status in self._auth_statuses and self._auth_error is not None:
                     raise ProviderConfigError(self._auth_error, provider=self.provider)
                 if status == 404:
                     raise NotFound(self._scrub(f"{url} not found"), provider=self.provider)
@@ -358,6 +393,11 @@ class ProviderHttpClient:
                     )
                     if retry_after is not None:
                         delay = retry_after
+                elif status == 202 and retry_accepted:
+                    last_error = ProviderUnavailable(
+                        self._scrub(f"{url} is still being prepared (HTTP 202)"),
+                        provider=self.provider,
+                    )
                 elif status >= 500:
                     last_error = ProviderUnavailable(
                         self._scrub(f"{url} returned HTTP {status}"), provider=self.provider
@@ -366,6 +406,8 @@ class ProviderHttpClient:
                     raise ProviderError(
                         self._scrub(f"{url} returned HTTP {status}"), provider=self.provider
                     )
+                elif as_text:
+                    return response.text
                 else:
                     try:
                         return response.json()

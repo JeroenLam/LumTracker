@@ -27,12 +27,13 @@ else can claim that account.
 ## 2. Add provider keys (optional)
 
 Anime and manga work out of the box through AniList, MangaDex and Jikan. Two sources need a
-free key, which you put in `.env`:
+free key, and the optional BoardGameGeek lookup for games needs a token; put them in `.env`:
 
 | Source | Variable | Where to get it |
 |---|---|---|
 | TMDB (movies and series) | `LUMTRACKER_PROVIDERS__TMDB__API_KEY` | <https://www.themoviedb.org/settings/api> (v3 key or v4 read token) |
 | MyAnimeList, official API | `LUMTRACKER_PROVIDERS__MAL__CLIENT_ID` | <https://myanimelist.net/apiconfig> (Client ID) |
+| BoardGameGeek (board games, optional) | `LUMTRACKER_PROVIDERS__BGG__TOKEN` | Register an application at <https://boardgamegeek.com> (see [providers/bgg.md](providers/bgg.md)) |
 
 A source without its key stays off and is shown as such under *Settings > Sources*. Restart
 with `docker compose up -d` after changing `.env`.

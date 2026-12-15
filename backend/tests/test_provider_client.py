@@ -336,3 +336,25 @@ def test_default_client_does_not_force_an_address_family() -> None:
     client = ProviderHttpClient("x", base_url="https://example.invalid")
     pool = client._client._transport._pool  # type: ignore[attr-defined]
     assert pool._local_address is None
+
+
+async def test_get_text_returns_body_caches_and_retries_202() -> None:
+    cache = TTLCache()
+    client, clock, seen = make_client(
+        responses=[httpx.Response(202, text="queued"), httpx.Response(200, text="<a/>")],
+        cache=cache,
+    )
+    assert await client.get_text("/x", retry_accepted=True) == "<a/>"
+    assert len(seen) == 2 and len(clock.sleeps) == 1
+    assert await client.get_text("/x", retry_accepted=True) == "<a/>"
+    assert len(seen) == 2
+
+
+async def test_auth_statuses_raise_config_error() -> None:
+    from lumtracker.providers import ProviderConfigError
+
+    client, _, _ = make_client(
+        responses=[httpx.Response(403)], auth_statuses=(401, 403), auth_error="no"
+    )
+    with pytest.raises(ProviderConfigError):
+        await client.get_text("/x")
