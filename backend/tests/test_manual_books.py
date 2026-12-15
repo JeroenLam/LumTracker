@@ -396,3 +396,48 @@ def test_mismatch_fixer_links_a_manual_book_to_a_provider_book(manual_client: Te
     assert r.json()["target"]["id"] == provider
     assert r.json()["entry"]["progress"] == 120
     assert c.get(f"/api/media/{provider}").json()["library_entry_id"] == entry_id
+
+
+def test_restoring_onto_the_same_install_does_not_duplicate_manual_books(
+    manual_client: TestClient,
+) -> None:
+    """Books without an ISBN are matched by title, authors and page count on restore."""
+    import json
+
+    from sqlalchemy import func, select
+
+    from lumtracker.models import Media
+
+    c = manual_client
+    ada = c.post(
+        "/api/media/manual",
+        json={"title": "Field Notes", "authors": ["Ada Notes"], "page_count": 90},
+    ).json()["id"]
+    other = c.post(
+        "/api/media/manual",
+        json={"title": "Field Notes", "authors": ["Someone Else"], "page_count": 90},
+    ).json()["id"]
+    for media_id in (ada, other):
+        c.post("/api/library", json={"media_id": media_id, "status": "planning"})
+    before = c.get("/api/export").json()
+
+    r = c.post(
+        "/api/import/backup",
+        files={"file": ("b.json", json.dumps(before).encode(), "application/json")},
+        data={"source": "backup"},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["created"] == 0
+
+    factory: Any = c.app.state.session_factory  # type: ignore[attr-defined]
+
+    async def count() -> int:
+        async with factory() as s:
+            return int(
+                await s.scalar(
+                    select(func.count()).select_from(Media).where(Media.title == "Field Notes")
+                )
+                or 0
+            )
+
+    assert asyncio.run(count()) == 2

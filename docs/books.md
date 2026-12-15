@@ -142,8 +142,8 @@ as for any book.
   successful add opens the book with a confirmation; the book page shows *Added by hand* in its facts
   and has no *Refresh now*.
 * **Backups** carry the book facts (`source` and `book` on the media of the entry; see
-  [import-export.md](import-export.md#manual-books)), so a restore recreates a manual book that no
-  ISBN finds.
+  [import-export.md](import-export.md#manual-books)). A restore onto the same installation reuses a
+  manual book with the same title, authors and page count; one that no ISBN or twin finds is created.
 
 ## Aggregation: one `Media` per work
 

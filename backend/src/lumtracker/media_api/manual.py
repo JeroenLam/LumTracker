@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -236,6 +236,29 @@ async def _author_credits(session: AsyncSession, names: list[str]) -> list[Media
             session.add(creator)
         credits.append(MediaCredit(creator=creator, role=CreditRole.AUTHOR, is_main=True))
     return credits
+
+
+async def find_manual_book(session: AsyncSession, body: ManualBookIn) -> Media | None:
+    """A book added by hand with the same title, authors and page count, if one exists.
+
+    Used by backup restores: a manual book without an ISBN has nothing else to match on, so a
+    restore onto the same installation reuses it instead of creating a second copy.
+    """
+    candidates = await session.scalars(
+        select(Media).where(
+            Media.source == MediaSource.MANUAL,
+            Media.media_type == MediaType.BOOK,
+            func.lower(Media.title) == body.title.lower(),
+        )
+    )
+    wanted = sorted(name.casefold() for name in body.authors)
+    for media in candidates:
+        names = sorted(
+            c.creator.name.casefold() for c in media.credits if c.role is CreditRole.AUTHOR
+        )
+        if media.unit_count == body.page_count and names == wanted:
+            return media
+    return None
 
 
 async def add_manual_media(

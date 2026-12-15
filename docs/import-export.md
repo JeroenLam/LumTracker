@@ -181,8 +181,9 @@ three lists counts against the 20 000 entry limit.
 A book added by hand (see [books.md](books.md#manual-books)) is exported with `media.source = "manual"`
 and a `book` block (subtitle, authors, publisher, year, language, edition, page count and
 description); its ISBNs are the usual external ids. On restore a manual book is matched by its ISBN
-first. When nothing matches it is **created** from the `book` block (no provider lookup, no cover),
-and the preview lists it under `to_create` rather than `unmatched`. Older backups have no `source`
+first, then by its title, authors and page count (a book already here is reused, so a restore
+never duplicates it). When nothing matches it is **created** from the `book` block (no provider
+lookup, no cover), and the preview lists it under `to_create` rather than `unmatched`. Older backups have no `source`
 and import as before.
 
 ### BoardGameGeek (games and plays)

@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from lumtracker.aggregation.service import AggregationService
 from lumtracker.groups import service as groups_service
 from lumtracker.library.service import PROGRESS_KINDS
-from lumtracker.media_api.manual import ManualBookIn, add_manual_media
+from lumtracker.media_api.manual import ManualBookIn, add_manual_media, find_manual_book
 from lumtracker.models import (
     CreditRole,
     LibraryEntry,
@@ -485,6 +485,14 @@ class PortabilityService:
         same parsed import finds it done and does not search again.
         """
         resolutions = await resolve_items(session, parsed.items)
+        for item, res in zip(parsed.items, resolutions, strict=True):
+            # A book added by hand that is already here (restored onto the same install).
+            if res.media_id is None and item.manual_book is not None:
+                twin = await find_manual_book(
+                    session, ManualBookIn.model_validate(item.manual_book)
+                )
+                if twin is not None:
+                    res.media_id = twin.id
         pending = [
             item
             for item, res in zip(parsed.items, resolutions, strict=True)
