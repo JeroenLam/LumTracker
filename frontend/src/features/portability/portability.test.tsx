@@ -167,7 +167,8 @@ describe("import wizard", () => {
 
     // Progress, then the report.
     expect(await screen.findByRole("progressbar", { name: "Import progress" })).toBeInTheDocument();
-    expect(await screen.findByText("Import finished")).toBeInTheDocument();
+    // The job is polled once a second, so the final report can take just over the 1 s default.
+    expect(await screen.findByText("Import finished", {}, { timeout: 5000 })).toBeInTheDocument();
     const bar = screen.getByRole("progressbar");
     expect(bar).toHaveAttribute("aria-valuenow", "4");
     expect(bar).toHaveAttribute("aria-valuemax", "4");
