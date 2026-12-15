@@ -173,7 +173,7 @@ export function LibraryView() {
   // Both hooks share the page/filter state; only the active one is fetched.
   const customGroups = useGroupedLibrary(params);
   const list = params.groups ? customGroups : params.group ? grouped : flat;
-  const stats = useLibraryStats();
+  const stats = useLibraryStats(params.type);
   const update = useUpdateEntry();
   const online = useOnline();
   const client = useQueryClient();

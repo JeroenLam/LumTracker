@@ -9326,6 +9326,26 @@
       "get": {
         "description": "Counts per status and type, mean score and consumption totals.",
         "operationId": "library_stats_api_library_stats_get",
+        "parameters": [
+          {
+            "description": "Count the statuses (and total) of this type only.",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MediaType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Count the statuses (and total) of this type only.",
+              "title": "Type"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -9336,6 +9356,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Library Stats",

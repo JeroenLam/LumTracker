@@ -4,7 +4,9 @@
 signed-in user's entries from `GET /api/library`.
 
 * **Tabs** per status plus "All"; counts come from `GET /api/library/stats` (`by_status`,
-  `total`) and are not narrowed by the other filters.
+  `total`). They follow the selected media type (`?type=` narrows the status counts and the
+  total to that type); the type chips keep counting the whole library, and the other filters
+  (text, genre, hide completed) do not change the counts.
 * **Filters**: media type (one option per `MEDIA_TYPES` entry, so a new type only needs
   config), debounced title text (`q`), genre (free text with suggestions from the loaded
   page; the API has no genre list endpoint), sort key and direction, pagination (24 per

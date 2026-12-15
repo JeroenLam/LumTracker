@@ -5460,7 +5460,10 @@ export interface operations {
     };
     library_stats_api_library_stats_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Count the statuses (and total) of this type only. */
+                type?: components["schemas"]["MediaType"] | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5474,6 +5477,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

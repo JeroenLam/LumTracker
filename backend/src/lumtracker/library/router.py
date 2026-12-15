@@ -461,9 +461,16 @@ async def list_library(
 
 
 @router.get("/stats", response_model=StatsOut)
-async def library_stats(session: DbSession, user: CurrentUser) -> StatsOut:
+async def library_stats(
+    session: DbSession,
+    user: CurrentUser,
+    media_type: Annotated[
+        MediaType | None,
+        Query(alias="type", description="Count the statuses (and total) of this type only."),
+    ] = None,
+) -> StatsOut:
     """Counts per status and type, mean score and consumption totals."""
-    s = await service.stats(session, user.id)
+    s = await service.stats(session, user.id, media_type)
     return StatsOut(
         total=s.total,
         by_status=s.by_status,

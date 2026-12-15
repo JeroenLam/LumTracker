@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -83,8 +84,9 @@ export function useLibraryFranchises(p: LibraryParams) {
   return useQuery({ ...franchiseQuery(p), enabled: p.group });
 }
 
-export function useLibraryStats() {
-  return useQuery(statsQuery());
+/** Status tab counts, for one media type when `type` is set (kept while the next type loads). */
+export function useLibraryStats(type = "") {
+  return useQuery({ ...statsQuery(type), placeholderData: keepPreviousData });
 }
 
 /**

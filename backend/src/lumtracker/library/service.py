@@ -593,14 +593,22 @@ class LibraryStats:
     minutes_watched: int
 
 
-async def stats(session: AsyncSession, user_id: int) -> LibraryStats:
-    """Counts per status/type, mean score and consumption totals."""
+async def stats(
+    session: AsyncSession, user_id: int, media_type: MediaType | None = None
+) -> LibraryStats:
+    """Counts per status/type, mean score and consumption totals.
+
+    ``media_type`` narrows the status counts (and ``total``) to one type, so the library's
+    status tabs can follow the type filter. The per-type counts, scores and consumption
+    totals always cover the whole library, so the type chips keep showing every type.
+    """
     by_status = {s.value: 0 for s in LibraryStatus}
-    for status, n in await session.execute(
-        select(LibraryEntry.status, func.count())
-        .where(LibraryEntry.user_id == user_id)
-        .group_by(LibraryEntry.status)
-    ):
+    status_stmt = select(LibraryEntry.status, func.count()).where(LibraryEntry.user_id == user_id)
+    if media_type is not None:
+        status_stmt = status_stmt.join(Media, Media.id == LibraryEntry.media_id).where(
+            Media.media_type == media_type
+        )
+    for status, n in await session.execute(status_stmt.group_by(LibraryEntry.status)):
         by_status[status.value] = n
     by_type: dict[str, int] = {}
     consumed: dict[str, int] = {}

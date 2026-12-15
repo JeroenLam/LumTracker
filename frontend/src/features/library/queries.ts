@@ -78,9 +78,17 @@ export function listQuery(p: LibraryParams) {
   return p.groups ? groupsQuery(p) : p.group ? franchiseQuery(p) : flatQuery(p);
 }
 
-/** Cached stats (status tab counts). */
-export const statsQuery = () => ({
-  queryKey: [...LIBRARY_KEY, "stats"] as const,
-  queryFn: async () => unwrap(await api.GET("/api/library/stats")),
+/**
+ * Cached stats (status tab counts). With a media `type` the status counts and the total
+ * narrow to that type, so the tabs follow the type chips; the per-type counts stay whole.
+ */
+export const statsQuery = (type = "") => ({
+  queryKey: [...LIBRARY_KEY, "stats", type] as const,
+  queryFn: async () =>
+    unwrap(
+      await api.GET("/api/library/stats", {
+        params: { query: type ? { type: type as Schema["MediaType"] } : {} },
+      }),
+    ),
   staleTime: STATS_STALE_MS,
 });

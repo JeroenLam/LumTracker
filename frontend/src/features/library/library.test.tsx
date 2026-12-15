@@ -75,6 +75,73 @@ const queryOf = (
 };
 
 describe("library page", () => {
+  it("narrows the status tab counts to the selected media type", async () => {
+    const byType = (type: string | null) =>
+      type === "manga"
+        ? {
+            total: 2,
+            by_status: {
+              planning: 0,
+              current: 1,
+              completed: 1,
+              paused: 0,
+              dropped: 0,
+              repeating: 0,
+            },
+          }
+        : { total: 7, by_status: stats.body.by_status };
+    const { fetchMock } = mockApi({
+      ...auth,
+      "GET /api/library": page([entry(1)]),
+      "GET /api/library/stats": (req) => ({
+        status: 200,
+        body: {
+          ...stats.body,
+          ...byType(new URL(req.url).searchParams.get("type")),
+        },
+      }),
+    });
+    renderApp("/library");
+    const tabs = await screen.findByRole("tablist", { name: "Status" });
+    await waitFor(() =>
+      expect(
+        within(tabs).getByRole("tab", { name: /Current/ }),
+      ).toHaveTextContent("4"),
+    );
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Media type" })).getByRole(
+        "button",
+        {
+          name: /Manga/,
+        },
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        within(tabs).getByRole("tab", { name: /Current/ }),
+      ).toHaveTextContent("1"),
+    );
+    expect(within(tabs).getByRole("tab", { name: /All/ })).toHaveTextContent(
+      "2",
+    );
+    expect(
+      within(tabs).getByRole("tab", { name: /Completed/ }),
+    ).toHaveTextContent("1");
+    // The type chips keep counting the whole library.
+    expect(
+      within(screen.getByRole("group", { name: "Media type" })).getByRole(
+        "button",
+        {
+          name: /Anime/,
+        },
+      ),
+    ).toHaveTextContent("5");
+    const statsCalls = fetchMock.mock.calls
+      .map((c) => new URL((c[0] as Request).url))
+      .filter((u) => u.pathname === "/api/library/stats");
+    expect(statsCalls.at(-1)!.searchParams.get("type")).toBe("manga");
+  });
+
   it("renders entries with progress, score and links, tabs with counts", async () => {
     mockApi({
       ...auth,
@@ -403,7 +470,9 @@ describe("library page", () => {
     });
     const { router } = renderApp("/library");
     await screen.findByRole("link", { name: "Title 1" });
-    expect(screen.getByText(/Page 1 of 2 · 1–24 of 30 entries/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Page 1 of 2 · 1–24 of 30 entries/),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(
@@ -413,7 +482,11 @@ describe("library page", () => {
     // (Background prefetches of neighbouring tabs may follow, so look for the page request itself.)
     const second = api.fetchMock.mock.calls
       .map((c) => new URL((c[0] as Request).url))
-      .find((u) => u.pathname === "/api/library" && u.searchParams.get("offset") === "24");
+      .find(
+        (u) =>
+          u.pathname === "/api/library" &&
+          u.searchParams.get("offset") === "24",
+      );
     expect(second?.searchParams.get("limit")).toBe("24");
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });

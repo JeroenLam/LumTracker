@@ -404,6 +404,24 @@ def test_stats(auth_client: TestClient, seed: Seed) -> None:
     assert s["minutes_watched"] == 3 * 24  # manga is not "watched"
 
 
+def test_stats_status_counts_follow_the_type_filter(auth_client: TestClient, seed: Seed) -> None:
+    populate(auth_client, seed)
+    everything = auth_client.get("/api/library/stats").json()
+    anime = auth_client.get("/api/library/stats", params={"type": "anime"}).json()
+    manga = auth_client.get("/api/library/stats", params={"type": "manga"}).json()
+    # The status counts and the total narrow to the type...
+    assert anime["total"] == 2 and manga["total"] == 2
+    for narrowed in (anime, manga):
+        assert sum(narrowed["by_status"].values()) == narrowed["total"]
+    assert {k: anime["by_status"][k] + manga["by_status"][k] for k in everything["by_status"]} == (
+        everything["by_status"]
+    )
+    # ...while the per-type counts keep covering the whole library for the type chips.
+    assert anime["by_type"] == everything["by_type"] == {"anime": 2, "manga": 2}
+    assert auth_client.get("/api/library/stats", params={"type": "movie"}).json()["total"] == 0
+    assert auth_client.get("/api/library/stats", params={"type": "nope"}).status_code == 422
+
+
 # --- isolation ------------------------------------------------------------------------
 
 
