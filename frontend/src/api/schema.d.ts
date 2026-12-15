@@ -4685,6 +4685,61 @@ export interface components {
             units: number;
         };
         /**
+         * StatBookActivityOut
+         * @description Books finished and pages read in one period (month for a year view, year otherwise).
+         */
+        StatBookActivityOut: {
+            /** Finished */
+            finished: number;
+            /** Pages */
+            pages: number;
+            /** Period */
+            period: string;
+        };
+        /** StatBookRecapOut */
+        StatBookRecapOut: {
+            /** Busiest Month */
+            busiest_month: string | null;
+            /** Finished */
+            finished: number;
+            highest_rated: components["schemas"]["StatTopRatedOut"] | null;
+            /** Top Genre */
+            top_genre: string | null;
+        };
+        /** StatBookRefOut */
+        StatBookRefOut: {
+            /** Media Id */
+            media_id: number;
+            /** Pages */
+            pages: number;
+            /** Title */
+            title: string;
+        };
+        /**
+         * StatBooksOut
+         * @description Book figures (media type ``book``); empty when no books are in scope.
+         */
+        StatBooksOut: {
+            /** Activity */
+            activity: components["schemas"]["StatBookActivityOut"][];
+            /** Average Pages */
+            average_pages: number | null;
+            /** Currently Reading */
+            currently_reading: components["schemas"]["StatReadingOut"][];
+            longest: components["schemas"]["StatBookRefOut"] | null;
+            /** Mean Rating */
+            mean_rating: number | null;
+            /** Rating Distribution */
+            rating_distribution: components["schemas"]["StatCountOut"][];
+            /** Reading Count */
+            reading_count: number;
+            shortest: components["schemas"]["StatBookRefOut"] | null;
+            /** Top Authors */
+            top_authors: components["schemas"]["StatCountOut"][];
+            /** Top Genres */
+            top_genres: components["schemas"]["StatCountOut"][];
+        };
+        /**
          * StatCategoryOut
          * @description Summary of one media type, independent of the ``type`` filter.
          */
@@ -4709,8 +4764,25 @@ export interface components {
             /** Key */
             key: string;
         };
+        /**
+         * StatReadingOut
+         * @description A book being read: ``pages_left`` is null when the page count is unknown.
+         */
+        StatReadingOut: {
+            /** Media Id */
+            media_id: number;
+            /** Pages */
+            pages: number | null;
+            /** Pages Left */
+            pages_left: number | null;
+            /** Progress */
+            progress: number;
+            /** Title */
+            title: string;
+        };
         /** StatRecapOut */
         StatRecapOut: {
+            books: components["schemas"]["StatBookRecapOut"];
             /** Busiest Month */
             busiest_month: string | null;
             /** Completed Titles */
@@ -4730,6 +4802,8 @@ export interface components {
         };
         /** StatTotalsOut */
         StatTotalsOut: {
+            /** Books Finished */
+            books_finished: number;
             /** Chapters Read */
             chapters_read: number;
             /** Entries */
@@ -5088,6 +5162,7 @@ export interface components {
             authors: components["schemas"]["StatCountOut"][];
             /** Available Years */
             available_years: number[];
+            books: components["schemas"]["StatBooksOut"];
             /** Categories */
             categories: components["schemas"]["StatCategoryOut"][];
             /** Genres */

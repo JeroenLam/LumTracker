@@ -114,6 +114,7 @@ def test_empty_library(auth_client: TestClient) -> None:
         "pages_read": 0,
         "minutes_watched": 0,
         "mean_score": None,
+        "books_finished": 0,
     }
     assert body["available_years"] == [] and body["genres"] == [] and body["recap"] is None
     assert sum(c["count"] for c in body["scores"]) == 0
@@ -191,6 +192,7 @@ def test_type_filter_scopes_every_figure(seeded: TestClient) -> None:
         "pages_read": 0,
         "minutes_watched": 0,
         "mean_score": 100.0,
+        "books_finished": 0,
     }
     assert b["available_years"] == [2023]
     assert {a["period"]: a["units"] for a in b["activity"]} == {"2023": 40}

@@ -8018,6 +8018,201 @@
         "title": "StatActivityOut",
         "type": "object"
       },
+      "StatBookActivityOut": {
+        "description": "Books finished and pages read in one period (month for a year view, year otherwise).",
+        "properties": {
+          "finished": {
+            "title": "Finished",
+            "type": "integer"
+          },
+          "pages": {
+            "title": "Pages",
+            "type": "integer"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period",
+          "finished",
+          "pages"
+        ],
+        "title": "StatBookActivityOut",
+        "type": "object"
+      },
+      "StatBookRecapOut": {
+        "properties": {
+          "busiest_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Busiest Month"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "integer"
+          },
+          "highest_rated": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatTopRatedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "top_genre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Genre"
+          }
+        },
+        "required": [
+          "finished",
+          "top_genre",
+          "highest_rated",
+          "busiest_month"
+        ],
+        "title": "StatBookRecapOut",
+        "type": "object"
+      },
+      "StatBookRefOut": {
+        "properties": {
+          "media_id": {
+            "title": "Media Id",
+            "type": "integer"
+          },
+          "pages": {
+            "title": "Pages",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_id",
+          "title",
+          "pages"
+        ],
+        "title": "StatBookRefOut",
+        "type": "object"
+      },
+      "StatBooksOut": {
+        "description": "Book figures (media type ``book``); empty when no books are in scope.",
+        "properties": {
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/StatBookActivityOut"
+            },
+            "title": "Activity",
+            "type": "array"
+          },
+          "average_pages": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Pages"
+          },
+          "currently_reading": {
+            "items": {
+              "$ref": "#/components/schemas/StatReadingOut"
+            },
+            "title": "Currently Reading",
+            "type": "array"
+          },
+          "longest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatBookRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mean_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Rating"
+          },
+          "rating_distribution": {
+            "items": {
+              "$ref": "#/components/schemas/StatCountOut"
+            },
+            "title": "Rating Distribution",
+            "type": "array"
+          },
+          "reading_count": {
+            "title": "Reading Count",
+            "type": "integer"
+          },
+          "shortest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatBookRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "top_authors": {
+            "items": {
+              "$ref": "#/components/schemas/StatCountOut"
+            },
+            "title": "Top Authors",
+            "type": "array"
+          },
+          "top_genres": {
+            "items": {
+              "$ref": "#/components/schemas/StatCountOut"
+            },
+            "title": "Top Genres",
+            "type": "array"
+          }
+        },
+        "required": [
+          "activity",
+          "rating_distribution",
+          "mean_rating",
+          "longest",
+          "shortest",
+          "average_pages",
+          "top_authors",
+          "top_genres",
+          "reading_count",
+          "currently_reading"
+        ],
+        "title": "StatBooksOut",
+        "type": "object"
+      },
       "StatCategoryOut": {
         "description": "Summary of one media type, independent of the ``type`` filter.",
         "properties": {
@@ -8077,8 +8272,59 @@
         "title": "StatCountOut",
         "type": "object"
       },
+      "StatReadingOut": {
+        "description": "A book being read: ``pages_left`` is null when the page count is unknown.",
+        "properties": {
+          "media_id": {
+            "title": "Media Id",
+            "type": "integer"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages"
+          },
+          "pages_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages Left"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_id",
+          "title",
+          "progress",
+          "pages",
+          "pages_left"
+        ],
+        "title": "StatReadingOut",
+        "type": "object"
+      },
       "StatRecapOut": {
         "properties": {
+          "books": {
+            "$ref": "#/components/schemas/StatBookRecapOut"
+          },
           "busiest_month": {
             "anyOf": [
               {
@@ -8120,7 +8366,8 @@
           "completed_titles",
           "top_genre",
           "highest_rated",
-          "busiest_month"
+          "busiest_month",
+          "books"
         ],
         "title": "StatRecapOut",
         "type": "object"
@@ -8150,6 +8397,10 @@
       },
       "StatTotalsOut": {
         "properties": {
+          "books_finished": {
+            "title": "Books Finished",
+            "type": "integer"
+          },
           "chapters_read": {
             "title": "Chapters Read",
             "type": "integer"
@@ -8188,7 +8439,8 @@
           "chapters_read",
           "pages_read",
           "minutes_watched",
-          "mean_score"
+          "mean_score",
+          "books_finished"
         ],
         "title": "StatTotalsOut",
         "type": "object"
@@ -9129,6 +9381,9 @@
             "title": "Available Years",
             "type": "array"
           },
+          "books": {
+            "$ref": "#/components/schemas/StatBooksOut"
+          },
           "categories": {
             "items": {
               "$ref": "#/components/schemas/StatCategoryOut"
@@ -9219,6 +9474,7 @@
           "scores",
           "studios",
           "authors",
+          "books",
           "recap"
         ],
         "title": "UserStatsOut",

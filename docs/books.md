@@ -54,7 +54,9 @@ the relations, and the user can group the entries by hand. There is no series UI
 
 ## Everywhere else
 
-* **Stats:** `pages_read` totals, see [stats.md](stats.md). Books add no minutes.
+* **Stats:** `pages_read` and `books_finished` totals, the book figures (finished per period,
+  pages per period, ratings, longest and shortest, authors and genres, books in progress and the
+  book recap), see [stats.md](stats.md#books) and [ui-stats.md](ui-stats.md). Books add no minutes.
 * **Backup and export:** book entries round-trip like any other (`progress` is the page counter,
   `completed_units` is empty); see [import-export.md](import-export.md).
 * **Calendar, release badges, notifications:** a book has no unit rows, so it has no release

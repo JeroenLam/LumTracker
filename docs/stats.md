@@ -13,8 +13,8 @@
 
 ## Response
 
-* `totals`: library entries in scope, episodes/films watched, chapters read, minutes watched
-  and the mean score (0-100 scale, scored entries only).
+* `totals`: library entries in scope, episodes/films watched, chapters read, pages read, minutes
+  watched, the mean score (0-100 scale, scored entries only) and `books_finished`.
 * `media_type`: the `type` filter that was applied (null for all).
 * `categories`: one item per media type with `entries`, `units` (episodes, films and chapters
   consumed), `minutes` and `mean_score`, scoped by `year` but **not** by `type`, so the All view
@@ -25,9 +25,11 @@
 * `genres`, `studios`, `authors`: top ten by number of library entries (ties by name). Studios
   are `studio` credits, authors are `author` credits.
 * `scores`: ten buckets `"1"`..`"10"` (0-10 is bucket 1, 11-20 bucket 2, ..., 91-100 bucket 10).
+* `books`: the book figures, always present and empty when no books are in scope (see
+  [Books](#books)).
 * `available_years`: years with any activity (of the filtered type), newest first, for the year picker.
 * `recap`: only with `year`: titles completed that year, top genre, highest rated entry in
-  scope, busiest month.
+  scope, busiest month, and `books` (the book recap).
 
 ## How consumption is counted
 
@@ -64,5 +66,33 @@ See [ui-stats.md](ui-stats.md) for the page.
 
 Book entries count **pages**, not chapters: `totals.pages_read` is the sum of the page counters
 (`progress`) of the books in the period and `categories[].units` includes them. Books add nothing
-to `chapters_read`, `episodes_watched` or `minutes_watched`. The stats page shows a "Pages read"
-tile for the book type (and in the all-types view once a page has been read). See [books.md](books.md).
+to `chapters_read`, `episodes_watched` or `minutes_watched`, and the book figures have no minutes
+at all. The stats page shows the "Pages read" tile for the book type (and in the all-types view
+once a page has been read). See [books.md](books.md).
+
+**Finished** means status `completed` with `completed_on` in the period (the same date the counters
+use; all time: every completed book, dated or not). `totals.books_finished` counts them.
+
+`books` (`mean_rating` and the others are over the finished books unless stated):
+
+* `activity`: one point per period with `finished` (books completed in it) and `pages` (the page
+  counter consumed in it, dated like the counters). With `year`: twelve months, zero-filled. All
+  time: one point per year from the first to the last year with activity, zero-filled.
+* `rating_distribution`: ten buckets of the scores of finished books; `mean_rating` is their mean
+  (0-100 scale, scored books only).
+* `longest` / `shortest`: finished books with a known page count (`unit_count`), ties decided by
+  the stored title, then the id. `{media_id, title, pages}`, or null.
+* `average_pages`: mean page count of the finished books with a known count (one decimal).
+* `top_authors` / `top_genres`: top ten over the finished books. Only `author` credits are authors
+  (translators and illustrators are not); each book counts a name once.
+* `reading_count` and `currently_reading`: books with status `current` or `repeating` in scope,
+  most recently updated first, at most ten, with `progress`, `pages` and `pages_left` (null when
+  the page count is unknown). Nothing is listed for a year in which the book had no activity.
+
+`recap.books` (with `year`): `finished`, `top_genre` and `highest_rated` over the finished books of
+the year, and `busiest_month`, the month with the most pages read (null when there are none).
+
+A type other than `book` leaves the book figures empty, and a module without books (Watch) too.
+
+**Limitation:** the pages of a book still being read have no completion date, so they count only in
+the all-time view; a book in progress is in the year view only when it had activity in that year.

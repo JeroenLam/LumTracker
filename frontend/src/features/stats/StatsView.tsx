@@ -8,11 +8,39 @@ import { useStats, type Category, type CountItem, type Stats } from "./api";
 import { ColumnChart, HBarChart } from "./charts";
 import { formatMinutes, humanize, periodLabel } from "./format";
 
+type BookRef = NonNullable<Stats["books"]["longest"]>;
+
+/** The Okabe-Ito blue of the charts, for the reading progress bars. */
+const BAR = "bg-[#0072B2] dark:bg-[#56B4E9]";
+
 function Tile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
       <dt className="text-sm text-slate-600 dark:text-slate-400">{label}</dt>
       <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+/** A book as a tile: the title (it can be long) and its page count underneath. */
+function BookTile({ label, book }: { label: string; book: BookRef | null }) {
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <dt className="text-sm text-slate-600 dark:text-slate-400">{label}</dt>
+      <dd className="mt-1 min-w-0">
+        {book ? (
+          <>
+            <span className="block truncate text-lg font-semibold" title={book.title}>
+              {book.title}
+            </span>
+            <span className="text-sm tabular-nums text-slate-600 dark:text-slate-400">
+              {book.pages} pages
+            </span>
+          </>
+        ) : (
+          <span className="text-lg font-semibold">n/a</span>
+        )}
+      </dd>
     </div>
   );
 }
@@ -112,21 +140,42 @@ function Recap({ stats, type }: { stats: Stats; type?: string }) {
   const r = stats.recap;
   if (!r) return null;
   const f = figures(type, stats.totals.pages_read);
-  const lines = [
-    `You completed ${r.completed_titles} title${r.completed_titles === 1 ? "" : "s"} in ${stats.year}.`,
-    f.watched
-      ? `You watched ${stats.totals.episodes_watched} ${type === "movie" ? "movies" : "episodes/films"} (${formatMinutes(stats.totals.minutes_watched)}).`
+  const b = r.books;
+  const plural = (n: number, one: string, many: string) =>
+    `${n} ${n === 1 ? one : many}`;
+  const bookLines = [
+    `You finished ${plural(b.finished, "book", "books")} in ${stats.year}.`,
+    `You read ${plural(stats.totals.pages_read, "page", "pages")}.`,
+    b.top_genre ? `Your top book genre was ${b.top_genre}.` : null,
+    b.highest_rated
+      ? `Your highest rated book was ${b.highest_rated.title} (${b.highest_rated.score}/100).`
       : null,
-    f.chapters ? `You read ${stats.totals.chapters_read} chapters.` : null,
-    f.pages ? `You read ${stats.totals.pages_read} pages.` : null,
-    r.top_genre ? `Your top genre was ${r.top_genre}.` : null,
-    r.highest_rated
-      ? `Your highest rated title was ${r.highest_rated.title} (${r.highest_rated.score}/100).`
+    b.busiest_month
+      ? `Your busiest reading month was ${periodLabel(b.busiest_month)}.`
       : null,
-    r.busiest_month
-      ? `Your busiest month was ${periodLabel(r.busiest_month)}.`
-      : null,
-  ].filter(Boolean);
+  ];
+  const lines =
+    type === "book"
+      ? bookLines
+      : [
+          `You completed ${r.completed_titles} title${r.completed_titles === 1 ? "" : "s"} in ${stats.year}.`,
+          f.watched
+            ? `You watched ${stats.totals.episodes_watched} ${type === "movie" ? "movies" : "episodes/films"} (${formatMinutes(stats.totals.minutes_watched)}).`
+            : null,
+          f.chapters ? `You read ${stats.totals.chapters_read} chapters.` : null,
+          f.pages ? `You read ${stats.totals.pages_read} pages.` : null,
+          b.finished > 0
+            ? `You finished ${plural(b.finished, "book", "books")}.`
+            : null,
+          r.top_genre ? `Your top genre was ${r.top_genre}.` : null,
+          r.highest_rated
+            ? `Your highest rated title was ${r.highest_rated.title} (${r.highest_rated.score}/100).`
+            : null,
+          r.busiest_month
+            ? `Your busiest month was ${periodLabel(r.busiest_month)}.`
+            : null,
+        ];
+  const shown = lines.filter(Boolean);
   return (
     <section
       aria-labelledby="recap-h"
@@ -136,11 +185,127 @@ function Recap({ stats, type }: { stats: Stats; type?: string }) {
         {stats.year} recap
       </h2>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-        {lines.map((l) => (
+        {shown.map((l) => (
           <li key={l}>{l}</li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** What is being read: the page reached, the pages left when the length is known. */
+function readingText(r: Stats["books"]["currently_reading"][number]): string {
+  if (r.pages === null || r.pages_left === null)
+    return `${r.progress} pages read, length unknown`;
+  return `${r.progress} of ${r.pages} pages, ${r.pages_left} left`;
+}
+
+function ReadingNow({ books }: { books: Stats["books"] }) {
+  const shown = books.currently_reading;
+  return (
+    <section
+      aria-labelledby="reading-h"
+      className="rounded-lg border border-slate-200 bg-white p-4 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900"
+    >
+      <h2 id="reading-h" className="font-semibold">
+        Reading now
+      </h2>
+      {shown.length === 0 ? (
+        <p className="mt-2 text-sm text-slate-500">No book in progress.</p>
+      ) : (
+        <>
+          <ul className="mt-2 divide-y divide-slate-200 dark:divide-slate-800">
+            {shown.map((r) => (
+              <li key={r.media_id} className="py-2">
+                <div className="truncate font-medium" title={r.title}>
+                  {r.title}
+                </div>
+                <div className="text-sm tabular-nums text-slate-600 dark:text-slate-400">
+                  {readingText(r)}
+                </div>
+                {r.pages !== null && r.pages > 0 && (
+                  <div
+                    aria-hidden="true"
+                    className="mt-1 h-2 rounded-sm bg-slate-100 dark:bg-slate-800"
+                  >
+                    <div
+                      className={`h-2 rounded-sm ${BAR}`}
+                      style={{
+                        width: `${Math.min(100, (r.progress / r.pages) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          {books.reading_count > shown.length && (
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+              Showing {shown.length} of {books.reading_count} books in progress.
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The book charts of the Books tab. Finished books and pages are counted per month (with a
+ * year) or per year (all time); ratings, authors and genres are those of the finished books.
+ */
+function BookCharts({ stats, year }: { stats: Stats; year?: number }) {
+  const b = stats.books;
+  const when = year ? `per month in ${year}` : "per year";
+  // Month labels are cut to three letters; year labels must stay whole.
+  const short = year ? (l: string) => l.slice(0, 3) : (l: string) => l;
+  return (
+    <>
+      <ColumnChart
+        title={`Books finished ${when}`}
+        unit="books"
+        data={b.activity.map((a) => ({
+          label: periodLabel(a.period),
+          value: a.finished,
+        }))}
+        shortLabel={short}
+      />
+      <ColumnChart
+        title={`Pages read ${when}`}
+        unit="pages"
+        data={b.activity.map((a) => ({
+          label: periodLabel(a.period),
+          value: a.pages,
+        }))}
+        shortLabel={short}
+      />
+      <ColumnChart
+        title={
+          b.mean_rating === null
+            ? "Ratings of finished books"
+            : `Ratings of finished books (mean ${b.mean_rating}/100)`
+        }
+        unit="books"
+        data={toData(b.rating_distribution)}
+        shortLabel={(l) => l}
+      />
+      <ReadingNow books={b} />
+      <HBarChart
+        title="Status"
+        data={toData(stats.statuses, humanize)}
+        unit="entries"
+      />
+      <HBarChart
+        title="Top authors (finished books)"
+        data={toData(b.top_authors)}
+        unit="books"
+      />
+      <HBarChart
+        title="Top genres (finished books)"
+        data={toData(b.top_genres)}
+        unit="books"
+      />
+    </>
   );
 }
 
@@ -242,7 +407,42 @@ export function StatsView() {
 
   const t = stats.totals;
   const f = figures(type, t.pages_read);
-  const tileCount = 2 + (f.watched ? 2 : 0) + (f.chapters ? 1 : 0) + (f.pages ? 1 : 0);
+  // The book tiles show on the Books tab and on All once the library has a book.
+  const books =
+    type === "book" ||
+    (!type && stats.categories.some((c) => c.media_type === "book" && c.entries > 0));
+  const tiles = [
+    <Tile key="entries" label="Library entries" value={String(t.entries)} />,
+    f.watched && (
+      <Tile key="time" label="Time watched" value={formatMinutes(t.minutes_watched)} />
+    ),
+    f.watched && (
+      <Tile
+        key="episodes"
+        label={type === "movie" ? "Movies watched" : "Episodes and films watched"}
+        value={String(t.episodes_watched)}
+      />
+    ),
+    f.chapters && (
+      <Tile key="chapters" label="Chapters read" value={String(t.chapters_read)} />
+    ),
+    f.pages && <Tile key="pages" label="Pages read" value={String(t.pages_read)} />,
+    books && (
+      <Tile key="finished" label="Books finished" value={String(t.books_finished)} />
+    ),
+    <Tile
+      key="score"
+      label="Mean score"
+      value={t.mean_score === null ? "n/a" : `${t.mean_score}/100`}
+    />,
+  ].filter(Boolean);
+  const columns: Record<number, string> = {
+    3: "lg:grid-cols-3",
+    4: "lg:grid-cols-4",
+    5: "lg:grid-cols-5",
+    6: "lg:grid-cols-6",
+    7: "lg:grid-cols-7",
+  };
   return (
     <div className="mt-4 space-y-4">
       {picker}
@@ -254,77 +454,76 @@ export function StatsView() {
           onPick={(id) => setParam("type", id)}
         />
       )}
-      <dl
-        className={`grid grid-cols-2 gap-3 ${tileCount === 6 ? "lg:grid-cols-6" : tileCount === 5 ? "lg:grid-cols-5" : tileCount === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
-      >
-        <Tile label="Library entries" value={String(t.entries)} />
-        {f.watched && (
-          <Tile label="Time watched" value={formatMinutes(t.minutes_watched)} />
-        )}
-        {f.watched && (
-          <Tile
-            label={
-              type === "movie" ? "Movies watched" : "Episodes and films watched"
-            }
-            value={String(t.episodes_watched)}
-          />
-        )}
-        {f.chapters && (
-          <Tile label="Chapters read" value={String(t.chapters_read)} />
-        )}
-        {f.pages && <Tile label="Pages read" value={String(t.pages_read)} />}
-        <Tile
-          label="Mean score"
-          value={t.mean_score === null ? "n/a" : `${t.mean_score}/100`}
-        />
+      <dl className={`grid grid-cols-2 gap-3 ${columns[tiles.length] ?? "lg:grid-cols-7"}`}>
+        {tiles}
       </dl>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ColumnChart
-          title={
-            year
-              ? `Units completed per month in ${year}`
-              : "Units completed per year"
-          }
-          unit="units"
-          data={stats.activity.map((a) => ({
-            label: periodLabel(a.period),
-            value: a.units,
-          }))}
-          shortLabel={(l) => l.slice(0, 3)}
-        />
-        <ColumnChart
-          title="Score distribution"
-          unit="entries"
-          data={toData(stats.scores)}
-          shortLabel={(l) => l}
-        />
-        <HBarChart
-          title="Status"
-          data={toData(stats.statuses, humanize)}
-          unit="entries"
-        />
-        {!type && (
-          <HBarChart
-            title="Media types"
-            data={toData(stats.media_types, humanize)}
-            unit="entries"
+      {type === "book" && (
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <BookTile label="Longest book" book={stats.books.longest} />
+          <BookTile label="Shortest book" book={stats.books.shortest} />
+          <Tile
+            label="Average pages (finished)"
+            value={
+              stats.books.average_pages === null
+                ? "n/a"
+                : `${stats.books.average_pages} pages`
+            }
           />
+        </dl>
+      )}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {type === "book" ? (
+          <BookCharts stats={stats} year={year} />
+        ) : (
+          <>
+            <ColumnChart
+              title={
+                year
+                  ? `Units completed per month in ${year}`
+                  : "Units completed per year"
+              }
+              unit="units"
+              data={stats.activity.map((a) => ({
+                label: periodLabel(a.period),
+                value: a.units,
+              }))}
+              shortLabel={(l) => l.slice(0, 3)}
+            />
+            <ColumnChart
+              title="Score distribution"
+              unit="entries"
+              data={toData(stats.scores)}
+              shortLabel={(l) => l}
+            />
+            <HBarChart
+              title="Status"
+              data={toData(stats.statuses, humanize)}
+              unit="entries"
+            />
+            {!type && (
+              <HBarChart
+                title="Media types"
+                data={toData(stats.media_types, humanize)}
+                unit="entries"
+              />
+            )}
+            <HBarChart
+              title="Top genres"
+              data={toData(stats.genres)}
+              unit="entries"
+            />
+            <HBarChart
+              title="Top studios"
+              data={toData(stats.studios)}
+              unit="entries"
+            />
+            <HBarChart
+              title="Top authors"
+              data={toData(stats.authors)}
+              unit="entries"
+            />
+          </>
         )}
-        <HBarChart
-          title="Top genres"
-          data={toData(stats.genres)}
-          unit="entries"
-        />
-        <HBarChart
-          title="Top studios"
-          data={toData(stats.studios)}
-          unit="entries"
-        />
-        <HBarChart
-          title="Top authors"
-          data={toData(stats.authors)}
-          unit="entries"
-        />
       </div>
     </div>
   );
