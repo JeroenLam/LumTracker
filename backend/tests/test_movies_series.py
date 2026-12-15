@@ -34,7 +34,9 @@ def c(monkeypatch: pytest.MonkeyPatch, api: Api) -> Any:
         "JIKAN",
         "MANGADEX",
         "MANGAUPDATES",
-    ):  # never reach for the real anime sources
+        "OPENLIBRARY",
+        "GOOGLEBOOKS",
+    ):  # never reach for the real anime, manga or book sources
         monkeypatch.setenv(f"LUMTRACKER_PROVIDERS__{other}__ENABLED", "false")
     monkeypatch.setenv("LUMTRACKER_AGGREGATION__CACHE_IMAGES", "false")  # no image downloads
     with TestClient(create_app(Settings())) as client:

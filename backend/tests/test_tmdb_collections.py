@@ -133,7 +133,7 @@ async def test_series_carry_no_relations(api: Api) -> None:
 @pytest.fixture
 def c(monkeypatch: pytest.MonkeyPatch, api: Api) -> Any:
     monkeypatch.setenv("LUMTRACKER_PROVIDERS__TMDB__API_KEY", V3_KEY)
-    for other in ("ANILIST", "JIKAN", "MANGADEX", "MANGAUPDATES"):
+    for other in ("ANILIST", "JIKAN", "MANGADEX", "MANGAUPDATES", "OPENLIBRARY", "GOOGLEBOOKS"):
         monkeypatch.setenv(f"LUMTRACKER_PROVIDERS__{other}__ENABLED", "false")
     monkeypatch.setenv("LUMTRACKER_AGGREGATION__CACHE_IMAGES", "false")
     with TestClient(create_app(Settings())) as client:
