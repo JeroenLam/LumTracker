@@ -10,7 +10,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumtracker.aggregation.service import AggregationService
-from lumtracker.models import LibraryEntry, Media, MediaType, MediaUnit
+from lumtracker.models import LibraryEntry, Media, MediaSource, MediaType, MediaUnit
 from lumtracker.models.types import utcnow
 from lumtracker.providers.client import bypass_caches
 
@@ -44,7 +44,10 @@ async def select_media_ids(session: AsyncSession, user_id: int, scope: RefreshSc
     stmt = (
         select(Media.id)
         .join(LibraryEntry, LibraryEntry.media_id == Media.id)
-        .where(LibraryEntry.user_id == user_id)
+        .where(
+            LibraryEntry.user_id == user_id,
+            or_(Media.source.is_(None), Media.source != MediaSource.MANUAL),
+        )
     )
     if scope is RefreshScope.NEEDS_UPDATE:
         stmt = stmt.where(

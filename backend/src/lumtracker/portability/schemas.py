@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -90,6 +90,9 @@ class ImportItem:
     season_scores: tuple[tuple[int, int], ...] | None = None
     #: Book CSVs: the authors as written in the file (used to check title matches).
     authors: tuple[str, ...] = ()
+    #: A book added by hand (backups): the ``ManualBookIn`` fields to create it from when no
+    #: local match or provider id is found. ``None`` for everything else.
+    manual_book: dict[str, Any] | None = None
     #: Book CSVs: no local match yet; the provider lookup (ISBN, then title and author) runs
     #: once before matching and appends a provider reference to ``refs``.
     needs_lookup: bool = False
@@ -149,6 +152,19 @@ class BackupExternalId(BaseModel):
     external_id: str = Field(min_length=1, max_length=128)
 
 
+class BackupBook(BaseModel):
+    """The facts of a book added by hand (issue #88); its ISBNs are the external ids."""
+
+    subtitle: str | None = None
+    authors: list[str] = Field(default_factory=list)
+    publisher: str | None = None
+    year: int | None = None
+    language: str | None = None
+    edition: str | None = None
+    page_count: int | None = None
+    description: str | None = None
+
+
 class BackupMedia(BaseModel):
     """Enough of the media to find (or re-fetch) it on another installation."""
 
@@ -156,6 +172,9 @@ class BackupMedia(BaseModel):
     title: str
     format: str | None = None
     external_ids: list[BackupExternalId] = Field(default_factory=list)
+    #: ``manual`` for a book added by hand; restored from ``book`` when nothing matches.
+    source: str | None = None
+    book: BackupBook | None = None
 
 
 class BackupUnit(BaseModel):
@@ -317,6 +336,10 @@ class ToFetchOut(ItemOut):
     external_id: str
 
 
+class ToCreateOut(ItemOut):
+    """A book added by hand that is not on this installation: created from the backup on commit."""
+
+
 class UnmatchedOut(ItemOut):
     """Cannot be imported, with the reason."""
 
@@ -375,6 +398,8 @@ class ImportReport(BaseModel):
     total: int
     matched: list[MatchedOut]
     to_fetch: list[ToFetchOut]
+    #: Books added by hand that the backup restores as new books (no provider to look up).
+    to_create: list[ToCreateOut] = Field(default_factory=list)
     unmatched: list[UnmatchedOut]
     conflicts: list[ConflictOut]
     #: Matched entries already identical to the incoming data.

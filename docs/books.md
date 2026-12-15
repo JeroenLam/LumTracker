@@ -26,7 +26,8 @@ CHECK constraint), so adding them needed no enum migration; only new nullable co
 | series name and position | relations (`prequel` / `sequel`) and a library group; no new columns |
 
 The new columns are added by migration `0018_books` (four nullable columns, no backfill) and are
-returned by `GET /api/media/{id}` (`null` for other media types).
+returned by `GET /api/media/{id}` (`null` for other media types). Migration `0019` adds
+`media.source` (see [Manual books](#manual-books)).
 
 **ISBNs** are ordinary rows of `external_id`. Ids are unique per provider *and* media type, so
 the same number can never point at two books, and a book has at most one `isbn10` and one
@@ -96,6 +97,53 @@ endpoints) gained `authors` (author names) and `publisher`, and search `ResultOu
   `completed_units` is empty); see [import-export.md](import-export.md).
 * **Calendar, release badges, notifications:** a book has no unit rows, so it has no release
   dates and never appears in them.
+
+## Manual books
+
+A book no provider knows can be added by hand. It is an ordinary `Media` (`book`, finished, page
+counter) with **`source = manual`** (`media.source`, `NULL` for everything the providers supplied).
+
+**Create:** `POST /api/media/manual` (signed in; any user, like provider adds, since media is shared).
+
+| Field | Rule |
+|---|---|
+| `title` | required, trimmed, at most 512 characters |
+| `subtitle`, `publisher`, `edition` | optional text (512, 256, 256 characters) |
+| `authors` | optional list of names; trimmed, repeats and blanks dropped; at most 20; stored as `author` credits |
+| `year` | optional, 1 to 9999; stored as `start_date` = 1 January of that year |
+| `language` | optional short code (`en`, `pt-BR`), stored lower case |
+| `page_count` | optional integer of 1 or more; stored as `unit_count` (the page counter's length) |
+| `description` | optional, at most 20 000 characters |
+| `cover_url` | optional `http` or `https` URL; cached through the image pipeline (see below) |
+| `isbn10`, `isbn13` | optional; hyphens, spaces and an `ISBN` label are cleaned; the check digit must be right and the two must describe the same edition |
+| `media_type` | `book` (the default). Other types answer `422` ("only supported for books for now") |
+
+The answer is `201` with `{id, media_type, title, warnings}`. Add the book to a library with
+`POST /api/library` and that `id` (or from the book page's *Your library* panel), then track pages
+as for any book.
+
+* **ISBNs** are stored as the `isbn10` / `isbn13` external ids, both forms when one can be derived
+  (every ISBN-10 has an ISBN-13; a `978` ISBN-13 has an ISBN-10). A number that already belongs to a
+  book answers **`409`** with the existing book in `error.details.media_id`, and nothing is created.
+  The check covers both forms, so an ISBN-10 typed for a book already stored as ISBN-13 is a duplicate
+  too. The UI shows *Open the existing book* for this answer.
+* **Covers:** the URL goes through the image cache with its usual checks (SSRF guard, size limit,
+  image sniffing and the 1x1 placeholder refusal). A cover that cannot be saved is a **warning** in
+  `warnings`, and the book is created without it. With the cache switched off the URL is kept.
+* **Refresh:** a manual book is never refreshed from providers. `POST /api/media/{id}/refresh`
+  answers `409`; the bulk *Books* refresh and the scheduler skip it, and a direct call to the
+  aggregation refresh is a no-op.
+* **Linking later:** the mismatch fixer (`POST /api/library/{entry_id}/relink`, *Wrong match?* on
+  the book page) moves the entry to a provider's book and keeps its page counter. The manual book
+  itself is left as it was.
+* **UI:** the *Read* search page shows *Can't find it?* under book searches (and any Read search
+  with no tab chosen). *Add a book manually* opens the form, prefilled with the search text: a full
+  screen sheet on phones, with 44px controls. Page count and ISBN messages are the server's. A
+  successful add opens the book with a confirmation; the book page shows *Added by hand* in its facts
+  and has no *Refresh now*.
+* **Backups** carry the book facts (`source` and `book` on the media of the entry; see
+  [import-export.md](import-export.md#manual-books)). A restore onto the same installation reuses a
+  manual book with the same title, authors and page count; one that no ISBN or twin finds is created.
 
 ## Aggregation: one `Media` per work
 

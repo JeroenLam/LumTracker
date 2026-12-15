@@ -58,7 +58,7 @@ from lumtracker.models import (
     MediaUnit,
     Tag,
 )
-from lumtracker.models.enums import CreditRole, ImageKind, MediaType
+from lumtracker.models.enums import CreditRole, ImageKind, MediaSource, MediaType
 from lumtracker.models.types import utcnow
 from lumtracker.providers import (
     LatestChapter,
@@ -313,6 +313,9 @@ class AggregationService:
         media = await session.get(Media, media_id)
         if media is None:
             raise LookupError(f"media {media_id} does not exist")
+        if media.source is MediaSource.MANUAL:
+            # Books typed in by hand have no provider to ask: nothing to refresh (issue #88).
+            return MaterializeResult(media)
         known = {e.provider: e.external_id for e in media.external_ids}
         token = _EXCLUDED.set(exclude)
         try:

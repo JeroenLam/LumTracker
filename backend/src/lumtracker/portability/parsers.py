@@ -23,6 +23,7 @@ from defusedxml import DefusedXmlException
 from defusedxml.ElementTree import iterparse
 from pydantic import ValidationError
 
+from lumtracker.media_api.manual import ISBN_KEYS, ManualBookIn
 from lumtracker.models import LibraryStatus, MediaType
 from lumtracker.portability import limits
 from lumtracker.portability.schemas import (
@@ -385,6 +386,19 @@ def parse_anilist_file(data: bytes) -> ParsedImport:
 # --- native backup -----------------------------------------------------------------------------
 
 
+def _manual_book(media: Any) -> dict[str, Any] | None:
+    """The ``ManualBookIn`` fields of a book added by hand, or ``None`` (not manual / invalid)."""
+    if media.source != "manual" or media.book is None or media.media_type != MediaType.BOOK:
+        return None
+    isbns = {i.provider: i.external_id for i in media.external_ids if i.provider in ISBN_KEYS}
+    fields = {"title": media.title, **media.book.model_dump(), **isbns}
+    try:
+        ManualBookIn.model_validate(fields)
+    except ValidationError:
+        return None  # an invalid manual book stays unmatched rather than failing the import
+    return fields
+
+
 def backup_item(index: int, entry: Any) -> ImportItem:
     """Convert a validated backup entry into an import item (an exact restore)."""
     refs = tuple(
@@ -397,6 +411,7 @@ def backup_item(index: int, entry: Any) -> ImportItem:
         media_type=entry.media.media_type,
         title=entry.media.title,
         refs=refs,
+        manual_book=_manual_book(entry.media),
         status=entry.status,
         score=entry.score,
         progress=entry.progress,

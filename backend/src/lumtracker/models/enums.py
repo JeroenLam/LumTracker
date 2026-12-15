@@ -126,6 +126,12 @@ class LibraryStatus(StrEnum):
     REPEATING = "repeating"
 
 
+class MediaSource(StrEnum):
+    """Where a ``Media`` row came from when it did not come from a provider."""
+
+    MANUAL = "manual"  # a book typed in by a user (issue #88); never refreshed from providers
+
+
 class ProgressSource(StrEnum):
     """Where a unit-progress record came from."""
 
