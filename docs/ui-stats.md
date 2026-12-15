@@ -5,6 +5,12 @@ Page `/stats` (`src/pages/StatsPage.tsx`, feature code in `src/features/stats/`)
 
 * A **Period** select (All time or a year with activity) is stored in the URL as `?year=`.
   Choosing a year also shows the **recap** panel (plain sentences).
+* A **media type** chip strip (All plus every type with entries in the period, from
+  `MEDIA_TYPES`) is stored as `?type=` and combines with the period. *All* adds a *By category*
+  table (entries, units, time watched, mean score per type; the type name opens that tab). A type
+  tab shows the same charts for that type only and hides irrelevant figures: no time watched or
+  episodes for manga, no chapters for anime, movies and series, no media-types chart.
+* Watch time is formatted as `3d 4h 12m` (`formatMinutes`).
 * Tiles: library entries, time watched, episodes and films, chapters, mean score.
 * Charts (`charts.tsx`, plain SVG/HTML, no chart library): units per month/year and the score
   distribution as columns; status, media types, genres, studios and authors as horizontal bars.

@@ -1,7 +1,8 @@
 import { useSearchParams } from "react-router-dom";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
-import { useStats, type CountItem, type Stats } from "./api";
+import { MEDIA_TYPES, mediaType } from "@/config/mediaTypes";
+import { useStats, type Category, type CountItem, type Stats } from "./api";
 import { ColumnChart, HBarChart } from "./charts";
 import { formatMinutes, humanize, periodLabel } from "./format";
 
@@ -17,12 +18,98 @@ function Tile({ label, value }: { label: string; value: string }) {
 const toData = (items: CountItem[], label: (k: string) => string = (k) => k) =>
   items.map((i) => ({ label: label(i.key), value: i.count }));
 
-function Recap({ stats }: { stats: Stats }) {
+/** Which consumption figures make sense: manga is chapters only, everything else is watched. */
+function figures(type: string | undefined) {
+  const chapters = type ? mediaType(type).unit.plural === "chapters" : true;
+  return { chapters, watched: type ? !chapters : true };
+}
+
+function Breakdown({
+  categories,
+  onPick,
+}: {
+  categories: Category[];
+  onPick: (id: string) => void;
+}) {
+  const rows = MEDIA_TYPES.map((t) => ({
+    t,
+    c: categories.find((c) => c.media_type === t.id),
+  })).filter((r) => r.c && r.c.entries > 0);
+  return (
+    <section
+      aria-labelledby="breakdown-h"
+      className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+    >
+      <h2 id="breakdown-h" className="font-semibold">
+        By category
+      </h2>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full text-sm tabular-nums">
+          <thead className="text-left text-slate-600 dark:text-slate-400">
+            <tr>
+              <th scope="col" className="py-1 pr-3 font-medium">
+                Category
+              </th>
+              <th scope="col" className="py-1 pr-3 text-right font-medium">
+                Entries
+              </th>
+              <th scope="col" className="py-1 pr-3 text-right font-medium">
+                Units
+              </th>
+              <th scope="col" className="py-1 pr-3 text-right font-medium">
+                Time watched
+              </th>
+              <th scope="col" className="py-1 text-right font-medium">
+                Mean score
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ t, c }) =>
+              c ? (
+                <tr
+                  key={t.id}
+                  className="border-t border-slate-200 dark:border-slate-800"
+                >
+                  <th scope="row" className="py-1.5 pr-3 text-left font-medium">
+                    <button
+                      type="button"
+                      onClick={() => onPick(t.id)}
+                      className="text-brand-700 underline-offset-2 hover:underline dark:text-brand-500"
+                    >
+                      {t.label}
+                    </button>
+                  </th>
+                  <td className="py-1.5 pr-3 text-right">{c.entries}</td>
+                  <td className="py-1.5 pr-3 text-right">
+                    {c.units} {c.units === 1 ? t.unit.singular : t.unit.plural}
+                  </td>
+                  <td className="py-1.5 pr-3 text-right">
+                    {figures(t.id).watched ? formatMinutes(c.minutes) : "–"}
+                  </td>
+                  <td className="py-1.5 text-right">
+                    {c.mean_score === null ? "n/a" : `${c.mean_score}/100`}
+                  </td>
+                </tr>
+              ) : null,
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function Recap({ stats, type }: { stats: Stats; type?: string }) {
   const r = stats.recap;
   if (!r) return null;
+  const f = figures(type);
   const lines = [
     `You completed ${r.completed_titles} title${r.completed_titles === 1 ? "" : "s"} in ${stats.year}.`,
-    `You watched ${stats.totals.episodes_watched} episodes/films (${formatMinutes(stats.totals.minutes_watched)}) and read ${stats.totals.chapters_read} chapters.`,
+    f.watched
+      ? `You watched ${stats.totals.episodes_watched} ${type === "movie" ? "movies" : "episodes/films"} (${formatMinutes(stats.totals.minutes_watched)}).`
+      : null,
+    f.chapters ? `You read ${stats.totals.chapters_read} chapters.` : null,
     r.top_genre ? `Your top genre was ${r.top_genre}.` : null,
     r.highest_rated
       ? `Your highest rated title was ${r.highest_rated.title} (${r.highest_rated.score}/100).`
@@ -53,14 +140,17 @@ export function StatsView() {
   const raw = Number(sp.get("year"));
   const year =
     Number.isInteger(raw) && raw >= 1900 && raw <= 2200 ? raw : undefined;
-  const query = useStats(year);
+  const rawType = sp.get("type") ?? "";
+  const type = MEDIA_TYPES.some((t) => t.id === rawType) ? rawType : undefined;
+  const query = useStats(year, type);
 
-  const setYear = (value: string) => {
+  const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(sp);
-    if (value) next.set("year", value);
-    else next.delete("year");
+    if (value) next.set(key, value);
+    else next.delete(key);
     setSp(next);
   };
+  const setYear = (value: string) => setParam("year", value);
 
   if (query.isPending) return <Spinner label="Loading stats" />;
   if (query.isError)
@@ -70,24 +160,58 @@ export function StatsView() {
     year && !stats.available_years.includes(year)
       ? [year, ...stats.available_years]
       : stats.available_years;
+  const tabs = [
+    { id: "", label: "All" },
+    ...MEDIA_TYPES.filter(
+      (t) =>
+        t.id === type ||
+        stats.categories.some((c) => c.media_type === t.id && c.entries > 0),
+    ),
+  ];
   const picker = (
-    <div className="flex items-center gap-2">
-      <label htmlFor="stats-year" className="text-sm">
-        Period
-      </label>
-      <select
-        id="stats-year"
-        value={year ?? ""}
-        onChange={(e) => setYear(e.target.value)}
-        className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div
+        role="group"
+        aria-label="Media type"
+        className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
       >
-        <option value="">All time</option>
-        {years.map((y) => (
-          <option key={y} value={y}>
-            {y}
-          </option>
-        ))}
-      </select>
+        {tabs.map((t) => {
+          const active = (type ?? "") === t.id;
+          return (
+            <button
+              key={t.id || "all"}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setParam("type", t.id)}
+              className={`shrink-0 rounded-full border px-3 py-1 text-sm ${
+                active
+                  ? "border-brand-600 bg-brand-600 text-white"
+                  : "border-slate-300 text-slate-600 hover:bg-slate-200 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              }`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-2">
+        <label htmlFor="stats-year" className="text-sm">
+          Period
+        </label>
+        <select
+          id="stats-year"
+          value={year ?? ""}
+          onChange={(e) => setYear(e.target.value)}
+          className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+        >
+          <option value="">All time</option>
+          {years.map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+        </select>
+      </div>
     </div>
   );
 
@@ -97,26 +221,46 @@ export function StatsView() {
         {picker}
         <p className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-slate-600 dark:border-slate-700 dark:text-slate-400">
           {year
-            ? `Nothing tracked in ${year} yet.`
-            : "No stats yet. Add media to your library and track some progress to see them here."}
+            ? `Nothing tracked in ${year}${type ? ` for ${mediaType(type).label}` : ""} yet.`
+            : type
+              ? `No ${mediaType(type).label} stats yet.`
+              : "No stats yet. Add media to your library and track some progress to see them here."}
         </p>
       </div>
     );
   }
 
   const t = stats.totals;
+  const f = figures(type);
+  const tileCount = 2 + (f.watched ? 2 : 0) + (f.chapters ? 1 : 0);
   return (
     <div className="mt-4 space-y-4">
       {picker}
-      <Recap stats={stats} />
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Tile label="Library entries" value={String(t.entries)} />
-        <Tile label="Time watched" value={formatMinutes(t.minutes_watched)} />
-        <Tile
-          label="Episodes and films watched"
-          value={String(t.episodes_watched)}
+      <Recap stats={stats} type={type} />
+      {!type && (
+        <Breakdown
+          categories={stats.categories}
+          onPick={(id) => setParam("type", id)}
         />
-        <Tile label="Chapters read" value={String(t.chapters_read)} />
+      )}
+      <dl
+        className={`grid grid-cols-2 gap-3 ${tileCount === 5 ? "lg:grid-cols-5" : tileCount === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
+      >
+        <Tile label="Library entries" value={String(t.entries)} />
+        {f.watched && (
+          <Tile label="Time watched" value={formatMinutes(t.minutes_watched)} />
+        )}
+        {f.watched && (
+          <Tile
+            label={
+              type === "movie" ? "Movies watched" : "Episodes and films watched"
+            }
+            value={String(t.episodes_watched)}
+          />
+        )}
+        {f.chapters && (
+          <Tile label="Chapters read" value={String(t.chapters_read)} />
+        )}
         <Tile
           label="Mean score"
           value={t.mean_score === null ? "n/a" : `${t.mean_score}/100`}
@@ -147,11 +291,13 @@ export function StatsView() {
           data={toData(stats.statuses, humanize)}
           unit="entries"
         />
-        <HBarChart
-          title="Media types"
-          data={toData(stats.media_types, humanize)}
-          unit="entries"
-        />
+        {!type && (
+          <HBarChart
+            title="Media types"
+            data={toData(stats.media_types, humanize)}
+            unit="entries"
+          />
+        )}
         <HBarChart
           title="Top genres"
           data={toData(stats.genres)}

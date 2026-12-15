@@ -12,8 +12,23 @@ const months = Array.from({ length: 12 }, (_, i) => ({
   minutes: 0,
 }));
 
+const cat = (media_type: string, entries: number, units = 0, minutes = 0) => ({
+  media_type,
+  entries,
+  units,
+  minutes,
+  mean_score: entries ? 70 : null,
+});
+
 const stats = (over = {}) => ({
   year: null,
+  media_type: null,
+  categories: [
+    cat("anime", 2, 12, 200),
+    cat("manga", 1, 40),
+    cat("movie", 0),
+    cat("series", 0),
+  ],
   available_years: [2024, 2023],
   totals: {
     entries: 3,
@@ -57,9 +72,14 @@ function renderView(path = "/stats") {
 
 describe("format helpers", () => {
   it("formats durations, periods and keys", () => {
-    expect(formatMinutes(0)).toBe("0 min");
-    expect(formatMinutes(120)).toBe("2 h");
-    expect(formatMinutes(200)).toBe("3 h 20 min");
+    expect(formatMinutes(0)).toBe("0m");
+    expect(formatMinutes(45)).toBe("45m");
+    expect(formatMinutes(60)).toBe("1h");
+    expect(formatMinutes(200)).toBe("3h 20m");
+    expect(formatMinutes(1440)).toBe("1d");
+    expect(formatMinutes(1441)).toBe("1d 1m");
+    expect(formatMinutes(3 * 1440 + 4 * 60 + 12)).toBe("3d 4h 12m");
+    expect(formatMinutes(10 * 1440 + 60)).toBe("10d 1h");
     expect(periodLabel("2024-03")).toBe("Mar 2024");
     expect(periodLabel("2024")).toBe("2024");
     expect(humanize("not_yet")).toBe("Not yet");
@@ -70,7 +90,7 @@ describe("StatsView", () => {
   it("shows tiles and charts, each with a text alternative table", async () => {
     mockApi({ "GET /api/stats": { status: 200, body: stats() } });
     renderView();
-    expect(await screen.findByText("3 h 20 min")).toBeInTheDocument();
+    expect((await screen.findAllByText("3h 20m")).length).toBeGreaterThan(0);
     expect(screen.getByText("80.5/100")).toBeInTheDocument();
     const charts = screen.getAllByRole("img");
     expect(charts.length).toBeGreaterThanOrEqual(5);
@@ -122,6 +142,66 @@ describe("StatsView", () => {
       screen.getByText("Your busiest month was Jan 2024."),
     ).toBeInTheDocument();
     expect(calls.at(-1)?.key).toBe("GET /api/stats");
+  });
+
+  it("shows the per-category breakdown and only tabs for types with entries", async () => {
+    mockApi({ "GET /api/stats": { status: 200, body: stats() } });
+    renderView();
+    expect(
+      await screen.findByRole("heading", { name: "By category" }),
+    ).toBeInTheDocument();
+    const group = screen.getByRole("group", { name: "Media type" });
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["All", "Anime", "Manga"]);
+    expect(
+      screen.getByRole("row", { name: /Manga 1 40 chapters – 70\/100/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("row", { name: /Anime 2 12 episodes 3h 20m/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("filters by type from the URL and hides irrelevant figures", async () => {
+    const urls: URL[] = [];
+    mockApi({
+      "GET /api/stats": (req) => {
+        urls.push(new URL(req.url));
+        return {
+          status: 200,
+          body: stats({
+            media_type: new URL(req.url).searchParams.get("type"),
+            totals: {
+              entries: 1,
+              episodes_watched: 0,
+              chapters_read: 40,
+              minutes_watched: 0,
+              mean_score: 100,
+            },
+          }),
+        };
+      },
+    });
+    renderView("/stats?type=manga&year=2024");
+    expect(await screen.findByText("Chapters read")).toBeInTheDocument();
+    expect(screen.queryByText("Time watched")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Episodes and films watched"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "By category" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Manga", pressed: true }),
+    ).toBeInTheDocument();
+    const url = urls.at(-1)!;
+    expect(url.searchParams.get("type")).toBe("manga");
+    expect(url.searchParams.get("year")).toBe("2024");
+    await userEvent.click(screen.getByRole("button", { name: "Anime" }));
+    expect(await screen.findByText("Time watched")).toBeInTheDocument();
+    expect(screen.queryByText("Chapters read")).not.toBeInTheDocument();
   });
 
   it("shows an empty state for an empty library", async () => {

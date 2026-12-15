@@ -5343,6 +5343,46 @@
         "title": "StatActivityOut",
         "type": "object"
       },
+      "StatCategoryOut": {
+        "description": "Summary of one media type, independent of the ``type`` filter.",
+        "properties": {
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "mean_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Score"
+          },
+          "media_type": {
+            "$ref": "#/components/schemas/MediaType"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "media_type",
+          "entries",
+          "units",
+          "minutes",
+          "mean_score"
+        ],
+        "title": "StatCategoryOut",
+        "type": "object"
+      },
       "StatCountOut": {
         "description": "A labelled count (status, genre, score bucket, studio, ...).",
         "properties": {
@@ -6269,12 +6309,29 @@
             "title": "Available Years",
             "type": "array"
           },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/StatCategoryOut"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
           "genres": {
             "items": {
               "$ref": "#/components/schemas/StatCountOut"
             },
             "title": "Genres",
             "type": "array"
+          },
+          "media_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaType"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "media_types": {
             "items": {
@@ -6331,6 +6388,8 @@
         },
         "required": [
           "year",
+          "media_type",
+          "categories",
           "available_years",
           "totals",
           "activity",
@@ -10497,6 +10556,24 @@
               ],
               "description": "Limit to this calendar year (UTC)",
               "title": "Year"
+            }
+          },
+          {
+            "description": "Limit every figure to this media type",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MediaType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limit every figure to this media type",
+              "title": "Type"
             }
           }
         ],
