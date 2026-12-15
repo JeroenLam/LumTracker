@@ -21,6 +21,13 @@
         });
       } catch (e) {}
     </script>
+    <script>
+      // Apply the saved UI scale (a percentage of the root font size) before first paint.
+      try {
+        var z = Number(localStorage.getItem("lumtracker_scale"));
+        if (z >= 50 && z <= 400 && z !== 100) document.documentElement.style.fontSize = z + "%";
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

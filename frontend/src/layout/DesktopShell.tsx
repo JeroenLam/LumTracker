@@ -72,7 +72,7 @@ export function DesktopShell() {
       )}
       <aside
         id={SIDEBAR_ID}
-        className={`fixed inset-y-0 left-0 z-40 flex w-[220px] flex-col bg-slate-900 text-slate-300 transition-transform duration-200 md:visible md:translate-x-0 dark:border-r dark:border-slate-800 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-55 flex-col bg-slate-900 text-slate-300 transition-transform duration-200 md:visible md:translate-x-0 dark:border-r dark:border-slate-800 ${
           open ? "translate-x-0" : "invisible -translate-x-full"
         }`}
       >
@@ -107,7 +107,7 @@ export function DesktopShell() {
         </nav>
       </aside>
 
-      <div className="flex min-h-dvh flex-col md:pl-[220px]">
+      <div className="flex min-h-dvh flex-col md:pl-55">
         <header className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b border-slate-200 bg-white/90 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
           <button
             ref={menuButton}

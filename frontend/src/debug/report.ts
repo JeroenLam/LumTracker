@@ -1,4 +1,5 @@
 import { describeEnvironment } from "@/ui/detect";
+import { readScale } from "@/ui/scale";
 
 /** The lines shown (and copied) by the debug panel. */
 export function debugReport(info: {
@@ -15,7 +16,7 @@ export function debugReport(info: {
   return [
     `LumTracker ${info.version}`,
     `layout: setting ${info.setting}, auto picks ${info.detected}, in use ${info.mode}`,
-    describeEnvironment(),
+    `${describeEnvironment()}, UI scale ${readScale()}%`,
     `installed app: ${standalone ? "yes" : "no"}, service worker: ${worker ? "active" : "none"}`,
     `user agent: ${typeof navigator === "undefined" ? "" : navigator.userAgent}`,
   ];

@@ -15,7 +15,7 @@ const CAPPED = "mx-auto w-full max-w-[480px]";
 const FULL = "mx-auto w-full";
 
 const tab = ({ isActive }: { isActive: boolean }) =>
-  `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 ${
+  `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[0.6875rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 ${
     isActive ? "text-brand-600 dark:text-brand-500" : "text-slate-500 dark:text-slate-400"
   }`;
 

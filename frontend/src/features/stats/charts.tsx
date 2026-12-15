@@ -180,7 +180,7 @@ export function ColumnChart({
                       x={x + slot * 0.35}
                       y={H - h - 4}
                       textAnchor="middle"
-                      className="fill-slate-700 text-[10px] dark:fill-slate-200"
+                      className="fill-slate-700 text-[0.625rem] dark:fill-slate-200"
                     >
                       {d.value}
                     </text>
@@ -189,7 +189,7 @@ export function ColumnChart({
                     x={x + slot * 0.35}
                     y={H + 14}
                     textAnchor="middle"
-                    className="fill-slate-600 text-[10px] dark:fill-slate-400"
+                    className="fill-slate-600 text-[0.625rem] dark:fill-slate-400"
                   >
                     {shortLabel(d.label)}
                   </text>

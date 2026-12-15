@@ -124,6 +124,14 @@ the panel and *Turn off* switches it off. The switch is per browser (`localStora
 production builds. Use it first when the layout looks wrong on a phone: *Desktop site* mode, a
 small Android display size or zoom show up as a layout width far above the screen width.
 
+**UI scale.** *Settings > General > Display > UI scale* (80% to 300%, default 100%) zooms the whole
+interface in this browser, for screens where everything renders too small (a phone that shows pages
+zoomed out, a small Android display size) or too large. It sets the root font size, which every
+`rem`-based size follows (text, spacing, controls, icons, the 44px touch targets and the sidebar
+width), so new components should use Tailwind's rem-based sizes, not `[Npx]` values. It is stored in
+`localStorage` (`lumtracker_scale`, `src/ui/scale.ts`) and applied by an inline script in
+`index.html` before the first paint, so there is no flash at 100%. Debug mode lists the active scale.
+
 **Escape hatch.** The footer of the mobile layout has *Switch to desktop view*; the desktop footer
 shows *Switch to mobile view* whenever Auto would pick mobile (a narrow window or a phone forced to
 desktop). Both save the choice like the setting does (`useSetUiMode`).

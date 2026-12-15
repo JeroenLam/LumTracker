@@ -56,7 +56,7 @@ export function SegmentedProgress({
         <p
           aria-hidden="true"
           data-testid="season-legend"
-          className="truncate text-[11px] leading-4 text-slate-500"
+          className="truncate text-[0.6875rem] leading-4 text-slate-500"
         >
           {seasons
             .map(

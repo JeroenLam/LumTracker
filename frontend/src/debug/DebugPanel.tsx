@@ -46,7 +46,7 @@ export function DebugPanel() {
   return (
     <aside
       aria-label="Debug information"
-      className="fixed bottom-20 left-2 z-40 max-w-[calc(100vw-1rem)] rounded-md border border-amber-400 bg-amber-50 p-2 text-[11px] leading-snug text-amber-950 shadow-lg md:bottom-2 md:max-w-md dark:border-amber-600 dark:bg-amber-950 dark:text-amber-100"
+      className="fixed bottom-20 left-2 z-40 max-w-[calc(100vw-1rem)] rounded-md border border-amber-400 bg-amber-50 p-2 text-[0.6875rem] leading-snug text-amber-950 shadow-lg md:bottom-2 md:max-w-md dark:border-amber-600 dark:bg-amber-950 dark:text-amber-100"
     >
       <div className="flex items-center gap-2">
         <strong className="flex-1">Debug mode</strong>

@@ -3,6 +3,8 @@ import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
 import { useDebugMode } from "@/debug/useDebugMode";
 import { describeEnvironment } from "@/ui/detect";
+import { SCALES, type UiScale } from "@/ui/scale";
+import { useUiScale } from "@/ui/useUiScale";
 import { useUiMode } from "@/ui/useUiMode";
 import type { UiModeSetting } from "@/ui/prefs";
 import { usePreferences, useSetTitleLanguage, useSetUiMode, type TitleLanguage } from "./api";
@@ -27,6 +29,7 @@ export function DisplaySection() {
   const setUi = useSetUiMode();
   const { setting, detected } = useUiMode();
   const [debug, setDebug] = useDebugMode();
+  const [scale, setScale] = useUiScale();
 
   return (
     <section aria-labelledby="display-heading" className="space-y-3">
@@ -100,6 +103,29 @@ export function DisplaySection() {
           )}
         </div>
       )}
+      <div className="space-y-1">
+        <label htmlFor="ui-scale" className="block text-sm font-medium">
+          UI scale
+        </label>
+        <select
+          id="ui-scale"
+          aria-describedby="ui-scale-help"
+          value={scale}
+          onChange={(e) => setScale(Number(e.target.value) as UiScale)}
+          className="min-h-11 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm md:min-h-0 dark:border-slate-700 dark:bg-slate-900"
+        >
+          {SCALES.map((s) => (
+            <option key={s} value={s}>
+              {s}%{s === 100 ? " (default)" : ""}
+            </option>
+          ))}
+        </select>
+        <p id="ui-scale-help" className="text-sm text-slate-600 dark:text-slate-400">
+          Makes the whole interface larger or smaller, in this browser only. Use it when everything
+          looks too small, for example on a phone that shows pages zoomed out. It applies at once
+          and is remembered.
+        </p>
+      </div>
       <div className="space-y-1">
         <label className="flex min-h-11 items-center gap-2 text-sm font-medium md:min-h-0">
           <input
