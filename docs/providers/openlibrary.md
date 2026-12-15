@@ -31,7 +31,9 @@ Options (`[providers.openlibrary]`): `timeout_seconds` (15), `retries` (2), `dea
 * `external_id` is the **work** key (`OL893415W`), not an edition. The id namespace is
   `openlibrary`. A work that Open Library has merged into another still resolves (one redirect is
   followed) and keeps the id that was asked for; a deleted work is `NotFound`.
-* `search`: `GET /search.json?q=...&fields=...&limit=...`. Hits are works with title, authors
+* `search`: `GET /search.json?q=...&fields=...&limit=...` (fields include `isbn`). Hits carry the
+  authors and the ISBNs of the work, which aggregation uses to match them with Google Books hits
+  ([../books.md](../books.md)). Hits are works with title, authors
   (first three, as the description), first publish year and the cover (medium size,
   `covers.openlibrary.org/b/id/{cover_i}-M.jpg`). A query that is an **ISBN** (10 or 13 digits,
   hyphens and spaces allowed, optional `ISBN` prefix) is searched as `q=isbn:...`. Duplicate works
