@@ -93,15 +93,39 @@ and nav entries a module has; see [modules.md](modules.md#frontend).
   (plus a `MEDIA_TYPES` entry). A `?type=` of another module is ignored. The groups list
   (`GET /api/groups`, not module-aware) is filtered client-side to groups with a member of the
   module (empty groups show everywhere).
+* **Module homes.** Each module's first entry is *Home* at `/{watch,read,games}/home`: Watch's is
+  `HomeView` (continue, new since your last visit, coming up, planned), Read's is `ReadHomeView`
+  (reading now with page progress and a +1 page, *Want to read*, recently finished) and Games'
+  is `GamesHomePage` (counts, Log a play, recent plays). `useModuleHome(module, since)` fetches a
+  module's home data for any module (the hub uses it for each card).
+* **Hub.** `/hub` (`HubPage`, `src/features/hub/`) has one card per enabled module with its counts,
+  what is in progress or the last play, and a link to its home. With fewer than two enabled
+  modules it opens the one left. It is the start page when the user chose it, see below.
+* **Start page.** Settings > General > *Start page* (`StartPageSection`) chooses *Last module* (the
+  default) or *Hub* for `/` (`LegacyRedirect`). It is a per-browser preference in `localStorage`
+  (`lumtracker_start_page`, `src/modules/startPage.ts`, read with `useStartPage()`), like the last
+  module. It is only offered with more than one module visible.
+* **Global search.** `GlobalSearch` (`src/features/search/`) is the search box of both shells: the
+  header on desktop, the top bar on mobile. It runs one request per enabled module (`useGlobalSearch`):
+  the module's library titles (`GET /api/library?q=`) and provider results (`GET /api/search` with
+  `module`) for Watch and Read, and the games list (`GET /api/games?q=`) plus the players whose name
+  matches for Games. Hits are grouped by module; a library title opens its page, a provider title
+  its media page when LumTracker has the work, else the module's search for it. Keys: `/` focuses
+  the box from anywhere that is not a text field, Enter opens the first hit, ArrowDown moves into the
+  results, ArrowUp and ArrowDown move between them, Escape closes the list (a second Escape leaves
+  the box). The requests start at two characters, after a short debounce, and only while the list
+  is open.
 * **Old URLs.** `/`, `/home`, `/library`, `/search`, `/discover`, `/calendar`, `/stats`, `/groups`
   and `/groups/:id` redirect (`LegacyRedirect`, query string and hash kept) into the last used
-  module if it is enabled, else the first enabled one. `/media/:id` (`MediaRedirect`) loads the
+  module if it is enabled, else the first enabled one. `/home` therefore opens the last module's
+  home (Watch's when none was used), and `/` opens the hub when that is the start page. `/media/:id` (`MediaRedirect`) loads the
   media (a "Opening" spinner shows meanwhile) and goes to the module that owns its type; opening
   a media page under the wrong module (a manga at `/watch/media/7`) does the same. The PWA
   `start_url` stays `/library`, which redirects like any other bookmark.
 * **Switcher.** `ModuleSwitcher` lists the enabled modules: in the desktop sidebar under the logo
-  and at the top of the mobile *More* sheet. It lands on the same screen of the target module
-  when it has one (`switchTarget`), else its home. With a single enabled module it is not shown.
+  and at the top of the mobile *More* sheet. Each entry opens that module's home (`moduleHome`).
+  With a single enabled module it is not shown. (A hidden module's URLs still keep the same screen
+  when they redirect, `switchTarget`.)
 * **Hidden modules.** Settings > General > Modules (`ModulesSection`, `useSetHiddenModules`)
   hides modules; the last visible one cannot be hidden. A hidden module's URLs redirect (same
   screen) to the first enabled module and it is never remembered. While `/api/modules` loads, or
@@ -110,7 +134,10 @@ and nav entries a module has; see [modules.md](modules.md#frontend).
   before modules, so an old cookie keeps working) and the other modules' under their id
   (`{"view":"list","read":{"sort":"title"}}`); `readPrefs(module)` / `writePrefs(change, module)`.
   A module without saved settings uses the defaults.
-* **Debug panel** shows the active module and the enabled ones.
+* **Debug panel** shows the active module and the enabled ones (`module:` line in the report).
+* **Mobile tab bar** is per module: each module's `tab: true` entries (Watch and Read: Home,
+  Library, Search, Calendar; Games: Home, Games, Players, Log play) plus *More*. On the hub, which
+  belongs to no module, the bar shows the last used module's tabs and none is marked active.
 
 ## Read
 
