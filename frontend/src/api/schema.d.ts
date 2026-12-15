@@ -860,6 +860,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/import/bgg/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commit Bgg
+         * @description Import in the background; poll ``/api/import/jobs/{id}`` for progress and the report.
+         */
+        post: operations["commit_bgg_api_import_bgg_commit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/import/bgg/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Bgg
+         * @description Dry run: read the user's BGG data and report what an import would do (writes nothing).
+         */
+        post: operations["preview_bgg_api_import_bgg_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/import/bgg/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bgg Status
+         * @description Whether a BGG token is configured (without one the import cannot run).
+         */
+        get: operations["bgg_status_api_import_bgg_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/import/commit": {
         parameters: {
             query?: never;
@@ -2018,6 +2078,83 @@ export interface components {
              */
             bgg_id: number;
         };
+        /**
+         * BggConflictPolicy
+         * @description What to do with a game or play that already exists.
+         * @enum {string}
+         */
+        BggConflictPolicy: "skip" | "merge" | "overwrite";
+        /**
+         * BggImportRequest
+         * @description Body of ``POST /api/import/bgg/preview`` and ``/commit``.
+         */
+        BggImportRequest: {
+            /**
+             * Fetch Details
+             * @default false
+             */
+            fetch_details: boolean;
+            /**
+             * Import Collection
+             * @default true
+             */
+            import_collection: boolean;
+            /**
+             * Import Plays
+             * @default true
+             */
+            import_plays: boolean;
+            /** Me Names */
+            me_names?: string[];
+            /** @default skip */
+            on_conflict: components["schemas"]["BggConflictPolicy"];
+            /** Username */
+            username: string;
+        };
+        /**
+         * BggPreview
+         * @description The dry run of a BGG import (nothing is written).
+         */
+        BggPreview: {
+            /** Collection Items */
+            collection_items: number;
+            /** Games Existing */
+            games_existing: number;
+            /** Games To Create */
+            games_to_create: number;
+            /** Me Matches */
+            me_matches: string[];
+            /** Players Existing */
+            players_existing: number;
+            /** Players To Create */
+            players_to_create: string[];
+            /** Plays Existing */
+            plays_existing: number;
+            /** Plays Found */
+            plays_found: number;
+            /** Plays To Create */
+            plays_to_create: number;
+            /** Rejected */
+            rejected: components["schemas"]["BggRejectedPlay"][];
+            /** Truncated */
+            truncated: boolean;
+            /** Unknown Me Names */
+            unknown_me_names: string[];
+            /** Username */
+            username: string;
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * BggRejectedPlay
+         * @description A BGG play that cannot be imported.
+         */
+        BggRejectedPlay: {
+            /** Play Id */
+            play_id: number | null;
+            /** Reason */
+            reason: string;
+        };
         /** BggSearchHit */
         BggSearchHit: {
             /** Already Added */
@@ -2037,6 +2174,69 @@ export interface components {
         BggSearchOut: {
             /** Items */
             items: components["schemas"]["BggSearchHit"][];
+        };
+        /**
+         * BggStatus
+         * @description Whether the server can reach BGG at all.
+         */
+        BggStatus: {
+            /** Configured */
+            configured: boolean;
+            /** Message */
+            message?: string | null;
+        };
+        /**
+         * BggSummary
+         * @description Details of a finished BGG import (``CommitReport.bgg``).
+         */
+        BggSummary: {
+            /**
+             * Games Created
+             * @default 0
+             */
+            games_created: number;
+            /**
+             * Games Skipped
+             * @default 0
+             */
+            games_skipped: number;
+            /**
+             * Games Updated
+             * @default 0
+             */
+            games_updated: number;
+            /**
+             * Players Created
+             * @default 0
+             */
+            players_created: number;
+            /**
+             * Plays Created
+             * @default 0
+             */
+            plays_created: number;
+            /**
+             * Plays Failed
+             * @default 0
+             */
+            plays_failed: number;
+            /**
+             * Plays Skipped
+             * @default 0
+             */
+            plays_skipped: number;
+            /**
+             * Plays Updated
+             * @default 0
+             */
+            plays_updated: number;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+            /** Username */
+            username: string;
         };
         /**
          * CalendarItem
@@ -2127,6 +2327,7 @@ export interface components {
          * @description The final result of a commit.
          */
         CommitReport: {
+            bgg?: components["schemas"]["BggSummary"] | null;
             /** Created */
             created: number;
             /** Failed */
@@ -2883,7 +3084,7 @@ export interface components {
          * @description Where an import comes from.
          * @enum {string}
          */
-        ImportSource: "mal" | "anilist" | "backup";
+        ImportSource: "mal" | "anilist" | "backup" | "bgg";
         /**
          * InstanceCreate
          * @description Create an instance. ``config`` is validated against the connector's schema.
@@ -6207,6 +6408,92 @@ export interface operations {
             };
         };
     };
+    commit_bgg_api_import_bgg_commit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BggImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_bgg_api_import_bgg_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BggImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BggPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bgg_status_api_import_bgg_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BggStatus"];
+                };
+            };
+        };
+    };
     commit_import_api_import_commit_post: {
         parameters: {
             query?: never;
@@ -6231,7 +6518,7 @@ export interface operations {
                     on_conflict?: "skip" | "overwrite" | "merge-newer-progress";
                     skip_unmatched?: boolean;
                     /** @enum {string} */
-                    source: "mal" | "anilist" | "backup";
+                    source: "mal" | "anilist" | "backup" | "bgg";
                     username?: string;
                 };
             };
@@ -6303,7 +6590,7 @@ export interface operations {
                     on_conflict?: "skip" | "overwrite" | "merge-newer-progress";
                     skip_unmatched?: boolean;
                     /** @enum {string} */
-                    source: "mal" | "anilist" | "backup";
+                    source: "mal" | "anilist" | "backup" | "bgg";
                     username?: string;
                 };
             };

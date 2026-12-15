@@ -1,7 +1,8 @@
 # Import and export
 
 `lumtracker.portability` moves a user's library in and out: MyAnimeList XML, AniList (JSON
-file or username) and a native JSON backup. Every route requires authentication and is scoped
+file or username) and a native JSON backup. A BoardGameGeek user's collection and plays can be
+imported into [Games](games.md) ([below](#boardgamegeek-games-and-plays)). Every route requires authentication and is scoped
 to the signed-in user; another user's import job answers `404`.
 
 | Method | Path | Purpose |
@@ -11,6 +12,9 @@ to the signed-in user; another user's import job answers `404`.
 | `POST` | `/api/import/commit` | Start importing in the background (`202` + job) |
 | `POST` | `/api/import/backup` | Restore an uploaded backup synchronously (no preview, no job) |
 | `GET` | `/api/import/jobs/{id}` | Job state, counters and the final report |
+| `GET` | `/api/import/bgg/status` | Whether the BoardGameGeek token is configured |
+| `POST` | `/api/import/bgg/preview` | BoardGameGeek dry run (JSON body) |
+| `POST` | `/api/import/bgg/commit` | Start the BoardGameGeek import (`202` + job; poll the jobs route) |
 
 Preview and commit take either `multipart/form-data` (`source`, `file`, and for commit
 `on_conflict`, `skip_unmatched`) or JSON `{"source": "anilist", "username": "...", ...}`.
@@ -72,6 +76,104 @@ local media does not have are skipped with a warning. `season_scores` (optional,
 older backups, which still import) holds the per-season scores: a restore with `overwrite`
 makes the entry's season scores exactly the backup's, `merge-newer-progress` only adds seasons
 that have no score yet, and `skip` leaves existing entries alone.
+
+### BoardGameGeek (games and plays)
+
+Imports a BGG user's **owned games** and **logged plays** into Games (not the media library).
+It needs the server's BGG token (`providers.bgg.token`, see
+[providers/bgg.md](providers/bgg.md#authentication-token-required)); the wizard says so and links
+to those docs when it is missing, and the API answers **503** with the same message. It has its
+own endpoints because the data is games, players and plays rather than media entries; progress and
+the final report use the same job machinery (`/api/import/jobs/{id}`, one import per user at a
+time, jobs private to the user who started them). The generic `/api/import/preview` rejects
+`source=bgg`.
+
+> **Unverified against the live service.** The development sandbox cannot reach
+> `boardgamegeek.com`. Everything here is tested against **hand-written XML fixtures**
+> (`backend/tests/fixtures/bgg/`) only; check an import with a small account first.
+
+Request body (preview and commit):
+
+```json
+{"username": "jeroenlam", "me_names": [], "import_collection": true, "import_plays": true,
+ "fetch_details": false, "on_conflict": "skip"}
+```
+
+* `me_names`: BGG player names or usernames (case-insensitive) that mean *you*. Empty means the
+  BGG username. A play line whose name **or** username is in the list becomes your "me" player
+  (see [games.md](games.md#the-me-player)); every other line becomes a player by name.
+* `import_collection` / `import_plays`: at least one must be on.
+* `fetch_details`: also fetch image, year, player counts and so on for each **new** game
+  through the BGG client (one request per game at 1 per second, at most 300 per import; the
+  rest keep the data from the collection/play and can be refreshed later with
+  `/api/games/{id}/refresh-bgg`). Off by default.
+* `on_conflict`: `skip` (default), `merge` (fill what is missing) or `overwrite`, for games and
+  plays that already exist (below).
+
+Data read: `/xmlapi2/collection?username=&own=1&subtype=boardgame&stats=1` and
+`/xmlapi2/plays?username=&page=N` (100 plays per page). BGG may answer **202 "queued"** for a
+collection: the client retries with backoff (2, 4, 8, 16 s, five attempts) and then fails with
+"try again later" (**502**; in a job the error appears as the job's error). An unknown user is
+**404**, a missing or rejected token **503**, BGG rate limiting **429**, other failures **502**.
+Responses of these calls are never cached. The preview and the commit each read BGG
+(the commit reads inside its job), so a long play history means a wait in the preview: the client
+sends at most one request per second.
+
+| BGG | LumTracker |
+| --- | --- |
+| collection item `objectid`, name, year, image/thumbnail, min/max players, playing time | `game.bgg_id`, `name`, `year`, `image_url`, `min_players`, `max_players`, `playing_time_minutes`; `source = bgg` |
+| play game (`objectid`, `name`) | the game by `bgg_id` (created if missing, also when it is not in the collection) |
+| play `date` | `played_at` at 12:00 UTC of that day (the calendar day stays the same in every timezone); a play without a valid date is *failed* (`no valid date`) |
+| `length` (minutes, `0` = unknown) | `duration_minutes` |
+| `location` | `location` |
+| `comments` | `notes` |
+| `quantity` > 1 | **one** play; the notes get "Logged on BoardGameGeek with quantity N; imported as one play." |
+| `incomplete` | no winner is recorded; the notes say so |
+| `nowinstats` | no winner is recorded |
+| player `name` (else `username`) | player by name, case-insensitive (existing players are reused, archived ones too; new ones are created); a name or username in `me_names` is your "me" player |
+| player `score` | `score` when numeric. Text such as `A+` is not kept. A score of `0` or empty is "no score" unless another player of that play has a non-zero score |
+| player `win` | `is_winner` |
+| `startposition`, `color`, `new`, `rating`, `userid` | not imported |
+
+Winners follow [games.md](games.md#who-won): when any player has the win flag, exactly those
+players win (everyone else is recorded as not winning). When no player has it (and the play is
+neither `nowinstats` nor `incomplete`) the usual rule applies, so the highest numeric score wins;
+for games where the lowest score wins, BGG users usually tick the win flag, otherwise fix the play
+afterwards. A play logged without players gets you as its only player. A player line without a
+name or username is skipped, and the same name twice in one play is merged into one (both with
+a warning). BGG plays carry **names, not accounts**: two different people called "Alex" become
+one player and one person under two spellings becomes two. Use the *me* names and
+[merge players](games.md#players) to fix that. Plays that are not board games (video games,
+RPG items) are skipped with a warning. Co-operative plays are not detected (BGG does not record
+it); all plays are imported as competitive.
+
+**Idempotent re-import.** No BGG id is stored on plays (no schema change). A play is
+recognised by `(game, day, set of players, location ignoring case)`. If the same key occurs N times
+in BGG and M times already in LumTracker, only N - M plays are created, so identical sessions
+logged twice on one day are kept, and importing the same history again changes nothing. If you
+edit a play's location or players in LumTracker, the next import sees it as new (the preview
+shows how many plays already exist).
+
+| `on_conflict` | Existing game | Existing play |
+| --- | --- | --- |
+| `skip` | untouched | untouched |
+| `merge` | blank fields (year, image, player counts, playing time, ...) are filled | blank duration, notes and location are filled and missing scores are added; nothing else changes |
+| `overwrite` | name, year, image, player counts and playing time are replaced by the imported values that BGG provides | duration, notes, location and the results (scores, winners) are replaced |
+
+**Preview** returns `{username, collection_items, plays_found, truncated, games_to_create,
+games_existing, players_to_create, players_existing, me_matches, unknown_me_names,
+plays_to_create, plays_existing, rejected, warnings}`. `players_to_create` is the list of new
+players (names BGG has that you do not), `me_matches` the names that mapped to you and
+`unknown_me_names` the entries of `me_names` that appear in no play (usually a typo). The
+wizard lets you edit the names and refresh the preview before starting.
+
+**Limits** (`portability/limits.py`): at most 50 `/plays` pages (5 000 plays), 5 000 collection
+items and 300 detail fetches per import. Beyond that the import keeps what it read, sets
+`truncated` and adds a warning. BGG lists plays in the order it chooses; for a history longer
+than the limit, import in several runs is not possible yet (the client supports
+`mindate`/`maxdate`, the API does not expose them). Each game and play is its own savepoint:
+a failing one is reported (`failed`) and the rest continues. The job counters count
+games, plays and rejected plays together.
 
 ### Limits
 

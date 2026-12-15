@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plays username="jeroenlam" userid="42" total="150" page="2" termsofuse="https://boardgamegeek.com/xmlapi/termsofuse">
+  <play id="1003" date="0000-00-00" quantity="1" length="30" incomplete="0" nowinstats="0" location="">
+    <item name="Pandemic" objecttype="thing" objectid="30549"><subtypes><subtype value="boardgame"/></subtypes></item>
+    <players><player username="jeroenlam" name="Jeroen" score="" win="1"/></players>
+  </play>
+  <play id="1004" date="2024-04-01" quantity="1" length="" incomplete="1" nowinstats="0" location="Club">
+    <item name="CATAN" objecttype="thing" objectid="13"><subtypes><subtype value="boardgame"/></subtypes></item>
+  </play>
+  <play id="1005" date="2024-04-02" quantity="1" length="20" incomplete="0" nowinstats="0">
+    <item name="Some Video Game" objecttype="thing" objectid="777"><subtypes><subtype value="videogame"/></subtypes></item>
+    <players><player name="Jeroen" username="jeroenlam" win="1"/></players>
+  </play>
+  <play id="1006" date="2024-04-05" quantity="1" length="45" incomplete="0" nowinstats="0" location="Home">
+    <item name="Azul" objecttype="thing" objectid="230802"><subtypes><subtype value="boardgame"/></subtypes></item>
+    <players>
+      <player username="jeroenlam" name="Jeroen" score="A+" win="0"/>
+      <player username="" name="Anna" score="12.5" win="0"/>
+      <player username="" name="ANNA" score="" win="0"/>
+      <player username="" name="" score="3" win="0"/>
+    </players>
+  </play>
+</plays>

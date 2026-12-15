@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plays username="jeroenlam" userid="42" total="150" page="1" termsofuse="https://boardgamegeek.com/xmlapi/termsofuse">
+  <play id="1001" date="2024-03-02" quantity="1" length="90" incomplete="0" nowinstats="0" location="Home">
+    <item name="CATAN" objecttype="thing" objectid="13">
+      <subtypes><subtype value="boardgame"/></subtypes>
+    </item>
+    <comments>Great game, close finish.</comments>
+    <players>
+      <player username="jeroenlam" userid="42" name="Jeroen" startposition="1" color="red" score="10" new="0" rating="0" win="1"/>
+      <player username="" userid="0" name="Anna" startposition="2" color="blue" score="7" new="1" rating="0" win="0"/>
+      <player username="" userid="0" name="bob" startposition="3" color="" score="5" new="0" rating="0" win="0"/>
+    </players>
+  </play>
+  <play id="1002" date="2024-03-09" quantity="3" length="0" incomplete="0" nowinstats="1" location="">
+    <item name="Azul" objecttype="thing" objectid="230802">
+      <subtypes><subtype value="boardgame"/></subtypes>
+    </item>
+    <comments>Three quick games.</comments>
+    <players>
+      <player username="jeroenlam" userid="42" name="Jeroen" startposition="" color="" score="0" new="0" rating="0" win="0"/>
+      <player username="" userid="0" name="Anna" startposition="" color="" score="" new="0" rating="0" win="0"/>
+    </players>
+  </play>
+</plays>

@@ -14,6 +14,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from lumtracker.models import LibraryStatus, MediaType, ProgressSource, UnitKind
+from lumtracker.portability.bgg_schemas import BggSummary
 
 BACKUP_FORMAT = "lumtracker-backup"
 BACKUP_VERSION = 1
@@ -25,6 +26,8 @@ class ImportSource(StrEnum):
     MAL = "mal"
     ANILIST = "anilist"
     BACKUP = "backup"
+    #: BoardGameGeek user data into Games (own endpoints under ``/api/import/bgg``).
+    BGG = "bgg"
 
 
 class ConflictPolicy(StrEnum):
@@ -308,6 +311,8 @@ class CommitReport(BaseModel):
     warnings: list[str]
     #: Groups of a backup that were created or received members.
     groups_restored: int = 0
+    #: Details of a BoardGameGeek import (``source = bgg``); ``None`` for other sources.
+    bgg: BggSummary | None = None
 
 
 class Counters(BaseModel):

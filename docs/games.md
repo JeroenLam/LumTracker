@@ -120,6 +120,14 @@ team}], winners: [{player_id, player_name}]}`, results ordered by rank. A rule v
 results, a player twice, rank below 1, a co-op without or with mixed outcome, ranks in a co-op) is
 a 422 with a message; an unknown or foreign `game_id` or `player_id` in a body is a 422 too.
 
+## Importing from BoardGameGeek
+
+A BGG user's owned games and logged plays can be imported through the import wizard
+(*Settings > Import and export*, source *BoardGameGeek*) or `POST /api/import/bgg/preview` and
+`/commit`. Players are created by name, results carry the score and the win flag, and your own
+name maps to the "me" player. See [import-export.md](import-export.md#boardgamegeek-games-and-plays)
+for the mapping, limits and caveats (it needs the BGG token and is fixture-tested only).
+
 ## Future work
 
 The JSON backup (`GET /api/export`, see [import-export.md](import-export.md)) does not include

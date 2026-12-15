@@ -179,6 +179,8 @@ async def _read_request(request: Request, *, allow_json: bool = True) -> _Reques
         )
     except ValueError as exc:
         raise _bad("Invalid source or on_conflict") from exc
+    if source is ImportSource.BGG:
+        raise _bad("BoardGameGeek imports use /api/import/bgg/preview and /commit")
     upload = form.get("file")
     username = str(form.get("username") or "").strip() or None
     data: bytes | None = None
