@@ -1,6 +1,73 @@
 {
   "components": {
     "schemas": {
+      "Activity": {
+        "properties": {
+          "available_years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Available Years",
+            "type": "array"
+          },
+          "frequent_opponents": {
+            "items": {
+              "$ref": "#/components/schemas/FrequentOpponent"
+            },
+            "title": "Frequent Opponents",
+            "type": "array"
+          },
+          "granularity": {
+            "enum": [
+              "month",
+              "year"
+            ],
+            "title": "Granularity",
+            "type": "string"
+          },
+          "most_played_games": {
+            "items": {
+              "$ref": "#/components/schemas/MostPlayedGame"
+            },
+            "title": "Most Played Games",
+            "type": "array"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityPoint"
+            },
+            "title": "Periods",
+            "type": "array"
+          }
+        },
+        "required": [
+          "granularity",
+          "periods",
+          "most_played_games",
+          "frequent_opponents",
+          "available_years"
+        ],
+        "title": "Activity",
+        "type": "object"
+      },
+      "ActivityPoint": {
+        "properties": {
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "period",
+          "plays"
+        ],
+        "title": "ActivityPoint",
+        "type": "object"
+      },
       "AddEntry": {
         "description": "Add a media item to the library.\n\nGive either ``media_id`` (an item LumTracker already has) or an external reference\n(``provider`` + ``external_id`` + ``media_type``), which is materialised first. Exactly\none of the two forms must be used.",
         "properties": {
@@ -2569,6 +2636,29 @@
         "title": "FranchisePartOut",
         "type": "object"
       },
+      "FrequentOpponent": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "plays"
+        ],
+        "title": "FrequentOpponent",
+        "type": "object"
+      },
       "GameCreate": {
         "additionalProperties": false,
         "description": "A game added by hand (``source = manual``).",
@@ -2691,6 +2781,46 @@
           "name"
         ],
         "title": "GameCreate",
+        "type": "object"
+      },
+      "GameOpponent": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "plays",
+          "wins",
+          "win_rate"
+        ],
+        "title": "GameOpponent",
         "type": "object"
       },
       "GameOut": {
@@ -2902,6 +3032,126 @@
           "offset"
         ],
         "title": "GamePage",
+        "type": "object"
+      },
+      "GameStats": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "average_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Score"
+          },
+          "cooperative_lost": {
+            "title": "Cooperative Lost",
+            "type": "integer"
+          },
+          "cooperative_plays": {
+            "title": "Cooperative Plays",
+            "type": "integer"
+          },
+          "cooperative_won": {
+            "title": "Cooperative Won",
+            "type": "integer"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "integer"
+          },
+          "last_played_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Played At"
+          },
+          "my_average_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Average Score"
+          },
+          "my_draws": {
+            "title": "My Draws",
+            "type": "integer"
+          },
+          "my_losses": {
+            "title": "My Losses",
+            "type": "integer"
+          },
+          "my_plays": {
+            "title": "My Plays",
+            "type": "integer"
+          },
+          "my_win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Win Rate"
+          },
+          "my_wins": {
+            "title": "My Wins",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "opponents": {
+            "items": {
+              "$ref": "#/components/schemas/GameOpponent"
+            },
+            "title": "Opponents",
+            "type": "array"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_id",
+          "name",
+          "archived",
+          "plays",
+          "my_plays",
+          "my_wins",
+          "my_losses",
+          "my_draws",
+          "my_win_rate",
+          "cooperative_plays",
+          "cooperative_won",
+          "cooperative_lost",
+          "average_score",
+          "my_average_score",
+          "opponents",
+          "last_played_at"
+        ],
+        "title": "GameStats",
         "type": "object"
       },
       "GameUpdate": {
@@ -3142,6 +3392,55 @@
           }
         },
         "title": "GamesRestored",
+        "type": "object"
+      },
+      "GamesStatsOut": {
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/Activity"
+          },
+          "by_game": {
+            "items": {
+              "$ref": "#/components/schemas/GameStats"
+            },
+            "title": "By Game",
+            "type": "array"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/StatsFilters"
+          },
+          "has_me": {
+            "title": "Has Me",
+            "type": "boolean"
+          },
+          "head_to_head": {
+            "items": {
+              "$ref": "#/components/schemas/HeadToHead"
+            },
+            "title": "Head To Head",
+            "type": "array"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerStats"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/StatsTotals"
+          }
+        },
+        "required": [
+          "filters",
+          "has_me",
+          "totals",
+          "head_to_head",
+          "by_game",
+          "players",
+          "activity"
+        ],
+        "title": "GamesStatsOut",
         "type": "object"
       },
       "GroupCreate": {
@@ -3436,6 +3735,136 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HeadToHead": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "best_streak_me": {
+            "title": "Best Streak Me",
+            "type": "integer"
+          },
+          "best_streak_them": {
+            "title": "Best Streak Them",
+            "type": "integer"
+          },
+          "competitive_plays": {
+            "title": "Competitive Plays",
+            "type": "integer"
+          },
+          "cooperative_lost": {
+            "title": "Cooperative Lost",
+            "type": "integer"
+          },
+          "cooperative_plays": {
+            "title": "Cooperative Plays",
+            "type": "integer"
+          },
+          "cooperative_won": {
+            "title": "Cooperative Won",
+            "type": "integer"
+          },
+          "current_streak": {
+            "title": "Current Streak",
+            "type": "integer"
+          },
+          "decided_plays": {
+            "title": "Decided Plays",
+            "type": "integer"
+          },
+          "draws": {
+            "title": "Draws",
+            "type": "integer"
+          },
+          "last_played_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Played At"
+          },
+          "my_win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Win Rate"
+          },
+          "my_wins": {
+            "title": "My Wins",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "neither": {
+            "title": "Neither",
+            "type": "integer"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "plays_together": {
+            "title": "Plays Together",
+            "type": "integer"
+          },
+          "their_win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Their Win Rate"
+          },
+          "their_wins": {
+            "title": "Their Wins",
+            "type": "integer"
+          },
+          "undecided": {
+            "title": "Undecided",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "archived",
+          "plays_together",
+          "competitive_plays",
+          "decided_plays",
+          "my_wins",
+          "their_wins",
+          "draws",
+          "neither",
+          "undecided",
+          "my_win_rate",
+          "their_win_rate",
+          "cooperative_plays",
+          "cooperative_won",
+          "cooperative_lost",
+          "current_streak",
+          "best_streak_me",
+          "best_streak_them",
+          "last_played_at"
+        ],
+        "title": "HeadToHead",
         "type": "object"
       },
       "HomeOut": {
@@ -5044,6 +5473,29 @@
         "title": "ModuleOut",
         "type": "object"
       },
+      "MostPlayedGame": {
+        "properties": {
+          "game_id": {
+            "title": "Game Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_id",
+          "name",
+          "plays"
+        ],
+        "title": "MostPlayedGame",
+        "type": "object"
+      },
       "NewMember": {
         "properties": {
           "entry_id": {
@@ -5832,6 +6284,115 @@
           "play_count"
         ],
         "title": "PlayerOut",
+        "type": "object"
+      },
+      "PlayerStats": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "average_rank": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Rank"
+          },
+          "average_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Score"
+          },
+          "competitive_plays": {
+            "title": "Competitive Plays",
+            "type": "integer"
+          },
+          "cooperative_lost": {
+            "title": "Cooperative Lost",
+            "type": "integer"
+          },
+          "cooperative_plays": {
+            "title": "Cooperative Plays",
+            "type": "integer"
+          },
+          "cooperative_won": {
+            "title": "Cooperative Won",
+            "type": "integer"
+          },
+          "draws": {
+            "title": "Draws",
+            "type": "integer"
+          },
+          "is_me": {
+            "title": "Is Me",
+            "type": "boolean"
+          },
+          "losses": {
+            "title": "Losses",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "undecided": {
+            "title": "Undecided",
+            "type": "integer"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plays",
+          "competitive_plays",
+          "wins",
+          "losses",
+          "draws",
+          "undecided",
+          "win_rate",
+          "cooperative_plays",
+          "cooperative_won",
+          "cooperative_lost",
+          "player_id",
+          "name",
+          "is_me",
+          "archived",
+          "average_score",
+          "average_rank"
+        ],
+        "title": "PlayerStats",
         "type": "object"
       },
       "PlayerUpdate": {
@@ -7271,6 +7832,55 @@
         "title": "StatTotalsOut",
         "type": "object"
       },
+      "StatsFilters": {
+        "properties": {
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          },
+          "include_archived": {
+            "title": "Include Archived",
+            "type": "boolean"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "year",
+          "game_id",
+          "player_id",
+          "include_archived"
+        ],
+        "title": "StatsFilters",
+        "type": "object"
+      },
       "StatsOut": {
         "description": "Aggregate library numbers.",
         "properties": {
@@ -7324,6 +7934,96 @@
           "minutes_watched"
         ],
         "title": "StatsOut",
+        "type": "object"
+      },
+      "StatsTotals": {
+        "properties": {
+          "cooperative_lost": {
+            "title": "Cooperative Lost",
+            "type": "integer"
+          },
+          "cooperative_plays": {
+            "title": "Cooperative Plays",
+            "type": "integer"
+          },
+          "cooperative_won": {
+            "title": "Cooperative Won",
+            "type": "integer"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "hours_played": {
+            "title": "Hours Played",
+            "type": "number"
+          },
+          "my_competitive_plays": {
+            "title": "My Competitive Plays",
+            "type": "integer"
+          },
+          "my_draws": {
+            "title": "My Draws",
+            "type": "integer"
+          },
+          "my_losses": {
+            "title": "My Losses",
+            "type": "integer"
+          },
+          "my_plays": {
+            "title": "My Plays",
+            "type": "integer"
+          },
+          "my_undecided": {
+            "title": "My Undecided",
+            "type": "integer"
+          },
+          "my_win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Win Rate"
+          },
+          "my_wins": {
+            "title": "My Wins",
+            "type": "integer"
+          },
+          "players": {
+            "title": "Players",
+            "type": "integer"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "plays_with_duration": {
+            "title": "Plays With Duration",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plays",
+          "games",
+          "players",
+          "hours_played",
+          "plays_with_duration",
+          "my_plays",
+          "my_competitive_plays",
+          "my_wins",
+          "my_losses",
+          "my_draws",
+          "my_undecided",
+          "my_win_rate",
+          "cooperative_plays",
+          "cooperative_won",
+          "cooperative_lost"
+        ],
+        "title": "StatsTotals",
         "type": "object"
       },
       "StatusOut": {
@@ -10038,6 +10738,108 @@
           }
         },
         "summary": "Search Bgg",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/games/stats": {
+      "get": {
+        "description": "Win/loss statistics, head to head against the \"me\" player; see docs/games-stats.md.",
+        "operationId": "stats_api_games_stats_get",
+        "parameters": [
+          {
+            "description": "Calendar year (UTC).",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2200,
+                  "minimum": 1900,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Calendar year (UTC).",
+              "title": "Year"
+            }
+          },
+          {
+            "description": "Only plays of this game.",
+            "in": "query",
+            "name": "game_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of this game.",
+              "title": "Game Id"
+            }
+          },
+          {
+            "description": "Only plays this player took part in.",
+            "in": "query",
+            "name": "player_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays this player took part in.",
+              "title": "Player Id"
+            }
+          },
+          {
+            "description": "Include archived games and players (default true).",
+            "in": "query",
+            "name": "include_archived",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Include archived games and players (default true).",
+              "title": "Include Archived",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GamesStatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stats",
         "tags": [
           "games"
         ]
