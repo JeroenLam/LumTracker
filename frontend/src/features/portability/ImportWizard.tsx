@@ -42,7 +42,11 @@ export function ImportWizard({ pollMs }: { pollMs?: number }) {
       <p className="mb-3 text-sm text-slate-500">{TITLES[step.name]}</p>
       {step.name === "source" && (
         <>
-          <SourceStep busy={preview.isPending} onPreview={runPreview} />
+          <SourceStep
+            busy={preview.isPending}
+            onPreview={runPreview}
+            onBggStarted={(jobId) => setStep({ name: "progress", jobId })}
+          />
           {preview.isError && <ErrorMessage error={preview.error} className="mt-3" />}
         </>
       )}

@@ -6,6 +6,9 @@ export type ImportReport = Schema["ImportReport"];
 export type CommitReport = Schema["CommitReport"];
 export type Job = Schema["ImportJobOut"];
 export type Counters = Schema["Counters"];
+export type BggRequest = Schema["BggImportRequest"];
+export type BggPreview = Schema["BggPreview"];
+export type BggStatus = Schema["BggStatus"];
 
 /** The user's choice of what to import; either a file or an AniList username. */
 export type ImportInput =
@@ -59,6 +62,33 @@ export function useCommit() {
   });
 }
 
+const json = (body: unknown): RequestInit => ({
+  method: "POST",
+  credentials: "same-origin",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+/** Whether the server has a BoardGameGeek token (the BGG import needs one). */
+export function useBggStatus() {
+  return useQuery({
+    queryKey: ["import-bgg-status"],
+    queryFn: () => send<BggStatus>("/api/import/bgg/status", { credentials: "same-origin" }),
+  });
+}
+
+export function useBggPreview() {
+  return useMutation({
+    mutationFn: (request: BggRequest) => send<BggPreview>("/api/import/bgg/preview", json(request)),
+  });
+}
+
+export function useBggCommit() {
+  return useMutation({
+    mutationFn: (request: BggRequest) => send<Job>("/api/import/bgg/commit", json(request)),
+  });
+}
+
 export const isActive = (job: Pick<Job, "state"> | undefined) =>
   job !== undefined && (job.state === "pending" || job.state === "running");
 
@@ -70,7 +100,10 @@ export function useJob(jobId: string | null, pollMs = 1000) {
     enabled: jobId !== null,
     queryFn: async () => {
       const job = await send<Job>(`/api/import/jobs/${jobId}`, { credentials: "same-origin" });
-      if (!isActive(job)) void qc.invalidateQueries({ queryKey: ["library"] });
+      if (!isActive(job)) {
+        void qc.invalidateQueries({ queryKey: ["library"] });
+        void qc.invalidateQueries({ queryKey: ["games"] });
+      }
       return job;
     },
     refetchInterval: (query) => (query.state.error || !isActive(query.state.data) ? false : pollMs),

@@ -362,3 +362,139 @@ describe("import wizard", () => {
     expect(polls).toBe(3); // polling stopped
   });
 });
+
+describe("BoardGameGeek import", () => {
+  const bggPreview = {
+    username: "jeroenlam",
+    collection_items: 3,
+    plays_found: 5,
+    truncated: false,
+    games_to_create: 3,
+    games_existing: 0,
+    players_to_create: ["Anna", "bob"],
+    players_existing: 0,
+    me_matches: ["jeroenlam"],
+    unknown_me_names: ["ghost"],
+    plays_to_create: 4,
+    plays_existing: 0,
+    rejected: [{ play_id: 1003, reason: "no valid date" }],
+    warnings: ["5 BGG plays are not board games and were skipped"],
+  };
+  const bggReport = {
+    source: "bgg",
+    total: 8,
+    created: 7,
+    updated: 0,
+    skipped: 0,
+    unmatched: 0,
+    failed: 1,
+    problems: [],
+    warnings: [],
+    bgg: {
+      username: "jeroenlam",
+      games_created: 3,
+      games_updated: 0,
+      games_skipped: 0,
+      players_created: 2,
+      plays_created: 4,
+      plays_updated: 0,
+      plays_skipped: 0,
+      plays_failed: 1,
+      truncated: false,
+    },
+  };
+
+  it("previews, maps the me name, and imports", async () => {
+    const { calls } = mockApi({
+      ...auth,
+      "GET /api/import/bgg/status": { status: 200, body: { configured: true, message: null } },
+      "POST /api/import/bgg/preview": { status: 200, body: bggPreview },
+      "POST /api/import/bgg/commit": { status: 202, body: job("pending", 0) },
+      "GET /api/import/jobs/job1": {
+        status: 200,
+        body: job("done", 8, { counters: counters(8), report: bggReport }),
+      },
+      "GET /api/library": { status: 200, body: { items: [], total: 0, limit: 50, offset: 0 } },
+    });
+    renderApp("/settings/import-export");
+    const u = userEvent.setup();
+    await screen.findByRole("heading", { name: "Import" });
+    await u.click(screen.getByRole("radio", { name: /BoardGameGeek/ }));
+    await u.type(await screen.findByLabelText("BoardGameGeek username"), " jeroenlam ");
+    expect(screen.getByRole("link", { name: /Powered by BoardGameGeek/ })).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Preview BoardGameGeek import" }));
+
+    const counts = await screen.findByLabelText("BoardGameGeek preview");
+    expect(within(counts).getByText("Plays to add").nextSibling).toHaveTextContent("4");
+    expect(screen.getByText(/Anna, bob/)).toBeInTheDocument();
+    expect(screen.getByText(/Not found in any play: ghost/)).toBeInTheDocument();
+    await u.click(screen.getByText("Plays that cannot be imported (1)"));
+    expect(screen.getByText(/no valid date/)).toBeVisible();
+
+    // The "me" names default to the BGG username and can be changed, then previewed again.
+    const me = screen.getByLabelText("Your names on BoardGameGeek");
+    expect(me).toHaveValue("jeroenlam");
+    await u.clear(me);
+    await u.type(me, "Jeroen, jeroenlam");
+    await u.click(screen.getByRole("button", { name: "Update preview" }));
+    await u.click(screen.getByRole("radio", { name: /Merge/ }));
+    await u.click(screen.getByRole("button", { name: "Start import" }));
+
+    expect(await screen.findByText("Import finished")).toBeInTheDocument();
+    expect(screen.getByText(/3 games and 4 plays added, 2 new players/)).toBeInTheDocument();
+    const previews = calls.filter((c) => c.key === "POST /api/import/bgg/preview");
+    expect(previews).toHaveLength(2);
+    expect(previews[0]?.body).toEqual({
+      username: "jeroenlam",
+      me_names: [],
+      import_collection: true,
+      import_plays: true,
+      fetch_details: false,
+      on_conflict: "skip",
+    });
+    expect(previews[1]?.body).toMatchObject({ me_names: ["Jeroen", "jeroenlam"] });
+    expect(calls.find((c) => c.key === "POST /api/import/bgg/commit")?.body).toMatchObject({
+      username: "jeroenlam",
+      me_names: ["Jeroen", "jeroenlam"],
+      on_conflict: "merge",
+    });
+  });
+
+  it("says so when the server has no BoardGameGeek token", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/import/bgg/status": {
+        status: 200,
+        body: { configured: false, message: "BoardGameGeek requires an access token" },
+      },
+    });
+    renderApp("/settings/import-export");
+    const u = userEvent.setup();
+    await screen.findByRole("heading", { name: "Import" });
+    await u.click(screen.getByRole("radio", { name: /BoardGameGeek/ }));
+    expect(await screen.findByRole("status")).toHaveTextContent(/no BoardGameGeek token/);
+    expect(screen.getByRole("link", { name: /BoardGameGeek setup/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("docs/providers/bgg.md"),
+    );
+    expect(screen.queryByLabelText("BoardGameGeek username")).not.toBeInTheDocument();
+  });
+
+  it("shows a BoardGameGeek error from the preview", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/import/bgg/status": { status: 200, body: { configured: true, message: null } },
+      "POST /api/import/bgg/preview": {
+        status: 404,
+        body: { error: { code: "not_found", message: "BoardGameGeek does not know this username" } },
+      },
+    });
+    renderApp("/settings/import-export");
+    const u = userEvent.setup();
+    await screen.findByRole("heading", { name: "Import" });
+    await u.click(screen.getByRole("radio", { name: /BoardGameGeek/ }));
+    await u.type(await screen.findByLabelText("BoardGameGeek username"), "nobody");
+    await u.click(screen.getByRole("button", { name: "Preview BoardGameGeek import" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("does not know this username");
+  });
+});

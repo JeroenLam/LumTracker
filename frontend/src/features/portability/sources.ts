@@ -4,14 +4,14 @@ export type ImportSource = Schema["ImportSource"];
 export type ConflictPolicy = "skip" | "overwrite" | "merge-newer-progress";
 
 /** What the user picks first; `source` is what the backend is told. */
-export type SourceChoice = "mal" | "anilist-file" | "anilist-user" | "backup";
+export type SourceChoice = "mal" | "anilist-file" | "anilist-user" | "backup" | "bgg";
 
 export interface SourceOption {
   id: SourceChoice;
   label: string;
   source: ImportSource;
-  /** `file` shows a file picker, `username` a text box. */
-  input: "file" | "username";
+  /** `file` shows a file picker, `username` a text box, `bgg` the BoardGameGeek form. */
+  input: "file" | "username" | "bgg";
   accept?: string;
   hint: string;
 }
@@ -47,6 +47,13 @@ export const SOURCES: readonly SourceOption[] = [
     input: "file",
     accept: ".json,.gz,application/json",
     hint: "A backup downloaded from this page. Restores scores, dates, notes and consumed episodes.",
+  },
+  {
+    id: "bgg",
+    label: "BoardGameGeek (games and plays)",
+    source: "bgg",
+    input: "bgg",
+    hint: "Imports the owned games and the logged plays of a BoardGameGeek user into Games.",
   },
 ];
 
