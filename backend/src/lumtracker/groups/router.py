@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -153,43 +154,67 @@ class GroupedPage(BaseModel):
     offset: int
 
 
-async def _group_out(
+async def _groups_out(
     session: AsyncSession,
-    group: LibraryGroup,
+    groups: Sequence[LibraryGroup],
     language: TitleLanguage,
     *,
-    preloaded: dict[int, LibraryEntry] | None = None,
-    only: set[int] | None = None,
-) -> GroupOut:
-    entries = preloaded or await service.entries_by_id(session, [m.entry_id for m in group.members])
-    members = [(m, entries[m.entry_id]) for m in group.members if m.entry_id in entries]
-    outs = await units_out_for(session, {e.media_id: e.media for _, e in members}.values())
-    progress = service.aggregate_progress((e for _, e in members), outs)
-    cover = group.cover_media_id
-    cover_entry = next((e for _, e in members if e.media_id == cover), None) if cover else None
-    if cover_entry is None and members:
-        cover_entry = members[0][1]
-    shown = [(m, e) for m, e in members if only is None or e.id in only]
-    out = GroupOut(
-        id=group.id,
-        name=group.name,
-        cover_media_id=group.cover_media_id,
-        cover_url=EntryOut.of(cover_entry, language).media.cover_url if cover_entry else None,
-        member_count=len(members),
-        completed_members=sum(1 for _, e in members if e.status == LibraryStatus.COMPLETED),
-        completed_units=progress.completed_units,
-        total_units=progress.total_units,
-        unknown_total_members=progress.unknown_total_members,
-        members=[
-            GroupMemberOut(position=m.position, label=m.label, entry=EntryOut.of(e, language))
-            for m, e in shown
-        ],
-        created_at=group.created_at,
-        updated_at=group.updated_at,
+    only: Mapping[int, set[int]] | None = None,
+) -> list[GroupOut]:
+    """Build the output of many groups with a constant number of queries.
+
+    Entries, released-unit counts and season rows are loaded once for all groups together.
+    ``only`` maps a group id to the entry ids to list (default: every member).
+    """
+    entries = await service.entries_by_id(
+        session, [m.entry_id for g in groups for m in g.members]
     )
-    # Season rows for series members (one batched lookup per group).
-    await attach_derived(session, [m.entry for m in out.members])
-    return out
+    per_group = [
+        (g, [(m, entries[m.entry_id]) for m in g.members if m.entry_id in entries])
+        for g in groups
+    ]
+    outs = await units_out_for(
+        session, {e.media_id: e.media for _, members in per_group for _, e in members}.values()
+    )
+    result: list[GroupOut] = []
+    for group, members in per_group:
+        progress = service.aggregate_progress((e for _, e in members), outs)
+        cover = group.cover_media_id
+        cover_entry = next((e for _, e in members if e.media_id == cover), None) if cover else None
+        if cover_entry is None and members:
+            cover_entry = members[0][1]
+        keep = only.get(group.id) if only is not None else None
+        shown = [(m, e) for m, e in members if keep is None or e.id in keep]
+        result.append(
+            GroupOut(
+                id=group.id,
+                name=group.name,
+                cover_media_id=group.cover_media_id,
+                cover_url=EntryOut.of(cover_entry, language).media.cover_url
+                if cover_entry
+                else None,
+                member_count=len(members),
+                completed_members=sum(1 for _, e in members if e.status == LibraryStatus.COMPLETED),
+                completed_units=progress.completed_units,
+                total_units=progress.total_units,
+                unknown_total_members=progress.unknown_total_members,
+                members=[
+                    GroupMemberOut(position=m.position, label=m.label, entry=EntryOut.of(e, language))
+                    for m, e in shown
+                ],
+                created_at=group.created_at,
+                updated_at=group.updated_at,
+            )
+        )
+    # Season rows for series members (one batched lookup for all groups).
+    await attach_derived(session, [m.entry for out in result for m in out.members])
+    return result
+
+
+async def _group_out(
+    session: AsyncSession, group: LibraryGroup, language: TitleLanguage
+) -> GroupOut:
+    return (await _groups_out(session, [group], language))[0]
 
 
 async def _owned(session: AsyncSession, user: User, group_id: int) -> LibraryGroup:
@@ -209,7 +234,7 @@ async def list_groups(
 ) -> GroupList:
     """All of the user's groups (by name) with members and aggregate progress."""
     groups = await service.list_groups(session, user.id)
-    return GroupList(items=[await _group_out(session, g, language) for g in groups])
+    return GroupList(items=await _groups_out(session, groups, language))
 
 
 @router.get("/library", response_model=GroupedPage)
@@ -257,13 +282,18 @@ async def grouped_library(
         elif link.group_id not in placed:
             placed.add(link.group_id)
             slots.append(link.group_id)
-    items: list[GroupedGroupItem | GroupedEntryItem] = []
-    for slot in slots[offset : offset + limit]:
-        if isinstance(slot, int):
-            out = await _group_out(session, groups[slot], language, only=matching[slot])
-            items.append(GroupedGroupItem(group=out))
-        else:
-            items.append(GroupedEntryItem(entry=EntryOut.of(slot, language)))
+    page = slots[offset : offset + limit]
+    page_groups = [groups[s] for s in page if isinstance(s, int)]
+    outs = {
+        out.id: out
+        for out in await _groups_out(session, page_groups, language, only=matching)
+    }
+    items: list[GroupedGroupItem | GroupedEntryItem] = [
+        GroupedGroupItem(group=outs[slot])
+        if isinstance(slot, int)
+        else GroupedEntryItem(entry=EntryOut.of(slot, language))
+        for slot in page
+    ]
     await attach_derived(session, [i.entry for i in items if isinstance(i, GroupedEntryItem)])
     return GroupedPage(items=items, total=len(slots), limit=limit, offset=offset)
 
