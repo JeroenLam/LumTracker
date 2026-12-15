@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- BoardGameGeek source for adding games (no API or UI yet): `lumtracker.games.bgg` with `BggClient.search` / `get` (XML API 2, base games and optionally expansions; name, year, images, players, playing time, weight, designers, categories, description), `get_bgg_client(settings)`, and `LUMTRACKER_PROVIDERS__BGG__TOKEN` (bearer token; a missing or rejected token is a clear config error and manual game creation keeps working). The shared HTTP client gained `get_text` (XML bodies, 202 "queued" retries) and `auth_statuses`. See `docs/providers/bgg.md`.
 - Games data model (no API or UI yet): per-user `game`, `player`, `play` and `play_result` tables (migration `0017_games`), a lazily created non-deletable "me" player, and play rules in `lumtracker.games.service` (a result per player, ties allowed, shared outcome for cooperative plays, winners derived from explicit winner, then rank, then score). See `docs/games.md`.
 - Module switcher in the desktop sidebar and the mobile More sheet (it opens the same screen in the other module); the last used module is remembered per browser.
 - Settings > General > Modules: hide the modules you do not use. A hidden module leaves the switcher and its URLs open the first module that is left.

@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<!DOCTYPE items [
+  <!ENTITY a "aaaaaaaaaa">
+  <!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">
+  <!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;">
+]>
+<items><item type="boardgame" id="13"><name type="primary" value="&c;"/></item></items>
