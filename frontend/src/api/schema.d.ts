@@ -5481,6 +5481,8 @@ export interface operations {
             query?: {
                 /** @description Count the statuses (and total) of this type only. */
                 type?: components["schemas"]["MediaType"] | null;
+                /** @description Count the per-type numbers (`by_type`) of this status only. */
+                status?: components["schemas"]["LibraryStatus"] | null;
             };
             header?: never;
             path?: never;

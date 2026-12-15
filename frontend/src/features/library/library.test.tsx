@@ -142,6 +142,40 @@ describe("library page", () => {
     expect(statsCalls.at(-1)!.searchParams.get("type")).toBe("manga");
   });
 
+  it("narrows the type chip counts to the selected status", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/library": page([entry(1)]),
+      "GET /api/library/stats": (req) => {
+        const status = new URL(req.url).searchParams.get("status");
+        return {
+          status: 200,
+          body: {
+            ...stats.body,
+            by_type:
+              status === "paused"
+                ? { anime: 6, manga: 3, movie: 2 }
+                : stats.body.by_type,
+          },
+        };
+      },
+    });
+    renderApp("/library?status=paused");
+    const chips = await screen.findByRole("group", { name: "Media type" });
+    await waitFor(() =>
+      expect(
+        within(chips).getByRole("button", { name: /Anime/ }),
+      ).toHaveTextContent("6"),
+    );
+    // "All" is the sum of the per-type counts, so the chips add up to the status tab.
+    expect(
+      within(chips).getByRole("button", { name: /^All/ }),
+    ).toHaveTextContent("11");
+    expect(
+      within(chips).getByRole("button", { name: /Movies/ }),
+    ).toHaveTextContent("2");
+  });
+
   it("tints each card by the entry status", async () => {
     mockApi({
       ...auth,

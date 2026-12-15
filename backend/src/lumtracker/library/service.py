@@ -594,13 +594,18 @@ class LibraryStats:
 
 
 async def stats(
-    session: AsyncSession, user_id: int, media_type: MediaType | None = None
+    session: AsyncSession,
+    user_id: int,
+    media_type: MediaType | None = None,
+    status: LibraryStatus | None = None,
 ) -> LibraryStats:
     """Counts per status/type, mean score and consumption totals.
 
-    ``media_type`` narrows the status counts (and ``total``) to one type, so the library's
-    status tabs can follow the type filter. The per-type counts, scores and consumption
-    totals always cover the whole library, so the type chips keep showing every type.
+    The two count tables are faceted like the library's own filters: ``by_status`` (and
+    ``total``) follow the selected ``media_type``, and ``by_type`` follows the selected
+    ``status``, so the status tabs and the type chips always add up to the list on screen.
+    Neither narrows itself, which keeps every tab and chip visible. Scores and consumption
+    totals always cover the whole library.
     """
     by_status = {s.value: 0 for s in LibraryStatus}
     status_stmt = select(LibraryEntry.status, func.count()).where(LibraryEntry.user_id == user_id)
@@ -608,11 +613,11 @@ async def stats(
         status_stmt = status_stmt.join(Media, Media.id == LibraryEntry.media_id).where(
             Media.media_type == media_type
         )
-    for status, n in await session.execute(status_stmt.group_by(LibraryEntry.status)):
-        by_status[status.value] = n
+    for st, n in await session.execute(status_stmt.group_by(LibraryEntry.status)):
+        by_status[st.value] = n
     by_type: dict[str, int] = {}
     consumed: dict[str, int] = {}
-    for mtype, n, progress in await session.execute(
+    type_stmt = (
         select(
             Media.media_type,
             func.count(),
@@ -620,10 +625,16 @@ async def stats(
         )
         .join(Media, Media.id == LibraryEntry.media_id)
         .where(LibraryEntry.user_id == user_id)
-        .group_by(Media.media_type)
-    ):
-        by_type[mtype.value] = n
+    )
+    for mtype, n, progress in await session.execute(type_stmt.group_by(Media.media_type)):
         consumed[mtype.value] = int(progress)
+        if status is None:
+            by_type[mtype.value] = n
+    if status is not None:
+        for mtype, n, _ in await session.execute(
+            type_stmt.where(LibraryEntry.status == status).group_by(Media.media_type)
+        ):
+            by_type[mtype.value] = n
     mean = await session.scalar(
         select(func.avg(LibraryEntry.score)).where(
             LibraryEntry.user_id == user_id, LibraryEntry.score.is_not(None)

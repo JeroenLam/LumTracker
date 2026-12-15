@@ -468,9 +468,13 @@ async def library_stats(
         MediaType | None,
         Query(alias="type", description="Count the statuses (and total) of this type only."),
     ] = None,
+    status: Annotated[
+        LibraryStatus | None,
+        Query(description="Count the per-type numbers (`by_type`) of this status only."),
+    ] = None,
 ) -> StatsOut:
     """Counts per status and type, mean score and consumption totals."""
-    s = await service.stats(session, user.id, media_type)
+    s = await service.stats(session, user.id, media_type, status)
     return StatsOut(
         total=s.total,
         by_status=s.by_status,

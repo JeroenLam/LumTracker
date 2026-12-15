@@ -7,11 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-11
+## [0.2.0] - 2026-12-15
 
 ### Added
 
 - Stats per category: `GET /api/stats` takes an optional `type` (media type) that scopes every figure to it and returns a per-type `categories` summary (entries, units, minutes, mean score). The stats page has a media type chip strip (`?type=`, combined with the period): *All* shows a *By category* table, a type tab shows its charts and hides irrelevant figures (no minutes for manga, no chapters for anime). Watch time is now shown as days, hours and minutes (`3d 4h 12m`). See `docs/stats.md` and `docs/ui-stats.md`.
+
+### Changed
+
+- Library: the status tabs and the media type chips now count against each other, so the numbers always match the list. Selecting a media type narrows the status counts (and the status "All"), and selecting a status narrows the type counts: with *Paused* selected the type chips show how many paused entries each type has, and "All" is their sum. `GET /api/library/stats` takes optional `type` and `status` filters for this (the filter never narrows its own facet, so every tab and chip stays visible).
+- Release 0.2.0.
+
+## [0.1.0] - 2026-12-11
+
+### Added
+
 - Movie franchises: the TMDB provider reads a movie's collection (`belongs_to_collection`, `GET /collection/{id}`) and relates consecutive parts, ordered by release date with undated parts last, as `sequel`/`prequel`, so movie sequels such as the Matrix or Captain America films group into a franchise. Existing movies get the relations on their next metadata refresh or a forced refresh; no migration. Series are unchanged. See `docs/providers/tmdb.md` and `docs/franchise.md`.
 - Home: the *Continue* section is split per media type (Anime, Movies, Series, Manga; empty types hidden, with counts) and the `limit` of `GET /api/home` now applies per type, so a manga backlog cannot starve anime. *Coming up this week* lists releases of every entry except dropped ones (before: current only). Library cards are tinted by status: completed slightly green, paused slightly orange, dropped slightly red, planning slightly lighter, current unchanged (light and dark mode, grid, list and mobile). See `docs/home.md` and `docs/ui-library.md`.
 - Library: a *Per page* choice (24, 48, 100 or 200) in the toolbar and the mobile *Filter and sort* sheet, saved in the `lumtracker_library` cookie as `pageSize` (unknown values fall back to 24; `?limit=` overrides it for one view). It applies to the plain, franchise and my-groups listings, resets to page 1 when changed, and the pagination reads e.g. "1–100 of 292 entries". The size is part of the query keys used by the prefetcher. See `docs/ui-library.md`.

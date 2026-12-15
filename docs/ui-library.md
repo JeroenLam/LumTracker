@@ -4,9 +4,11 @@
 signed-in user's entries from `GET /api/library`.
 
 * **Tabs** per status plus "All"; counts come from `GET /api/library/stats` (`by_status`,
-  `total`). They follow the selected media type (`?type=` narrows the status counts and the
-  total to that type); the type chips keep counting the whole library, and the other filters
-  (text, genre, hide completed) do not change the counts.
+  `total`). The status tabs and the media type chips count against each other, so the numbers
+  match the list: `?type=` narrows the status counts and the status "All" to that type, and
+  `?status=` narrows the type counts to that status (with *Paused* selected the chips show the
+  paused entries per type and "All" is their sum). A facet never narrows itself, so every tab
+  and chip stays visible; the text, genre and hide-completed filters do not change the counts.
 * **Filters**: media type (one option per `MEDIA_TYPES` entry, so a new type only needs
   config), debounced title text (`q`), genre (free text with suggestions from the loaded
   page; the API has no genre list endpoint), sort key and direction, pagination (24 per

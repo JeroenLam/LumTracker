@@ -422,6 +422,32 @@ def test_stats_status_counts_follow_the_type_filter(auth_client: TestClient, see
     assert auth_client.get("/api/library/stats", params={"type": "nope"}).status_code == 422
 
 
+def test_stats_type_counts_follow_the_status_filter(auth_client: TestClient, seed: Seed) -> None:
+    populate(auth_client, seed)
+    everything = auth_client.get("/api/library/stats").json()
+    for status, n in everything["by_status"].items():
+        scoped = auth_client.get("/api/library/stats", params={"status": status}).json()
+        # The type counts add up to the entries of that status (what the list shows)...
+        assert sum(scoped["by_type"].values()) == n
+        # ...and the status counts are not narrowed by the status itself.
+        assert (
+            scoped["by_status"] == everything["by_status"]
+            and scoped["total"] == everything["total"]
+        )
+    # Both facets together: statuses by type, types by status.
+    both = auth_client.get(
+        "/api/library/stats", params={"type": "anime", "status": "current"}
+    ).json()
+    assert both["total"] == 2
+    assert both["by_type"] == {
+        k: v
+        for k, v in auth_client.get("/api/library/stats", params={"status": "current"})
+        .json()["by_type"]
+        .items()
+    }
+    assert auth_client.get("/api/library/stats", params={"status": "nope"}).status_code == 422
+
+
 # --- isolation ------------------------------------------------------------------------
 
 

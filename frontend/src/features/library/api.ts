@@ -9,7 +9,13 @@ import { AUTH_KEY, type AuthStatus } from "@/auth/useAuth";
 import { enqueue } from "@/pwa/offlineQueue";
 import { setUnreachable } from "@/pwa/useOnline";
 import type { LibraryParams } from "./params";
-import { GROUPS_KEY, LIBRARY_KEY as KEY, flatQuery, franchiseQuery, statsQuery } from "./queries";
+import {
+  GROUPS_KEY,
+  LIBRARY_KEY as KEY,
+  flatQuery,
+  franchiseQuery,
+  statsQuery,
+} from "./queries";
 import { unitsTotal } from "./progress";
 
 export type Entry = Schema["EntryOut"];
@@ -84,9 +90,12 @@ export function useLibraryFranchises(p: LibraryParams) {
   return useQuery({ ...franchiseQuery(p), enabled: p.group });
 }
 
-/** Status tab counts, for one media type when `type` is set (kept while the next type loads). */
-export function useLibraryStats(type = "") {
-  return useQuery({ ...statsQuery(type), placeholderData: keepPreviousData });
+/** Counts for the status tabs and type chips, each following the other's selection. */
+export function useLibraryStats(type = "", status = "") {
+  return useQuery({
+    ...statsQuery(type, status),
+    placeholderData: keepPreviousData,
+  });
 }
 
 /**

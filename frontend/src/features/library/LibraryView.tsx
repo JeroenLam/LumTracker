@@ -98,9 +98,7 @@ function PageSizeSelect({
     <select
       aria-label="Per page"
       value={value}
-      onChange={(e) =>
-        onChange(Number(e.target.value) as PageSize)
-      }
+      onChange={(e) => onChange(Number(e.target.value) as PageSize)}
       className={field}
     >
       {PAGE_SIZES.map((n) => (
@@ -168,7 +166,7 @@ export function LibraryView() {
   // Both hooks share the page/filter state; only the active one is fetched.
   const customGroups = useGroupedLibrary(params);
   const list = params.groups ? customGroups : params.group ? grouped : flat;
-  const stats = useLibraryStats(params.type);
+  const stats = useLibraryStats(params.type, params.status);
   const update = useUpdateEntry();
   const online = useOnline();
   const client = useQueryClient();
@@ -256,7 +254,13 @@ export function LibraryView() {
 
   const byType = stats.data?.by_type ?? {};
   const typeChips = [
-    { id: "", label: "All", count: stats.data?.total },
+    {
+      id: "",
+      label: "All",
+      count: stats.data
+        ? Object.values(byType).reduce((a, b) => a + b, 0)
+        : undefined,
+    },
     ...MEDIA_TYPES.map((t) => ({
       id: t.id,
       label: t.label,
@@ -445,7 +449,7 @@ export function LibraryView() {
             className={field}
           >
             {isDescending(params) ? "↓" : "↑"}
-          {mobile && (isDescending(params) ? " Descending" : " Ascending")}
+            {mobile && (isDescending(params) ? " Descending" : " Ascending")}
           </button>
           <button
             type="button"
@@ -531,7 +535,7 @@ export function LibraryView() {
               className={field}
             >
               {isDescending(params) ? "↓" : "↑"}
-          {mobile && (isDescending(params) ? " Descending" : " Ascending")}
+              {mobile && (isDescending(params) ? " Descending" : " Ascending")}
             </button>
             <button
               type="button"
