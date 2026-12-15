@@ -1,6 +1,6 @@
 # Discover UI
 
-`/discover` (`src/pages/DiscoverPage.tsx`, components in `src/features/discover/`) shows works
+`/watch/discover` and `/read/discover` (`src/pages/DiscoverPage.tsx`, components in `src/features/discover/`) show works
 to try next. See [discovery](discovery.md) for the API.
 
 * Tabs: **Seasonal** (current anime season), **Trending**, **Popular** and **Because you liked**

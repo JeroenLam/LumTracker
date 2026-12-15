@@ -256,8 +256,10 @@ without it jsdom matches nothing, so tests get the desktop layout.
 
 ## Home
 
-The landing page (`/` redirects to `/home`, first in the navigation): continue cards with a one-tap
-+1, new releases, coming up and planned picks, from `GET /api/home`. See [home](home.md).
+The Watch home (`/watch/home`, first in the Watch navigation): continue cards with a one-tap
++1, new releases, coming up and planned picks, from `GET /api/home?module=watch`. `/` goes to the
+last used module's home, or to the hub when that is the start page. See [home](home.md) and
+[modules](modules.md#module-homes-hub-and-global-search).
 
 ## Library
 

@@ -4,7 +4,7 @@ This page describes the Watch and Read stats. The Games module has its own page 
 (head to head, per game and per player, see [games.md](games.md#stats-page)); it reuses the chart
 components in `charts.tsx` and the `formatMinutes` formatter (hours are converted to minutes).
 
-Page `/stats` (`src/pages/StatsPage.tsx`, feature code in `src/features/stats/`), backed by
+Pages `/watch/stats` and `/read/stats` (`src/pages/StatsPage.tsx`, feature code in `src/features/stats/`), backed by
 `GET /api/stats` ([stats.md](stats.md)).
 
 * A **Period** select (All time or a year with activity) is stored in the URL as `?year=`.

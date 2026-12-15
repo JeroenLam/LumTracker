@@ -145,4 +145,4 @@ Backend: none of this needed a new endpoint. The hub and the homes reuse `GET /a
 3. Register its routers and scheduler jobs on the `Module`, and mount them from `main.py`.
 4. Run `make openapi` if an API changed and document the module here.
 
-The Games module's screens (`/games/home`, `library`, `players`, `plays/new`, `:id`) are described in [games.md](games.md#ui); its nav entries are Home, Games, Players and Log play.
+The Games module's screens (`/games/home`, `library`, `players`, `stats`, `plays/new`, `:id`) are described in [games.md](games.md#ui); its nav entries are Home, Games, Players, Log play and Stats.

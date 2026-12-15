@@ -1,8 +1,9 @@
 # Home page ("Continue watching")
 
-`/` opens the home page (also the landing page after sign-in). It answers "what do I
-watch or read next?" in one screen and is backed by a single request, `GET /api/home`.
-Everything is scoped to the signed-in user.
+`/watch/home` is the Watch home. It answers "what do I watch next?" in one screen and is backed by a
+single request, `GET /api/home?module=watch`. Everything is scoped to the signed-in user. `/` opens the
+last used module's home, or the hub when that is the start page; the Read and Games homes are
+`/read/home` and `/games/home` ([modules](modules.md#module-homes-hub-and-global-search)).
 
 ## Sections
 

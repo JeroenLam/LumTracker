@@ -3,12 +3,32 @@
 Books are `Media` with `media_type = "book"`. They behave like manga but are measured in
 **pages**: the one unit kind is `page` and it is a counter, never a set of rows. Books belong to
 the **Read** module (see [modules.md](modules.md)). Goodreads and StoryGraph library exports can be imported as
-books, see [import-export.md](import-export.md#goodreads-and-storygraph-books). This page is the domain model; the Open Library
-provider is described in [providers/openlibrary.md](providers/openlibrary.md); Google Books and the
-book UI are later issues of epic #67.
+books, see [import-export.md](import-export.md#goodreads-and-storygraph-books). The providers are described in
+[providers/openlibrary.md](providers/openlibrary.md) and [providers/googlebooks.md](providers/googlebooks.md).
+This page covers adding and tracking books, then the domain model behind them.
 
 Like every media type and unit kind, `book` and `page` are plain strings in the database (no
 CHECK constraint), so adding them needed no enum migration; only new nullable columns (below).
+
+## Adding a book
+
+**From a search.** Open **Read > Search** (`/read/search`) and search by title, author or ISBN
+(10 or 13 digits, hyphens allowed). Open Library and Google Books are both asked, and hits for the
+same book are shown as one result. Use **Add** on the result to put it in your library, then set its
+status, page counter and dates in *Your library* on the book page. Google Books is optional: it works
+without a key at a low quota, and a key raises the quota (see
+[providers/googlebooks.md](providers/googlebooks.md)).
+
+**By hand.** When no provider knows the book, use **Can't find it?** under the book results and
+choose *Add a book manually*. The form is prefilled with your search text. The fields and the ISBN
+rules are listed under [Manual books](#manual-books). A manual book has no provider data to refresh,
+so it keeps what you typed.
+
+**Tracking pages.** A book's progress is its current page. In *Your library* type the page in
+*Current page* and press Enter (or *Set page*), or use *+1* and *+10*. Going past the last page
+stops there. *Mark finished* sets the last page and the status *completed*. A book with no known page
+count has no upper limit, so you can count pages as you go. The library shows the position as "Page
+212 of 480" and the stats count the pages you read (see [Everywhere else](#everywhere-else)).
 
 ## Fields
 

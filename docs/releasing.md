@@ -29,6 +29,39 @@ pushing a `vX.Y.Z` git tag; GitHub Actions does the rest
 
 You can run the version check locally: `.github/scripts/check_version.sh vX.Y.Z`.
 
+## Release notes
+
+Each release has a file in `docs/release-notes/X.Y.Z.md` with the highlights, the upgrade notes and the
+known limits. The workflow does not read it: it creates the GitHub Release with `--generate-notes`. After
+the release exists, the maintainer replaces the body with the file:
+
+```sh
+gh release edit vX.Y.Z --notes-file docs/release-notes/X.Y.Z.md
+```
+
+## Release 0.3.0 checklist
+
+1. On `main`, the CI run for the release commit is green, and `backend/pyproject.toml`,
+   `backend/uv.lock` and `backend/src/lumtracker/__init__.py` all say `0.3.0`.
+2. Check the version against the tag name: `bash .github/scripts/check_version.sh v0.3.0`.
+3. `CHANGELOG.md` has a `## [0.3.0] - 2026-12-16` section and `docs/release-notes/0.3.0.md` exists.
+4. Merge the release commit to `main`.
+5. The maintainer tags that merge commit and pushes the tag. This environment cannot push tags, so
+   run these commands yourself, replacing `<commit>` with the full SHA of the merge commit on `main`:
+
+   ```sh
+   git fetch origin && git tag -a v0.3.0 -m "LumTracker v0.3.0" <commit> && git push origin v0.3.0
+   ```
+
+6. The tag starts the **Release** workflow. It runs the CI jobs first, then:
+   - checks that the tag matches `backend/pyproject.toml` (`check_version.sh`);
+   - builds the multi-arch (`linux/amd64`, `linux/arm64`) image and pushes it to
+     `ghcr.io/jeroenlam/lumtracker` with the tags `0.3.0`, `0.3` and `latest` (no `0` tag, because the
+     major version is 0, and no `latest` for pre-releases);
+   - creates the GitHub Release `v0.3.0` with generated notes.
+7. Replace the Release body with the notes, using the command in the section above, and check the
+   image pull: `docker pull ghcr.io/jeroenlam/lumtracker:0.3.0`.
+
 ## Dry run
 
 To check the release pipeline without publishing anything, run the **Release** workflow

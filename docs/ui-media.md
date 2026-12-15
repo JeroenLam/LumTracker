@@ -1,7 +1,8 @@
 # Media detail UI
 
-`/media/:id` (`frontend/src/features/media/`) shows one item from `GET /api/media/{id}`;
-the library, search and relation links all point here.
+`/watch/media/:id` and `/read/media/:id` (`frontend/src/features/media/`) show one item from
+`GET /api/media/{id}`; the library, search and relation links all point here. The old `/media/:id`
+redirects to the module that owns the title's type.
 
 * **Section order** (top to bottom): header (cover, title, library status, facts: format, status,
   season, dates, units, average score), genre and tag chips (wrapping row directly under the

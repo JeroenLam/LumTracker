@@ -34,8 +34,9 @@ is scrubbed from log lines and error messages. A descriptive `User-Agent` is sen
 
 BGG's API terms restrict commercial use and require attribution. LumTracker is a self-hosted
 personal tracker; if you run it commercially, check the terms and ask BGG. Whenever BGG data is
-shown, the UI must display BGG's **"Powered by BoardGameGeek" logo/credit** with a link back (the UI
-issue of the Games epic is responsible for this). BGG also rate limits: the client sends at most
+shown, the UI must display BGG's **"Powered by BoardGameGeek" logo/credit** with a link back. The Games
+screens do this in the BGG search, on games with a BGG id and on the games list (see
+[../games.md](../games.md#ui)). BGG also rate limits: the client sends at most
 one request per second and caches responses (search 1 hour, details 6 hours).
 
 ## Client API
