@@ -13,6 +13,7 @@ import { AutomationPage } from "@/pages/AutomationPage";
 import { CalendarPage } from "@/pages/CalendarPage";
 import { GamePage } from "@/features/games/GamePage";
 import { GamesHomePage } from "@/features/games/GamesHomePage";
+import { GamesStatsPage } from "@/features/games/GamesStatsPage";
 import { GamesLibraryPage } from "@/features/games/GamesLibraryPage";
 import { PlayersPage } from "@/features/games/PlayersPage";
 import { PlayFormPage } from "@/features/games/PlayFormPage";
@@ -48,6 +49,7 @@ const gamesRoutes: RouteObject[] = [
   { path: "home", element: <GamesHomePage /> },
   { path: "library", element: <GamesLibraryPage /> },
   { path: "players", element: <PlayersPage /> },
+  { path: "stats", element: <GamesStatsPage /> },
   { path: "plays/new", element: <PlayFormPage /> },
   { path: "plays/:id/edit", element: <PlayFormPage /> },
   { path: ":id", element: <GamePage /> },

@@ -75,6 +75,7 @@ export const MODULES: readonly ModuleDef[] = [
       { to: "/library", label: "Games", icon: GamesIcon, group: "primary", tab: true },
       { to: "/players", label: "Players", icon: GroupsIcon, group: "primary", tab: true },
       { to: "/plays/new", label: "Log play", icon: PlusIcon, group: "primary", tab: true },
+      { to: "/stats", label: "Stats", icon: StatsIcon, group: "primary" },
     ],
   },
 ];

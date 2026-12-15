@@ -1,5 +1,9 @@
 # Stats UI
 
+This page describes the Watch and Read stats. The Games module has its own page at `/games/stats`
+(head to head, per game and per player, see [games.md](games.md#stats-page)); it reuses the chart
+components in `charts.tsx` and the `formatMinutes` formatter (hours are converted to minutes).
+
 Page `/stats` (`src/pages/StatsPage.tsx`, feature code in `src/features/stats/`), backed by
 `GET /api/stats` ([stats.md](stats.md)).
 

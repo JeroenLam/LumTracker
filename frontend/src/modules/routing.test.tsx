@@ -171,6 +171,7 @@ describe("module routes", () => {
       "Games",
       "Players",
       "Log play",
+      "Stats",
       "Settings",
     ]);
   });
