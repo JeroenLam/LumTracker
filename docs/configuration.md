@@ -74,8 +74,18 @@ quota and is on by default; an optional `api_key` (`[providers.googlebooks] api_
 
 BoardGameGeek ([providers/bgg.md](providers/bgg.md), `token`) is not a media provider: it is the
 source for adding games and is configured the same way (`[providers.bgg] token = "..."` or
-`LUMTRACKER_PROVIDERS__BGG__TOKEN`). Without the token searching BGG fails with a clear message;
-games can still be created by hand.
+`LUMTRACKER_PROVIDERS__BGG__TOKEN`). The token is needed for searching BoardGameGeek when adding a
+game and for the BGG import of collection and plays. Without it those fail with a clear message;
+games can still be created by hand. `[providers.bgg] enabled = false` switches the source off.
+
+Provider names used in `[providers.<name>]` and `LUMTRACKER_PROVIDERS__<NAME>__…`: `anilist`, `jikan`,
+`mangadex`, `mangaupdates`, `mal`, `tmdb`, `openlibrary`, `googlebooks` and `bgg`.
+
+Empty values: a string option left empty (`LUMTRACKER_PROVIDERS__TMDB__API_KEY=`) counts as not set.
+Options that are booleans, lists or JSON (`LUMTRACKER_AUTH__COOKIE_SECURE`,
+`LUMTRACKER_AUTH__PROXY_TRUSTED_NETWORKS`, `LUMTRACKER_PREVIOUS_SECRET_KEYS`) must be left out
+entirely when unused, because an empty value is an error for them. The compose file and
+`.env.example` follow that rule.
 
 ## Aggregation (`aggregation`)
 

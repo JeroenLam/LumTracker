@@ -26,19 +26,21 @@ else can claim that account.
 
 ## 2. Add provider keys (optional)
 
-Anime and manga work out of the box through AniList, MangaDex and Jikan. Two sources need a
-free key, and the optional BoardGameGeek lookup for games needs a token (Google Books for books
-works without a key at a low quota; a key raises it); put them in `.env`:
+Anime, manga and books work without any key. AniList, Jikan, MangaDex and MangaUpdates (the latest
+released chapter of manga) need none, and neither does Open Library (books). Keys are needed for the
+sources below; put them in `.env`:
 
-| Source | Variable | Where to get it |
-|---|---|---|
-| TMDB (movies and series) | `LUMTRACKER_PROVIDERS__TMDB__API_KEY` | <https://www.themoviedb.org/settings/api> (v3 key or v4 read token) |
-| MyAnimeList, official API | `LUMTRACKER_PROVIDERS__MAL__CLIENT_ID` | <https://myanimelist.net/apiconfig> (Client ID) |
-| Google Books (books, optional) | `LUMTRACKER_PROVIDERS__GOOGLEBOOKS__API_KEY` | Google Cloud console: enable the Books API, then create an API key (see [providers/googlebooks.md](providers/googlebooks.md)); works without, at a lower quota |
-| BoardGameGeek (board games, optional) | `LUMTRACKER_PROVIDERS__BGG__TOKEN` | Register an application at <https://boardgamegeek.com> (see [providers/bgg.md](providers/bgg.md)) |
+| Source | Variable | Needed for | Where to get it |
+|---|---|---|---|
+| TMDB | `LUMTRACKER_PROVIDERS__TMDB__API_KEY` | Movies and series. Without it TMDB stays off | <https://www.themoviedb.org/settings/api> (v3 key or v4 read token) |
+| MyAnimeList, official API | `LUMTRACKER_PROVIDERS__MAL__CLIENT_ID` | The `mal` source. Without it that source stays off | <https://myanimelist.net/apiconfig> (Client ID, App Type "other") |
+| BoardGameGeek | `LUMTRACKER_PROVIDERS__BGG__TOKEN` | Searching BoardGameGeek for games and the BGG import. Without it those fail with a message, but games can still be added by hand | An access token for the BGG XML API; see [providers/bgg.md](providers/bgg.md). Check BGG's current terms first |
+| Google Books | `LUMTRACKER_PROVIDERS__GOOGLEBOOKS__API_KEY` | Optional. Works without a key at a low quota; a key raises it | Google Cloud console: enable the Books API and create an API key; see [providers/googlebooks.md](providers/googlebooks.md) |
 
-A source without its key stays off and is shown as such under *Settings > Sources*. Restart
-with `docker compose up -d` after changing `.env`.
+Open Library (books) and MangaUpdates need no key and are on by default. You can switch a source
+off for yourself under *Settings > Sources*, or for everyone with
+`LUMTRACKER_PROVIDERS__<NAME>__ENABLED=false` (for example `LUMTRACKER_PROVIDERS__GOOGLEBOOKS__ENABLED=false`).
+Restart with `docker compose up -d` after changing `.env`.
 
 ## 3. Put it behind a reverse proxy (optional)
 
@@ -97,7 +99,9 @@ git pull
 docker compose up -d --build     # or: docker compose pull && docker compose up -d
 ```
 
-Database migrations run automatically at startup. Take a backup first.
+Database migrations run automatically at startup. Take a backup first. Upgrading from 0.2.0 runs
+three additive migrations (games, book columns and `media.source`); the upgrade notes are in
+[release-notes/0.3.0.md](release-notes/0.3.0.md#upgrade-notes).
 
 ## Connecting other services
 
