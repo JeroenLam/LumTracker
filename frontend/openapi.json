@@ -4477,7 +4477,9 @@
           "mal",
           "anilist",
           "backup",
-          "bgg"
+          "bgg",
+          "goodreads",
+          "storygraph"
         ],
         "title": "ImportSource",
         "type": "string"
@@ -12734,7 +12736,9 @@
                       "mal",
                       "anilist",
                       "backup",
-                      "bgg"
+                      "bgg",
+                      "goodreads",
+                      "storygraph"
                     ],
                     "type": "string"
                   },
@@ -12874,7 +12878,9 @@
                       "mal",
                       "anilist",
                       "backup",
-                      "bgg"
+                      "bgg",
+                      "goodreads",
+                      "storygraph"
                     ],
                     "type": "string"
                   },
