@@ -6,11 +6,11 @@ import { useAuthStatus, useLogout } from "@/auth/useAuth";
 import { InstallHint } from "@/pwa/InstallHint";
 import { OfflineBanner } from "@/pwa/OfflineBanner";
 import { useTheme } from "@/theme/useTheme";
-import { isTouchPhone, subscribeDetection } from "@/ui/detect";
+import { isTouchFirst, subscribeDetection } from "@/ui/detect";
 import { BackIcon, MoreIcon } from "./icons";
 import { ViewSwitch } from "./ViewSwitch";
 
-/** The centred phone-width column used when the mobile layout is forced on a wide window. */
+/** The centred phone-width column used when the mobile layout is forced on a mouse-driven desktop. */
 const CAPPED = "mx-auto w-full max-w-[480px]";
 const FULL = "mx-auto w-full";
 
@@ -24,11 +24,12 @@ const isUnder = (pathname: string, to: string) => pathname === to || pathname.st
 /**
  * Mobile chrome: slim top bar (title, back, theme), bottom tab bar (Home, Library, Search,
  * Calendar, More) and a "More" sheet with the remaining destinations. Content is one column: on
- * a phone it fills the width (even when the browser lays the page out wider, as in "Desktop
- * site" mode); forced on a wide non-phone window it is at most 480px wide and centred.
+ * any touch-first device it fills the width (even when the browser lays the page out wider, as in
+ * "Desktop site" mode or with a small display size); forced on a mouse-driven desktop window it
+ * is at most 480px wide and centred.
  */
 export function MobileShell() {
-  const phone = useSyncExternalStore(subscribeDetection, isTouchPhone, () => false);
+  const phone = useSyncExternalStore(subscribeDetection, isTouchFirst, () => false);
   const column = phone ? FULL : CAPPED;
   const edges = phone ? "" : "sm:border-x sm:border-slate-200 sm:dark:border-slate-800";
   const { theme, toggle } = useTheme();

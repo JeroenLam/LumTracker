@@ -53,6 +53,15 @@ describe("layout switch", () => {
     expect(screen.getByRole("navigation", { name: "Main" }).className).toContain("max-w-[480px]");
   });
 
+  it("fills the width when mobile is forced on any touch device, even one reporting a wide screen", async () => {
+    // e.g. a phone in "Desktop site" mode that reports a desktop-sized screen
+    mockViewport({ narrow: false, touch: true, screen: 980 });
+    mockApi({ ...auth, "GET /api/me/preferences": prefs("mobile"), ...emptyLibrary });
+    renderApp("/library");
+    await screen.findByRole("button", { name: "More" });
+    expect(screen.getByRole("navigation", { name: "Main" }).className).not.toContain("max-w-[480px]");
+  });
+
   it("flips when the viewport crosses the breakpoint", async () => {
     const viewport = mockViewport({ narrow: false });
     mockApi({ ...auth, "GET /api/me/preferences": prefs(), ...emptyLibrary });

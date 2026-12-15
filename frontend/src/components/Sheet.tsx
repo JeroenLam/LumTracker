@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CloseIcon } from "@/layout/icons";
-import { isTouchPhone, subscribeDetection } from "@/ui/detect";
+import { isTouchFirst, subscribeDetection } from "@/ui/detect";
 
 interface Props {
   title: string;
@@ -19,9 +19,10 @@ interface Props {
 export function Sheet({ title, onClose, children, variant = "bottom" }: Props) {
   const titleId = useId();
   const closeButton = useRef<HTMLButtonElement>(null);
-  // On a phone the sheet spans the whole width, also when the page is laid out wider ("Desktop
-  // site" mode); the 480px cap is for a forced mobile layout on a desktop window.
-  const phone = useSyncExternalStore(subscribeDetection, isTouchPhone, () => false);
+  // On a touch device the sheet spans the whole width, also when the page is laid out wider
+  // ("Desktop site" mode, small display size); the 480px cap is for a forced mobile layout on a
+  // mouse-driven desktop window.
+  const phone = useSyncExternalStore(subscribeDetection, isTouchFirst, () => false);
 
   useEffect(() => {
     closeButton.current?.focus();

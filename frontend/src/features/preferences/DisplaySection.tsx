@@ -1,6 +1,8 @@
 import { errorMessage } from "@/api/client";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
+import { useDebugMode } from "@/debug/useDebugMode";
+import { describeEnvironment } from "@/ui/detect";
 import { useUiMode } from "@/ui/useUiMode";
 import type { UiModeSetting } from "@/ui/prefs";
 import { usePreferences, useSetTitleLanguage, useSetUiMode, type TitleLanguage } from "./api";
@@ -24,6 +26,7 @@ export function DisplaySection() {
   const set = useSetTitleLanguage();
   const setUi = useSetUiMode();
   const { setting, detected } = useUiMode();
+  const [debug, setDebug] = useDebugMode();
 
   return (
     <section aria-labelledby="display-heading" className="space-y-3">
@@ -81,10 +84,15 @@ export function DisplaySection() {
             ))}
           </select>
           <p id="ui-mode-help" className="text-sm text-slate-600 dark:text-slate-400">
-            Auto uses the mobile layout on narrow screens and touch-first devices
-            (right now: {detected}). Mobile and Desktop force one layout. This only
-            affects you.
+            Auto uses the mobile layout on narrow windows and on touch-first
+            phones (right now: {detected}). Tablets and foldables get the desktop
+            layout. Mobile and Desktop force one layout. This only affects you.
           </p>
+          {debug && (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              This browser reports: {describeEnvironment()}.
+            </p>
+          )}
           {setUi.isError && (
             <p role="alert" className="text-sm text-red-700 dark:text-red-300">
               Could not save: {errorMessage(setUi.error)}
@@ -92,6 +100,23 @@ export function DisplaySection() {
           )}
         </div>
       )}
+      <div className="space-y-1">
+        <label className="flex min-h-11 items-center gap-2 text-sm font-medium md:min-h-0">
+          <input
+            type="checkbox"
+            checked={debug}
+            onChange={(e) => setDebug(e.target.checked)}
+            aria-describedby="debug-help"
+            className="size-4"
+          />
+          Debug mode
+        </label>
+        <p id="debug-help" className="text-sm text-slate-600 dark:text-slate-400">
+          Shows a small panel with the app version, the layout in use and what this browser reports
+          (page and screen size, pixel ratio, touch, installed app, user agent), with a Copy button for
+          bug reports. It is saved in this browser only.
+        </p>
+      </div>
     </section>
   );
 }

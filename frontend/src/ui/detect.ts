@@ -10,6 +10,25 @@ const QUERIES = [NARROW_QUERY, TOUCH_QUERY] as const;
 /** Phones are smaller than this (CSS px) on their shorter side; tablets and foldables are not. */
 export const PHONE_SCREEN_MAX = 768;
 
+/** A touch-first device (coarse pointer, nothing can hover), whatever its screen or layout size. */
+export function isTouchFirst(): boolean {
+  if (typeof window === "undefined" || !window.matchMedia) return false;
+  return window.matchMedia(TOUCH_QUERY).matches;
+}
+
+/** What the browser reports, for the readout under Settings > Display (helps when Auto guesses wrong). */
+export function describeEnvironment(): string {
+  if (typeof window === "undefined") return "";
+  const px = (w: number, h: number) => `${Math.round(w)}x${Math.round(h)}`;
+  const parts = [
+    `page layout ${px(window.innerWidth, window.innerHeight)} px`,
+    `screen ${px(window.screen?.width || 0, window.screen?.height || 0)} px`,
+    `pixel ratio ${Math.round((window.devicePixelRatio || 1) * 100) / 100}`,
+    `touch-first ${isTouchFirst() ? "yes" : "no"}`,
+  ];
+  return parts.join(", ");
+}
+
 /**
  * A touch-first device whose *screen* is phone-sized. Unlike the viewport width this does not
  * change with the browser's "Desktop site" mode (which lays pages out at ~980px) or with

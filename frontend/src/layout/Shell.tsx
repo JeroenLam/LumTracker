@@ -1,3 +1,4 @@
+import { DebugPanel } from "@/debug/DebugPanel";
 import { UiModeSync } from "@/ui/UiModeSync";
 import { useUiMode } from "@/ui/useUiMode";
 import { DesktopShell } from "./DesktopShell";
@@ -9,6 +10,7 @@ export function Shell() {
   return (
     <>
       <UiModeSync />
+      <DebugPanel />
       {mode === "mobile" ? <MobileShell /> : <DesktopShell />}
     </>
   );

@@ -109,10 +109,20 @@ table, so no migration) and mirrored in the `lumtracker_ui` cookie (`{"mode":"mo
 provider starts from the cookie, so the first paint already uses the saved mode; once the
 preferences have loaded the server value wins and the cookie is rewritten (`UiModeSync`, so another
 device's choice reaches this one). A missing or corrupt cookie reads as Auto. Forcing Mobile on a
-desktop browser gives a centred, phone-width (480px) column; on an actual phone the mobile layout
+desktop browser gives a centred, phone-width (480px) column; on any touch-first device the mobile layout
 always fills the width (bottom sheets included), also when the page is laid out wider than the
-screen. Forcing Desktop on a phone gives the normal responsive desktop layout (hamburger menu, no
+screen (*Desktop site* mode, a small Android display size). Forcing Desktop on a phone gives the normal responsive desktop layout (hamburger menu, no
 horizontal scrolling).
+
+**Debug mode.** *Settings > General > Display > Debug mode* shows a small floating panel (bottom
+left, above the tab bar on mobile) with the app version (`GET /api/version`), the layout setting,
+what Auto picks and the layout in use, what the browser reports (page layout size, screen size,
+pixel ratio, touch-first), whether the app is installed and a service worker is active, and the
+user agent. *Copy* puts the same lines on the clipboard for bug reports, *Hide details* collapses
+the panel and *Turn off* switches it off. The switch is per browser (`localStorage` key
+`lumtracker_debug`, `src/debug/`), not per account, because it describes this device; it works in
+production builds. Use it first when the layout looks wrong on a phone: *Desktop site* mode, a
+small Android display size or zoom show up as a layout width far above the screen width.
 
 **Escape hatch.** The footer of the mobile layout has *Switch to desktop view*; the desktop footer
 shows *Switch to mobile view* whenever Auto would pick mobile (a narrow window or a phone forced to
