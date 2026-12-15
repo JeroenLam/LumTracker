@@ -119,6 +119,12 @@ needs to do nothing for this as long as it sends requests through `ProviderHttpC
 Make the `transport` constructor argument part of every provider: it is how tests (and only
 tests) swap the network for recorded responses.
 
+Built-in sources: [AniList](providers/anilist.md), [Jikan](providers/jikan.md),
+[MyAnimeList](providers/mal.md), [MangaDex](providers/mangadex.md),
+[MangaUpdates](providers/mangaupdates.md), [TMDB](providers/tmdb.md) and
+[Google Books](providers/googlebooks.md) (books, optional key). BoardGameGeek
+([providers/bgg.md](providers/bgg.md)) serves games and is not a metadata provider.
+
 ## Registering and configuring
 
 Put the module in `backend/src/lumtracker/providers/sources/` and decorate the class with

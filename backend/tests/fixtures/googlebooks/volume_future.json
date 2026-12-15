@@ -1,0 +1,5 @@
+{
+  "kind": "books#volume",
+  "id": "Future00001",
+  "volumeInfo": {"title": "Not Yet", "publishedDate": "2999-01-01", "averageRating": 0}
+}
