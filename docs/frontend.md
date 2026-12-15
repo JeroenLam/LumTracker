@@ -234,6 +234,46 @@ in the URL together with `status`, `q`, `genre`, `sort`, `dir` and `page`, and s
 endpoint as `media_type`. Counts are per type across the whole library, not narrowed by the
 other filters.
 
+## Performance
+
+Switching library tabs should feel instant, so the listing is cached, prefetched and never blanks.
+
+* **One query builder.** `features/library/queries.ts` builds the key, fetcher and cache times of
+  every listing (`flatQuery`, `franchiseQuery`, `groupsQuery`; `listQuery(params)` picks the one
+  the page shows). The hooks (`useLibraryList`, `useLibraryFranchises`, `useGroupedLibrary`) and
+  the prefetcher both call them, so a prefetched entry is exactly the entry the page reads. Never
+  write a listing key by hand.
+* **Cache times.** Listings: `staleTime` 60 s, `gcTime` 10 min (`LIST_STALE_MS`, `LIST_GC_MS`);
+  stats (the tab counts): 5 min; media page: 30 s. Every mutation still calls
+  `invalidateQueries({ queryKey: ["library"] })` (all listings, groups and stats, also the
+  inactive prefetched ones), and `useUpdateEntry` patches every cached list, group and franchise
+  shape optimistically, so a longer `staleTime` never shows data older than the last change.
+  Invalidated listings are shown from cache while they refetch.
+* **Prefetch** (`features/library/prefetch.ts`, `api/prefetch.ts`). Once the current listing has
+  loaded, the other status tabs, the other media-type chips and the next page are queued for the
+  current grouping, sort and filters, in idle time, at most 2 requests in flight
+  (`prefetchSoon`). Tabs and chips whose stats count is zero are skipped, fresh or in-flight
+  entries are never requested again, and the plan is dropped when the view changes. Pointer
+  enter, focus, pointer down and touch start on a tab or chip fetch it at once (`prefetchNow`).
+  Cards prefetch the media page after the pointer rests on them for 120 ms
+  (`usePrefetchMedia`, same key as `useMedia`). Nothing is prefetched offline, with Data Saver
+  (`navigator.connection.saveData`), on a 2G link or in a hidden tab (`canPrefetch`).
+* **Pending state.** `keepPreviousData` keeps the old list on a cold switch; after 120 ms it is
+  dimmed and a thin progress bar (`data-testid="library-progress"`) runs along the top. The panel
+  has `aria-busy` and a polite live region says "Loading library". Cached switches never show
+  either. The clicked tab or chip is highlighted immediately.
+* **Rendering.** Pages are 24 items. `EntryItem` is memoized (the `onUpdate` callback is stable);
+  covers use `decoding="async"` and explicit dimensions, lazy except the first six.
+* **Offline cache** (`pwa/persist.ts`) keeps every `library` query, so prefetched listings are
+  persisted too; the blob is capped at about 2M characters, dropping the least recently fetched
+  queries first (`capState`).
+
+To add a list that prefetches: put its key and fetcher in one builder function that takes the
+params (with `staleTime`/`gcTime`), use it in the hook (`useQuery({ ...builder(p), enabled })`),
+keep the key under `["library", ...]` so mutations invalidate it, and call
+`prefetchSoon(client, builder(next))` / `prefetchNow` from the neighbours you want warmed. Add a
+test that the request is made once and that a cached switch makes none.
+
 ## Calendar
 
 See [ui-calendar](ui-calendar.md).
