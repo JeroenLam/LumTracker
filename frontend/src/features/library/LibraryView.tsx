@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
@@ -14,8 +15,9 @@ import {
   useLibraryStats,
   useUpdateEntry,
 } from "./api";
-import type { Entry } from "./api";
+import type { Entry, EntryPatch } from "./api";
 import { EntryItem } from "./EntryItem";
+import { prefetchList, usePrefetchNeighbours } from "./prefetch";
 import {
   DEFAULT_SORT,
   isDescending,
@@ -66,6 +68,20 @@ function DebouncedInput({
       className={field}
     />
   );
+}
+
+/** True only after `value` has been true for `ms`, so quick (cached or fast) switches never flash. */
+function useDelayed(value: boolean, ms: number): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!value) return;
+    const t = setTimeout(() => setShown(true), ms);
+    return () => {
+      clearTimeout(t);
+      setShown(false);
+    };
+  }, [value, ms]);
+  return value && shown;
 }
 
 const listClass = (view: ViewMode) =>
@@ -130,6 +146,45 @@ export function LibraryView() {
   const stats = useLibraryStats();
   const update = useUpdateEntry();
   const online = useOnline();
+  const client = useQueryClient();
+  const { mutate } = update;
+  // Stable, so memoized cards do not re-render when only the tab changes.
+  const onUpdate = useCallback(
+    (id: number, patch: EntryPatch) => mutate({ id, patch }),
+    [mutate],
+  );
+
+  // A cold switch keeps showing the previous page (keepPreviousData); `placeholder` marks it.
+  const placeholder = list.isPlaceholderData;
+  const showBusy = useDelayed(placeholder, 120);
+  usePrefetchNeighbours(
+    params,
+    list.isSuccess && !placeholder,
+    list.data?.total,
+    stats.data,
+    online,
+  );
+
+  // The clicked tab/chip is highlighted at once, before the URL (and the data) catch up.
+  const spKey = sp.toString();
+  const [picked, setPicked] = useState<{
+    at: string;
+    status?: string;
+    type?: string;
+  } | null>(null);
+  if (picked && picked.at !== spKey) setPicked(null);
+  const activeStatus = picked?.status ?? params.status;
+  const activeType = picked?.type ?? params.type;
+  /** Warm the cache as soon as the pointer, focus or a finger is on a tab or chip. */
+  const warm = (change: Partial<LibraryParams>) => {
+    const go = () => prefetchList(client, { ...params, ...change });
+    return {
+      onPointerEnter: go,
+      onPointerDown: go,
+      onFocus: go,
+      onTouchStart: go,
+    };
+  };
 
   /** Change filters; anything but the page itself sends you back to page 1. */
   const patch = (change: Partial<LibraryParams>, replace = false) => {
@@ -215,14 +270,18 @@ export function LibraryView() {
         className={`-mx-4 flex gap-1 overflow-x-auto px-4 pb-1${touch}`}
       >
         {tabs.map((t) => {
-          const active = params.status === t.id;
+          const active = activeStatus === t.id;
           return (
             <button
               key={t.id || "all"}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => patch({ status: t.id })}
+              {...warm({ status: t.id })}
+              onClick={() => {
+                setPicked({ at: spKey, status: t.id });
+                patch({ status: t.id });
+              }}
               className={`shrink-0 rounded-md px-3 py-1.5 text-sm font-medium ${
                 active
                   ? "bg-brand-600 text-white"
@@ -244,13 +303,17 @@ export function LibraryView() {
         className={`-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1${touch}`}
       >
         {typeChips.map((t) => {
-          const active = params.type === t.id;
+          const active = activeType === t.id;
           return (
             <button
               key={t.id || "all"}
               type="button"
               aria-pressed={active}
-              onClick={() => patch({ type: t.id })}
+              {...warm({ type: t.id })}
+              onClick={() => {
+                setPicked({ at: spKey, type: t.id });
+                patch({ type: t.id });
+              }}
               className={`shrink-0 rounded-full border px-3 py-1 text-sm ${
                 active
                   ? "border-brand-600 bg-brand-600 text-white"
@@ -458,127 +521,142 @@ export function LibraryView() {
 
       {update.isError && <ErrorMessage error={update.error} />}
 
-      {list.isPending ? (
-        <Spinner label="Loading library" />
-      ) : list.isError ? (
-        <div className="space-y-2">
-          <ErrorMessage error={list.error} />
-          <button
-            type="button"
-            onClick={() => void list.refetch()}
-            className={field}
-          >
-            Retry
-          </button>
-        </div>
-      ) : list.data.items.length === 0 ? (
-        filtered ? (
-          <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
-            <p>No entries match these filters.</p>
+      {showBusy && (
+        <div
+          aria-hidden="true"
+          data-testid="library-progress"
+          className="lt-progress fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-brand-600/20"
+        />
+      )}
+      <p aria-live="polite" className="sr-only">
+        {placeholder ? "Loading library" : ""}
+      </p>
+      <div
+        aria-busy={placeholder}
+        className={`transition-opacity duration-150 ${showBusy ? "opacity-60" : ""}`}
+      >
+        {list.isPending ? (
+          <Spinner label="Loading library" />
+        ) : list.isError ? (
+          <div className="space-y-2">
+            <ErrorMessage error={list.error} />
             <button
               type="button"
-              onClick={() => setSp(new URLSearchParams())}
-              className="mt-2 text-brand-600 underline dark:text-brand-500"
+              onClick={() => void list.refetch()}
+              className={field}
             >
-              Clear filters
+              Retry
             </button>
           </div>
-        ) : (
-          <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
-            <p>Your library is empty.</p>
-            <Link
-              to="/search"
-              className="mt-2 inline-block text-brand-600 underline dark:text-brand-500"
-            >
-              Search for something to add
-            </Link>
-          </div>
-        )
-      ) : (
-        <>
-          {params.groups ? (
-            <GroupedLibrary
-              items={customGroups.data?.items ?? []}
-              view={view}
-              readOnly={!online}
-              onUpdate={(id, p) => update.mutate({ id, patch: p })}
-            />
-          ) : params.group ? (
-            <div className="space-y-6">
-              {grouped.data?.items.map((g) => (
-                <section
-                  key={g.key}
-                  aria-label={`Franchise ${g.title}`}
-                  className="space-y-2"
-                >
-                  <h2 className="text-lg font-semibold">
-                    {g.title}
-                    <span className="ml-2 text-sm font-normal text-slate-500">
-                      {g.entries.length} of {g.size} in your library
-                    </span>
-                  </h2>
-                  <ul className={listClass(view)}>
-                    {g.entries.map((entry) => (
-                      <EntryItem
-                        key={entry.id}
-                        entry={entry}
-                        view={view}
-                        readOnly={!online}
-                        onUpdate={(id, p) => update.mutate({ id, patch: p })}
-                      />
-                    ))}
-                  </ul>
-                </section>
-              ))}
+        ) : list.data.items.length === 0 ? (
+          filtered ? (
+            <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
+              <p>No entries match these filters.</p>
+              <button
+                type="button"
+                onClick={() => setSp(new URLSearchParams())}
+                className="mt-2 text-brand-600 underline dark:text-brand-500"
+              >
+                Clear filters
+              </button>
             </div>
           ) : (
-            <ul aria-label="Library entries" className={listClass(view)}>
-              {flat.data?.items.map((entry) => (
-                <EntryItem
-                  key={entry.id}
-                  entry={entry}
-                  view={view}
-                  readOnly={!online}
-                  onUpdate={(id, p) => update.mutate({ id, patch: p })}
-                />
-              ))}
-            </ul>
-          )}
-          <nav
-            aria-label="Pagination"
-            className={`flex items-center justify-between gap-2 text-sm${touch}`}
-          >
-            <button
-              type="button"
-              disabled={params.page <= 1}
-              onClick={() =>
-                setSp(
-                  toSearchParams({ ...params, page: params.page - 1 }, saved),
-                )
-              }
-              className={`${field} disabled:opacity-40`}
+            <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center dark:border-slate-700">
+              <p>Your library is empty.</p>
+              <Link
+                to="/search"
+                className="mt-2 inline-block text-brand-600 underline dark:text-brand-500"
+              >
+                Search for something to add
+              </Link>
+            </div>
+          )
+        ) : (
+          <>
+            {params.groups ? (
+              <GroupedLibrary
+                items={customGroups.data?.items ?? []}
+                view={view}
+                readOnly={!online}
+                onUpdate={onUpdate}
+              />
+            ) : params.group ? (
+              <div className="space-y-6">
+                {grouped.data?.items.map((g) => (
+                  <section
+                    key={g.key}
+                    aria-label={`Franchise ${g.title}`}
+                    className="space-y-2"
+                  >
+                    <h2 className="text-lg font-semibold">
+                      {g.title}
+                      <span className="ml-2 text-sm font-normal text-slate-500">
+                        {g.entries.length} of {g.size} in your library
+                      </span>
+                    </h2>
+                    <ul className={listClass(view)}>
+                      {g.entries.map((entry) => (
+                        <EntryItem
+                          key={entry.id}
+                          entry={entry}
+                          view={view}
+                          readOnly={!online}
+                          onUpdate={onUpdate}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <ul aria-label="Library entries" className={listClass(view)}>
+                {flat.data?.items.map((entry) => (
+                  <EntryItem
+                    key={entry.id}
+                    entry={entry}
+                    view={view}
+                    readOnly={!online}
+                    onUpdate={onUpdate}
+                  />
+                ))}
+              </ul>
+            )}
+            <nav
+              aria-label="Pagination"
+              className={`flex items-center justify-between gap-2 text-sm${touch}`}
             >
-              Previous
-            </button>
-            <span>
-              Page {params.page} of {pages} · {total}{" "}
-              {total === 1 ? unit : unit === "entry" ? "entries" : `${unit}s`}
-            </span>
-            <button
-              type="button"
-              disabled={params.page >= pages}
-              onClick={() =>
-                setSp(
-                  toSearchParams({ ...params, page: params.page + 1 }, saved),
-                )
-              }
-              className={`${field} disabled:opacity-40`}
-            >
-              Next
-            </button>
-          </nav>
-        </>
-      )}
+              <button
+                type="button"
+                disabled={params.page <= 1}
+                onClick={() =>
+                  setSp(
+                    toSearchParams({ ...params, page: params.page - 1 }, saved),
+                  )
+                }
+                className={`${field} disabled:opacity-40`}
+              >
+                Previous
+              </button>
+              <span>
+                Page {params.page} of {pages} · {total}{" "}
+                {total === 1 ? unit : unit === "entry" ? "entries" : `${unit}s`}
+              </span>
+              <button
+                type="button"
+                disabled={params.page >= pages}
+                onClick={() =>
+                  setSp(
+                    toSearchParams({ ...params, page: params.page + 1 }, saved),
+                  )
+                }
+                className={`${field} disabled:opacity-40`}
+              >
+                Next
+              </button>
+            </nav>
+          </>
+        )}
+      </div>
     </div>
   );
 }

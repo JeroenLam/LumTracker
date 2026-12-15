@@ -1,7 +1,7 @@
-import { QueryClient } from "@tanstack/react-query";
+import { dehydrate, QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AUTH_KEY } from "@/auth/useAuth";
-import { CACHE_KEY, restoreQueryCache, startPersisting } from "./persist";
+import { CACHE_KEY, capState, restoreQueryCache, startPersisting } from "./persist";
 
 const auth = (id: number | null) => ({
   mode: "local",
@@ -23,6 +23,19 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("query cache persistence", () => {
+  it("caps the blob: keeps auth and the freshest queries that fit", () => {
+    const qc = new QueryClient();
+    qc.setQueryData(AUTH_KEY, auth(7));
+    for (let i = 0; i < 5; i++)
+      qc.setQueryData(["library", "list", i], { pad: "x".repeat(1000) }, { updatedAt: 1000 + i });
+    const full = capState(dehydrate(qc), 2500);
+    const keys = full.queries.map((q) => q.queryKey.join("/"));
+    expect(keys).toContain("auth/status");
+    expect(keys).toContain("library/list/4"); // newest wins
+    expect(keys).not.toContain("library/list/0");
+    expect(keys.length).toBeLessThan(6);
+  });
+
   it("writes only the library and auth queries, tagged with the user", () => {
     const qc = new QueryClient();
     const stop = startPersisting(qc);

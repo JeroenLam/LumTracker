@@ -39,3 +39,20 @@ html[data-ui-mode="mobile"] main :is(input[type="checkbox"], input[type="radio"]
   width: 1.375rem;
   height: 1.375rem;
 }
+
+/* Thin indeterminate bar shown while a cold library switch loads (see LibraryView). */
+@keyframes lt-progress {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+.lt-progress::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 40%;
+  background: var(--color-brand-600);
+  animation: lt-progress 1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lt-progress::after { width: 100%; animation: none; opacity: 0.6; }
+}

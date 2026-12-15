@@ -29,11 +29,14 @@ function subscribe(cb: () => void) {
   };
 }
 
+/** Non-reactive form of `useOnline`, for code that runs outside React (prefetching). */
+export const isOnline = () => navigator.onLine && !unreachable;
+
 /** Whether the app can currently reach the server (browser online and no recent network failure). */
 export function useOnline(): boolean {
   return useSyncExternalStore(
     subscribe,
-    () => navigator.onLine && !unreachable,
+    isOnline,
     () => true,
   );
 }

@@ -14,6 +14,11 @@ import { AUTH_KEY, type AuthStatus } from "@/auth/useAuth";
 export const CACHE_KEY = "lumtracker.queryCache.v1";
 const MAX_AGE_MS = 14 * 24 * 3600 * 1000;
 const WRITE_DELAY_MS = 500;
+/**
+ * Budget for the serialized blob (UTF-16 chars; localStorage allows ~5M). Prefetching fills the
+ * cache with many listings, so when over budget the least recently fetched ones are dropped.
+ */
+export const MAX_BLOB_CHARS = 2_000_000;
 
 interface Blob {
   userId: number;
@@ -24,6 +29,28 @@ interface Blob {
 const persistable = (q: Query) =>
   q.state.status === "success" &&
   (q.queryKey[0] === "library" || q.queryKey[0] === AUTH_KEY[0]);
+
+/** Keep the auth status and the freshest queries that fit in `budget` characters. */
+export function capState(
+  state: ReturnType<typeof dehydrate>,
+  budget = MAX_BLOB_CHARS,
+): ReturnType<typeof dehydrate> {
+  const sized = state.queries.map((q) => ({ q, size: JSON.stringify(q).length }));
+  let used = 0;
+  const keep = new Set<unknown>();
+  const byFreshness = [...sized].sort(
+    (a, b) =>
+      Number(b.q.queryKey[0] === AUTH_KEY[0]) -
+        Number(a.q.queryKey[0] === AUTH_KEY[0]) ||
+      b.q.state.dataUpdatedAt - a.q.state.dataUpdatedAt,
+  );
+  for (const { q, size } of byFreshness) {
+    if (q.queryKey[0] !== AUTH_KEY[0] && used + size > budget) continue;
+    used += size;
+    keep.add(q);
+  }
+  return { ...state, queries: state.queries.filter((q) => keep.has(q)) };
+}
 
 export function clearPersistedCache() {
   try {
@@ -78,7 +105,9 @@ export function startPersisting(
       const blob: Blob = {
         userId,
         savedAt: Date.now(),
-        state: dehydrate(client, { shouldDehydrateQuery: persistable }),
+        state: capState(
+          dehydrate(client, { shouldDehydrateQuery: persistable }),
+        ),
       };
       localStorage.setItem(CACHE_KEY, JSON.stringify(blob));
     } catch {

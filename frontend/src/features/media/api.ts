@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schema } from "@/api/client";
+import { prefetchNow, useIntentPrefetch } from "@/api/prefetch";
 
 export type MediaDetail = Schema["MediaDetailOut"];
 export type EntryDetail = Schema["EntryDetail"];
@@ -7,12 +8,29 @@ export type Unit = Schema["UnitOut"];
 export type EntryFields = Schema["EntryFields"];
 export type MarkUnits = Schema["MarkUnits"];
 
+/** Shared by the media page and the card-hover prefetch, so both read the same cache entry. */
+export const mediaQuery = (id: number) => ({
+  queryKey: ["media", id] as const,
+  queryFn: async () =>
+    unwrap(
+      await api.GET("/api/media/{media_id}", {
+        params: { path: { media_id: id } },
+      }),
+    ),
+  staleTime: 30_000,
+});
+
 export function useMedia(id: number) {
   return useQuery({
-    queryKey: ["media", id],
-    queryFn: async () => unwrap(await api.GET("/api/media/{media_id}", { params: { path: { media_id: id } } })),
+    ...mediaQuery(id),
     enabled: Number.isInteger(id) && id > 0,
   });
+}
+
+/** Handlers for a link to the media page: prefetch its data once the pointer rests on it. */
+export function usePrefetchMedia(id: number) {
+  const client = useQueryClient();
+  return useIntentPrefetch(() => prefetchNow(client, mediaQuery(id)), 120);
 }
 
 /** The user's entry including the ids of units marked consumed. */

@@ -6,7 +6,8 @@ import {
 } from "@tanstack/react-query";
 import { api, unwrap, type Schema } from "@/api/client";
 import type { Entry } from "@/features/library/api";
-import { PAGE_SIZE, type LibraryParams } from "@/features/library/params";
+import type { LibraryParams } from "@/features/library/params";
+import { GROUPS_KEY as KEY, groupsQuery } from "@/features/library/queries";
 
 export type Group = Schema["GroupOut"];
 export type GroupMember = Schema["GroupMemberOut"];
@@ -14,11 +15,8 @@ export type GroupedItem = Schema["GroupedPage"]["items"][number];
 export type Suggestion = Schema["Suggestion"];
 export type SuggestedMember = Schema["SuggestedMember"];
 
-/**
- * Every group query lives under the library key, so any change to an entry (progress, status)
- * and any group edit refreshes group totals along with the library lists.
- */
-const KEY = ["library", "groups"] as const;
+// Every group query lives under the library key (see `library/queries.ts`), so any change to an
+// entry (progress, status) and any group edit refreshes group totals along with the library lists.
 
 export function useGroups() {
   return useQuery({
@@ -42,24 +40,7 @@ export function useGroup(id: number) {
 
 /** The library with each group collapsed into one item; pages count items. */
 export function useGroupedLibrary(p: LibraryParams) {
-  const query = {
-    media_type: (p.type || undefined) as Schema["MediaType"] | undefined,
-    status: p.status || undefined,
-    hide_completed: p.hideCompleted && !p.status ? true : undefined,
-    genre: p.genre || undefined,
-    q: p.q || undefined,
-    sort: p.sort,
-    descending: p.dir ? p.dir === "desc" : undefined,
-    limit: PAGE_SIZE,
-    offset: (p.page - 1) * PAGE_SIZE,
-  };
-  return useQuery({
-    queryKey: [...KEY, "library", query],
-    queryFn: async () =>
-      unwrap(await api.GET("/api/groups/library", { params: { query } })),
-    placeholderData: keepPreviousData,
-    enabled: p.groups,
-  });
+  return useQuery({ ...groupsQuery(p), enabled: p.groups });
 }
 
 /** Library entries to pick members from (title search). */

@@ -22,7 +22,7 @@ export function GroupedLibrary({
       : "flex flex-col gap-2";
   return (
     <ul aria-label="Library entries and groups" className={className}>
-      {items.map((item) =>
+      {items.map((item, i) =>
         item.kind === "group" ? (
           <GroupCard
             key={`g${item.group.id}`}
@@ -35,6 +35,7 @@ export function GroupedLibrary({
           <EntryItem
             key={`e${item.entry.id}`}
             entry={item.entry}
+            eager={i < 6}
             view={view}
             readOnly={readOnly}
             onUpdate={onUpdate}
