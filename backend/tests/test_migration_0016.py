@@ -16,7 +16,7 @@ from lumtracker.db import alembic_config, run_migrations
 def test_0016_follows_0015_as_the_single_head() -> None:
     script = ScriptDirectory.from_config(alembic_config("sqlite+aiosqlite:///x.db"))
     assert script.get_revision("0016").down_revision == "0015"
-    assert "0016" in script.get_heads()
+    assert len(script.get_heads()) == 1
 
 
 def test_migration_0016_upgrades_a_populated_database(tmp_path: Path) -> None:

@@ -1,7 +1,7 @@
 # Modules
 
 LumTracker is split into modules (sub-applications): **Watch** (anime, movie, series), **Read**
-(manga; books later) and **Games** (board games; not `Media`). The design decision is in
+(manga; books later) and **Games** (board games; not `Media`; data model in [games.md](games.md)). The design decision is in
 [architecture.md](architecture.md#modules). This page is the reference for using and extending the
 registry. The frontend is split into `/watch`, `/read` and `/games` (see
 [frontend.md](frontend.md#modules-routes-and-switcher)); the read APIs take a `module` filter (see
