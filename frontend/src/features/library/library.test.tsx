@@ -75,6 +75,24 @@ const queryOf = (
 };
 
 describe("library page", () => {
+  it("tints each card by the entry status", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/library": page([
+        entry(1, { status: "completed" }),
+        entry(2, { status: "dropped" }),
+        entry(3, { status: "current" }),
+      ]),
+      "GET /api/library/stats": stats,
+    });
+    renderApp("/library");
+    const card = async (n: number) =>
+      (await screen.findByRole("link", { name: `Title ${n}` })).closest("li");
+    expect(await card(1)).toHaveClass("bg-emerald-500/10");
+    expect(await card(2)).toHaveClass("bg-rose-500/20");
+    expect(await card(3)).toHaveClass("bg-white");
+  });
+
   it("renders entries with progress, score and links, tabs with counts", async () => {
     mockApi({
       ...auth,
@@ -403,7 +421,9 @@ describe("library page", () => {
     });
     const { router } = renderApp("/library");
     await screen.findByRole("link", { name: "Title 1" });
-    expect(screen.getByText(/Page 1 of 2 · 1–24 of 30 entries/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Page 1 of 2 · 1–24 of 30 entries/),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(
@@ -413,7 +433,11 @@ describe("library page", () => {
     // (Background prefetches of neighbouring tabs may follow, so look for the page request itself.)
     const second = api.fetchMock.mock.calls
       .map((c) => new URL((c[0] as Request).url))
-      .find((u) => u.pathname === "/api/library" && u.searchParams.get("offset") === "24");
+      .find(
+        (u) =>
+          u.pathname === "/api/library" &&
+          u.searchParams.get("offset") === "24",
+      );
     expect(second?.searchParams.get("limit")).toBe("24");
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });

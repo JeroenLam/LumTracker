@@ -17,6 +17,7 @@ import {
   starsToScore,
 } from "./score";
 import { STATUSES, type LibraryStatus } from "./statuses";
+import { statusTint } from "./statusTint";
 import type { ViewMode } from "./useViewMode";
 
 const control =
@@ -173,9 +174,11 @@ export const EntryItem = memo(function EntryItem({
     </Link>
   );
 
+  const tint = statusTint(entry.status);
+
   if (mobile) {
     return (
-      <li className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+      <li className={`rounded-lg border p-3 ${tint}`}>
         <div className="flex items-center gap-3">
           <Cover eager={eager} entry={entry} className="h-20 w-14 shrink-0 rounded" />
           <div className="min-w-0 flex-1 space-y-1">
@@ -207,7 +210,7 @@ export const EntryItem = memo(function EntryItem({
 
   if (view === "list") {
     return (
-      <li className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900">
+      <li className={`flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center ${tint}`}>
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Cover eager={eager} entry={entry} className="h-20 w-14 shrink-0 rounded" />
           <div className="min-w-0">
@@ -239,7 +242,7 @@ export const EntryItem = memo(function EntryItem({
   }
 
   return (
-    <li className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+    <li className={`flex flex-col overflow-hidden rounded-lg border ${tint}`}>
       <div className="relative">
         <Cover eager={eager} entry={entry} className="aspect-[2/3] w-full" />
         <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-xs text-white">

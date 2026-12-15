@@ -3,9 +3,24 @@ import { Link } from "react-router-dom";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
 import { initialSince } from "@/features/calendar/lastVisit";
-import { useContinueStep, useHome } from "./api";
+import { mediaType, type MediaTypeConfig } from "@/config/mediaTypes";
+import { useContinueStep, useHome, type ContinueItem } from "./api";
 import { ContinueCard } from "./ContinueCard";
 import { ComingUp, Empty, NewSince, Planned, Section } from "./Sections";
+
+/** Order of the Continue sections; types not listed follow in the order they appear. */
+const TYPE_ORDER = ["anime", "movie", "series", "manga"];
+
+/** Continue items split per media type (fixed order, empty types left out), keeping their order. */
+function groupByType(items: ContinueItem[]): { type: MediaTypeConfig; items: ContinueItem[] }[] {
+  const byType = new Map<string, ContinueItem[]>();
+  for (const item of items) {
+    const id = item.entry.media.media_type;
+    byType.set(id, [...(byType.get(id) ?? []), item]);
+  }
+  const ids = [...TYPE_ORDER.filter((id) => byType.has(id)), ...[...byType.keys()].filter((id) => !TYPE_ORDER.includes(id))];
+  return ids.map((id) => ({ type: mediaType(id), items: byType.get(id) ?? [] }));
+}
 
 /** The landing page: pick up where you left off, what is new, what is coming and what is planned. */
 export function HomeView({ now = () => new Date(), timeZone }: { now?: () => Date; timeZone?: string }) {
@@ -44,11 +59,20 @@ export function HomeView({ now = () => new Date(), timeZone }: { now?: () => Dat
             <Link to="/search" className="text-brand-600 underline dark:text-brand-500">add something new</Link>.
           </Empty>
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {data.continue.map((item) => (
-              <ContinueCard key={item.entry.id} item={item} onStep={step} busy={pendingId === item.entry.id} />
+          <div className="space-y-5">
+            {groupByType(data.continue).map(({ type, items }) => (
+              <section key={type.id} aria-labelledby={`home-continue-${type.id}`} className="space-y-2">
+                <h3 id={`home-continue-${type.id}`} className="text-sm font-semibold text-slate-600 dark:text-slate-400">
+                  {type.label} <span className="font-normal">({items.length})</span>
+                </h3>
+                <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {items.map((item) => (
+                    <ContinueCard key={item.entry.id} item={item} onStep={step} busy={pendingId === item.entry.id} />
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         )}
       </Section>
       <NewSince feed={data.new_since} now={now} />
