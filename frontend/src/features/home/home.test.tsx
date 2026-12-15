@@ -69,7 +69,7 @@ describe("home page", () => {
     mockApi({ ...auth, ...home() });
     const { router } = renderApp("/");
     await screen.findByRole("heading", { name: "Home" });
-    expect(router.state.location.pathname).toBe("/home");
+    expect(router.state.location.pathname).toBe("/watch/home");
     const links = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link");
     expect(links[0]).toHaveTextContent("Home");
     expect(links[1]).toHaveTextContent("Library");
@@ -77,15 +77,15 @@ describe("home page", () => {
 
   it("points a brand-new user at adding something", async () => {
     mockApi({ ...auth, ...home({ entry_count: 0 }) });
-    renderApp("/home");
+    renderApp("/watch/home");
     const add = await screen.findByRole("link", { name: "Add something" });
-    expect(add).toHaveAttribute("href", "/search");
+    expect(add).toHaveAttribute("href", "/watch/search");
     expect(screen.queryByRole("heading", { name: "Continue" })).not.toBeInTheDocument();
   });
 
   it("shows an empty state in every section", async () => {
     mockApi({ ...auth, ...home() });
-    renderApp("/home");
+    renderApp("/watch/home");
     expect(await screen.findByText(/all caught up/i)).toBeInTheDocument();
     expect(screen.getByText(/nothing new since your last visit/i)).toBeInTheDocument();
     expect(screen.getByText(/next seven days/i)).toBeInTheDocument();
@@ -104,7 +104,7 @@ describe("home page", () => {
         ],
       }),
     });
-    renderApp("/home");
+    renderApp("/watch/home");
     await screen.findAllByTestId("continue-card");
     const heads = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(heads).toEqual(["Anime (2)", "Series (1)", "Manga (1)"]);
@@ -120,13 +120,13 @@ describe("home page", () => {
         continue: [item(1), item(2, { behind: 1, next_unit: null, next_progress: 5 }, { media_type: "manga", title: "Manga" })],
       }),
     });
-    renderApp("/home");
+    renderApp("/watch/home");
     const cards = (await screen.findAllByTestId("continue-card")) as [HTMLElement, HTMLElement];
     expect(cards).toHaveLength(2);
     expect(within(cards[0]).getByTestId("next-label")).toHaveTextContent("S02E05 - The Return");
     expect(within(cards[0]).getByTestId("behind-badge")).toHaveTextContent("4 behind");
     expect(within(cards[0]).getByRole("progressbar")).toBeInTheDocument();
-    expect(within(cards[0]).getAllByRole("link")[0]).toHaveAttribute("href", "/media/101");
+    expect(within(cards[0]).getAllByRole("link")[0]).toHaveAttribute("href", "/watch/media/101");
     expect(within(cards[1]).getByTestId("next-label")).toHaveTextContent("Chapter 5");
     expect(within(cards[1]).queryByTestId("behind-badge")).not.toBeInTheDocument(); // 1 behind is the norm
   });
@@ -137,7 +137,7 @@ describe("home page", () => {
       ...home({ continue: [item(1)] }),
       "PATCH /api/library/1": { status: 200, body: item(1).entry },
     });
-    renderApp("/home");
+    renderApp("/watch/home");
     await userEvent.click(await screen.findByRole("button", { name: /S02E05 - The Return of Show 101/ }));
     await waitFor(() => expect(api.calls.some((c) => c.key === "PATCH /api/library/1")).toBe(true));
     expect(api.calls.find((c) => c.key === "PATCH /api/library/1")?.body).toEqual({ progress: 5 });
@@ -147,7 +147,7 @@ describe("home page", () => {
 
   it("queues the +1 offline and advances the card locally", async () => {
     mockApi({ ...auth, ...home({ continue: [item(1)] }) });
-    renderApp("/home");
+    renderApp("/watch/home");
     const button = await screen.findByRole("button", { name: /S02E05/ });
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     await userEvent.click(button);
@@ -172,7 +172,7 @@ describe("home page", () => {
         },
       }),
     });
-    renderApp("/home");
+    renderApp("/watch/home");
     expect(await screen.findByText("2 new episodes (3–4)")).toBeInTheDocument();
     const req = api.fetchMock.mock.calls.map((c) => new URL((c[0] as Request).url)).find((u) => u.pathname === "/api/home")!;
     expect(req.searchParams.get("since")).toBe("2026-02-01T00:00:00.000Z");
@@ -191,17 +191,17 @@ describe("home page", () => {
         planned: [item(9, {}, { title: "Someday" }).entry],
       }),
     });
-    renderApp("/home");
+    renderApp("/watch/home");
     const upcoming = await screen.findByRole("region", { name: "Coming up this week" });
     expect(within(upcoming).getByText("Airing")).toBeInTheDocument();
     expect(within(upcoming).getByText("S1 Episode 6")).toBeInTheDocument();
     const planned = screen.getByRole("region", { name: "Up next from your planned list" });
-    expect(within(planned).getByRole("link", { name: /Someday/ })).toHaveAttribute("href", "/media/109");
+    expect(within(planned).getByRole("link", { name: /Someday/ })).toHaveAttribute("href", "/watch/media/109");
   });
 
   it("shows an error when the page cannot load", async () => {
     mockApi({ ...auth, "GET /api/home": { status: 500, body: { error: { message: "boom" } } } });
-    renderApp("/home");
+    renderApp("/watch/home");
     expect(await screen.findByRole("alert")).toHaveTextContent("boom");
   });
 });

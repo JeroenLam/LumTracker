@@ -5,6 +5,7 @@ import { Spinner } from "@/components/Spinner";
 import { mediaType } from "@/config/mediaTypes";
 import { useNewFeed, type FeedGroup } from "./api";
 import { initialSince, writeLastVisit } from "./lastVisit";
+import { useModulePath } from "@/modules/useCurrentModule";
 
 function describeGroup(g: FeedGroup): string {
   const type = mediaType(g.media.media_type);
@@ -17,6 +18,7 @@ function describeGroup(g: FeedGroup): string {
 
 /** "New since last visit": new episodes/chapters announced since the stored marker. */
 export function NewFeed({ now = () => new Date() }: { now?: () => Date }) {
+  const mp = useModulePath();
   const [since] = useState(() => initialSince(now()));
   const [seen, setSeen] = useState(false);
   const feed = useNewFeed(since);
@@ -51,7 +53,7 @@ export function NewFeed({ now = () => new Date() }: { now?: () => Date }) {
         <ul className="mt-3 divide-y divide-slate-200 dark:divide-slate-800">
           {groups.map((g) => (
             <li key={`${g.media.id}-${g.kind}`} className="flex items-baseline justify-between gap-3 py-2">
-              <Link to={`/media/${g.media.id}`} className="font-medium hover:underline">
+              <Link to={mp(`/media/${g.media.id}`)} className="font-medium hover:underline">
                 {g.media.title}
               </Link>
               <span className="text-sm text-slate-600 dark:text-slate-400">{describeGroup(g)}</span>

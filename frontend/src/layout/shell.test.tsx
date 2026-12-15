@@ -27,7 +27,7 @@ describe("navigation model", () => {
 describe("sidebar", () => {
   it("lists the primary entries with Settings last and marks the active one", async () => {
     mockApi({ ...admin, "GET /api/home": { status: 200, body: {} } });
-    renderApp("/stats");
+    renderApp("/watch/stats");
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((l) => l.textContent)).toEqual([

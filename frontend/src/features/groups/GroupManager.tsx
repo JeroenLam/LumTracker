@@ -19,6 +19,7 @@ import {
 import { MemberControls } from "./MemberControls";
 import { SuggestList } from "./SuggestList";
 import { field, secondary, small } from "./ui";
+import { useModulePath } from "@/modules/useCurrentModule";
 
 function LabelInput({
   groupId,
@@ -107,6 +108,7 @@ function MemberPicker({ group }: { group: Group }) {
 
 /** Edit a group: order, labels, cover, rename and membership. */
 export function GroupManager({ group }: { group: Group }) {
+  const mp = useModulePath();
   const reorder = useReorder(group.id);
   const updateEntry = useUpdateEntry();
   const online = useOnline();
@@ -197,7 +199,7 @@ export function GroupManager({ group }: { group: Group }) {
             </span>
             <div className="min-w-0 flex-1">
               <Link
-                to={`/media/${m.entry.media.id}`}
+                to={mp(`/media/${m.entry.media.id}`)}
                 className="font-medium hover:text-brand-600 dark:hover:text-brand-500"
               >
                 {m.entry.media.title}

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { mediaType } from "@/config/mediaTypes";
 import { formatDay, formatTime, type CalendarItem, type DayGroup } from "./week";
+import { useModulePath } from "@/modules/useCurrentModule";
 
 function unitLabel(item: CalendarItem): string {
   const type = mediaType(item.media.media_type);
@@ -12,12 +13,13 @@ function unitLabel(item: CalendarItem): string {
 }
 
 function Release({ item, timeZone, upcoming }: { item: CalendarItem; timeZone: string; upcoming: boolean }) {
+  const mp = useModulePath();
   return (
     <li
       data-state={item.consumed ? "consumed" : upcoming ? "upcoming" : "aired"}
       className="rounded-md border border-slate-200 p-2 text-sm dark:border-slate-800"
     >
-      <Link to={`/media/${item.media.id}`} className="font-medium hover:underline">
+      <Link to={mp(`/media/${item.media.id}`)} className="font-medium hover:underline">
         {item.media.title}
       </Link>
       <div className="text-slate-600 dark:text-slate-400">{unitLabel(item)}</div>

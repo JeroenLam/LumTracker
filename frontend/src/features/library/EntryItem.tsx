@@ -19,6 +19,7 @@ import {
 import { STATUSES, type LibraryStatus } from "./statuses";
 import { statusTint } from "./statusTint";
 import type { ViewMode } from "./useViewMode";
+import { useModulePath } from "@/modules/useCurrentModule";
 
 const control =
   "rounded-md border border-slate-300 bg-white px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900";
@@ -88,6 +89,7 @@ export const EntryItem = memo(function EntryItem({
   readOnly = false,
   eager = false,
 }: Props) {
+  const mp = useModulePath();
   const title = entry.media.title;
   const type = mediaType(entry.media.media_type);
   const max = atMax(entry);
@@ -166,7 +168,7 @@ export const EntryItem = memo(function EntryItem({
   const intent = usePrefetchMedia(entry.media.id);
   const heading = (
     <Link
-      to={`/media/${entry.media.id}`}
+      to={mp(`/media/${entry.media.id}`)}
       {...intent}
       className="line-clamp-2 font-medium hover:text-brand-600 focus-visible:underline dark:hover:text-brand-500"
     >

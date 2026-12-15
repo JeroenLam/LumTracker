@@ -1,7 +1,9 @@
 import { useState, useSyncExternalStore } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Sheet } from "@/components/Sheet";
-import { MOBILE_TAB_PATHS, NAV_ITEMS, type NavItem } from "@/navigation";
+import { ModuleSwitcher } from "@/modules/ModuleSwitcher";
+import { useCurrentModule } from "@/modules/useCurrentModule";
+import { NAV_ITEMS } from "@/navigation";
 import { useAuthStatus, useLogout } from "@/auth/useAuth";
 import { InstallHint } from "@/pwa/InstallHint";
 import { OfflineBanner } from "@/pwa/OfflineBanner";
@@ -38,9 +40,12 @@ export function MobileShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const user = status.data?.user;
-  const items = NAV_ITEMS.filter((item) => !item.adminOnly || user?.is_admin);
-  const tabs = MOBILE_TAB_PATHS.map((to) => items.find((i) => i.to === to)).filter((i): i is NavItem => !!i);
-  const more = items.filter((i) => !MOBILE_TAB_PATHS.includes(i.to));
+  const module = useCurrentModule();
+  const items = [...module.navItems.map((i) => ({ ...i, to: `${module.basePath}${i.to}` })), ...NAV_ITEMS].filter(
+    (item) => !item.adminOnly || user?.is_admin,
+  );
+  const tabs = items.filter((i) => i.tab);
+  const more = items.filter((i) => !i.tab);
   const current = items.find((i) => isUnder(location.pathname, i.to));
   const topLevel = !!current && (location.pathname === current.to || current.to === "/settings");
   const moreActive = more.some((i) => isUnder(location.pathname, i.to));
@@ -113,6 +118,7 @@ export function MobileShell() {
 
       {open && (
         <Sheet title="More" onClose={close}>
+          <ModuleSwitcher variant="sheet" />
           <ul className="-mx-2">
             {more.map((item) => {
               const Icon = item.icon;

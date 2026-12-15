@@ -53,7 +53,7 @@ describe("media page > Refresh now", () => {
         return ok(media({ latest_chapter: 1200, latest_chapter_source: "mangaupdates" }));
       },
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await userEvent.click(await screen.findByRole("button", { name: "Refresh now" }));
     expect(await screen.findByText("Refreshed from the sources.")).toBeInTheDocument();
     expect(await screen.findByText(/ch\. 1200 \(MangaUpdates/)).toBeInTheDocument();
@@ -69,7 +69,7 @@ describe("media page > Refresh now", () => {
         body: { error: { code: "bad_gateway", message: "Refresh failed: down" } },
       },
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const button = await screen.findByRole("button", { name: "Refresh now" });
     await userEvent.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent("Refresh failed: down");

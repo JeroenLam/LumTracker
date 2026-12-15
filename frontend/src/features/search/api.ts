@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, unwrap, type Schema } from "@/api/client";
+import { useCurrentModule } from "@/modules/useCurrentModule";
 
 export type SearchResult = Schema["ResultOut"];
 export type SearchResponse = Schema["SearchOut"];
@@ -22,13 +23,14 @@ export function resultKey(r: SearchResult): string {
 }
 
 export function useSearch(q: string, type: string | null) {
+  const module = useCurrentModule().id;
   return useQuery({
-    queryKey: ["search", q, type],
+    queryKey: ["search", module, q, type],
     enabled: q.length > 0,
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/api/search", {
-          params: { query: { q, type: (type ?? undefined) as MediaTypeId | undefined } },
+          params: { query: { q, module, type: (type ?? undefined) as MediaTypeId | undefined } },
           signal,
         }),
       ),

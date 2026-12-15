@@ -1,5 +1,6 @@
 import { keepPreviousData } from "@tanstack/react-query";
 import { api, unwrap, type Schema } from "@/api/client";
+import type { ModuleId } from "@/modules/registry";
 import type { LibraryParams } from "./params";
 
 /**
@@ -22,6 +23,7 @@ export const STATS_STALE_MS = 5 * 60_000;
 /** The query string every listing endpoint takes. */
 export function listQueryParams(p: LibraryParams) {
   return {
+    module: p.module,
     media_type: (p.type || undefined) as Schema["MediaType"] | undefined,
     status: p.status || undefined,
     hide_completed: p.hideCompleted && !p.status ? true : undefined,
@@ -83,13 +85,14 @@ export function listQuery(p: LibraryParams) {
  * with a media `type` the status counts (and the total) narrow to that type, and with a
  * `status` the per-type counts narrow to that status, so the numbers match the list.
  */
-export const statsQuery = (type = "", status = "") => ({
-  queryKey: [...LIBRARY_KEY, "stats", type, status] as const,
+export const statsQuery = (module: ModuleId, type = "", status = "") => ({
+  queryKey: [...LIBRARY_KEY, "stats", module, type, status] as const,
   queryFn: async () =>
     unwrap(
       await api.GET("/api/library/stats", {
         params: {
           query: {
+            module,
             ...(type ? { type: type as Schema["MediaType"] } : {}),
             ...(status ? { status: status as Schema["LibraryStatus"] } : {}),
           },

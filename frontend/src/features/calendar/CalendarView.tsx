@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
-import { MEDIA_TYPES } from "@/config/mediaTypes";
+import { mediaTypesOfModule } from "@/modules/registry";
+import { useCurrentModule } from "@/modules/useCurrentModule";
 import { MediaTypeTabs } from "@/features/search/MediaTypeTabs";
 import { useCalendar } from "./api";
 import { NewFeed } from "./NewFeed";
@@ -24,7 +25,8 @@ export function CalendarView({ timeZone = browserTimeZone(), now = () => new Dat
   const today = dayKey(current, timeZone);
   const start = resolveWeek(sp.get("week"), today);
   const typeParam = sp.get("type");
-  const type = MEDIA_TYPES.some((t) => t.id === typeParam) ? typeParam : null;
+  const module = useCurrentModule();
+  const type = mediaTypesOfModule(module.id).some((t) => t.id === typeParam) ? typeParam : null;
 
   const calendar = useCalendar(requestRange(start));
 

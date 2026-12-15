@@ -6,6 +6,7 @@ import { entryMeta } from "@/features/library/meta";
 import { writeLastVisit } from "@/features/calendar/lastVisit";
 import { browserTimeZone, formatDay, dayKey, formatTime } from "@/features/calendar/week";
 import type { Home } from "./api";
+import { useModulePath } from "@/modules/useCurrentModule";
 
 const card = "rounded-lg border border-slate-200 p-4 dark:border-slate-800";
 
@@ -39,6 +40,7 @@ function describeGroup(g: Feed["groups"][number]): string {
 
 /** New episodes/chapters announced since the "last visit" marker shared with the calendar. */
 export function NewSince({ feed, now }: { feed: Feed; now: () => Date }) {
+  const mp = useModulePath();
   const [seen, setSeen] = useState(false);
   const groups = seen ? [] : feed.groups;
   const markSeen = () => {
@@ -66,7 +68,7 @@ export function NewSince({ feed, now }: { feed: Feed; now: () => Date }) {
         <ul className={`${card} divide-y divide-slate-200 dark:divide-slate-800`}>
           {groups.map((g) => (
             <li key={`${g.media.id}-${g.kind}`} className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
-              <Link to={`/media/${g.media.id}`} className="min-w-0 truncate font-medium hover:underline">
+              <Link to={mp(`/media/${g.media.id}`)} className="min-w-0 truncate font-medium hover:underline">
                 {g.media.title}
               </Link>
               <span className="shrink-0 text-sm text-slate-600 dark:text-slate-400">{describeGroup(g)}</span>
@@ -88,8 +90,9 @@ function releaseLabel(i: Home["upcoming"][number]): string {
 
 /** Releases of everything in the library but dropped entries, in the next seven days. */
 export function ComingUp({ items, timeZone = browserTimeZone() }: { items: Home["upcoming"]; timeZone?: string }) {
+  const mp = useModulePath();
   return (
-    <Section id="home-upcoming" title="Coming up this week" action={<Link to="/calendar" className="text-sm text-brand-600 underline dark:text-brand-500">Calendar</Link>}>
+    <Section id="home-upcoming" title="Coming up this week" action={<Link to={mp("/calendar")} className="text-sm text-brand-600 underline dark:text-brand-500">Calendar</Link>}>
       {items.length === 0 ? (
         <Empty>Nothing from your library is due in the next seven days.</Empty>
       ) : (
@@ -97,7 +100,7 @@ export function ComingUp({ items, timeZone = browserTimeZone() }: { items: Home[
           {items.map((i) => (
             <li key={i.unit_id} className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
               <div className="min-w-0">
-                <Link to={`/media/${i.media.id}`} className="font-medium hover:underline">
+                <Link to={mp(`/media/${i.media.id}`)} className="font-medium hover:underline">
                   {i.media.title}
                 </Link>
                 <p className="truncate text-sm text-slate-600 dark:text-slate-400">{releaseLabel(i)}</p>
@@ -128,17 +131,18 @@ function Poster({ entry }: { entry: Entry }) {
 
 /** A few planned entries to pick from. */
 export function Planned({ entries }: { entries: Entry[] }) {
+  const mp = useModulePath();
   return (
-    <Section id="home-planned" title="Up next from your planned list" action={<Link to="/library?status=planning" className="text-sm text-brand-600 underline dark:text-brand-500">All planned</Link>}>
+    <Section id="home-planned" title="Up next from your planned list" action={<Link to={mp("/library?status=planning")} className="text-sm text-brand-600 underline dark:text-brand-500">All planned</Link>}>
       {entries.length === 0 ? (
         <Empty>
-          Nothing planned yet. <Link to="/search" className="text-brand-600 underline dark:text-brand-500">Search</Link> for something and add it as planning.
+          Nothing planned yet. <Link to={mp("/search")} className="text-brand-600 underline dark:text-brand-500">Search</Link> for something and add it as planning.
         </Empty>
       ) : (
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {entries.map((e) => (
             <li key={e.id}>
-              <Link to={`/media/${e.media.id}`} className="group block space-y-1 focus-visible:outline-brand-600">
+              <Link to={mp(`/media/${e.media.id}`)} className="group block space-y-1 focus-visible:outline-brand-600">
                 <Poster entry={e} />
                 <span className="line-clamp-2 text-sm font-medium group-hover:underline">{e.media.title}</span>
                 <span className="block text-xs text-slate-500">{entryMeta(e)}</span>

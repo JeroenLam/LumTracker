@@ -4,6 +4,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { getModule, type ModuleId } from "@/modules/registry";
+import { useCurrentModule } from "@/modules/useCurrentModule";
 import { api, unwrap, type Schema } from "@/api/client";
 import type { Entry } from "@/features/library/api";
 import type { LibraryParams } from "@/features/library/params";
@@ -18,10 +20,19 @@ export type SuggestedMember = Schema["SuggestedMember"];
 // Every group query lives under the library key (see `library/queries.ts`), so any change to an
 // entry (progress, status) and any group edit refreshes group totals along with the library lists.
 
-export function useGroups() {
+/**
+ * The user's groups. With `module`, only the groups that have a member of one of the module's
+ * media types (plus empty groups, which are still being filled); one mixing modules shows in both.
+ */
+export function useGroups(module?: ModuleId) {
   return useQuery({
     queryKey: [...KEY, "all"],
     queryFn: async () => unwrap(await api.GET("/api/groups")).items,
+    select: (groups) => {
+      if (!module) return groups;
+      const types = getModule(module).mediaTypes;
+      return groups.filter((g) => g.members.length === 0 || g.members.some((m) => types.includes(m.entry.media.media_type)));
+    },
   });
 }
 
@@ -45,12 +56,13 @@ export function useGroupedLibrary(p: LibraryParams) {
 
 /** Library entries to pick members from (title search). */
 export function useEntrySearch(q: string) {
+  const module = useCurrentModule().id;
   return useQuery({
-    queryKey: ["library", "group-picker", q],
+    queryKey: ["library", "group-picker", module, q],
     queryFn: async () =>
       unwrap(
         await api.GET("/api/library", {
-          params: { query: { q: q || undefined, limit: 12, sort: "title" } },
+          params: { query: { module, q: q || undefined, limit: 12, sort: "title" } },
         }),
       ),
     enabled: q.trim().length > 0,

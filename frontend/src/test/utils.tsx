@@ -15,6 +15,13 @@ function parseBody(text: string): unknown {
   }
 }
 
+/** What `GET /api/modules` answers when nothing is hidden. */
+export const ALL_MODULES = [
+  { id: "watch", label: "Watch", media_types: ["anime", "movie", "series"], enabled: true },
+  { id: "read", label: "Read", media_types: ["manga"], enabled: true },
+  { id: "games", label: "Games", media_types: [], enabled: true },
+];
+
 export interface Mocked {
   status: number;
   body?: unknown;
@@ -25,8 +32,13 @@ export interface Mocked {
  * Unlisted requests fail the test loudly instead of silently hitting the network.
  */
 export function mockApi(
-  table: Record<string, Mocked | ((req: Request) => Mocked)>,
+  given: Record<string, Mocked | ((req: Request) => Mocked)>,
 ) {
+  // Every page shell asks for the modules; unless a test says otherwise all of them are enabled.
+  const table: Record<string, Mocked | ((req: Request) => Mocked)> = {
+    "GET /api/modules": { status: 200, body: ALL_MODULES },
+    ...given,
+  };
   const calls: { key: string; body: unknown }[] = [];
   const fetchMock = vi.fn(
     async (input: Request | string | URL, init?: RequestInit) => {

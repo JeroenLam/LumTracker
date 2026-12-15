@@ -217,7 +217,7 @@ describe("library integration", () => {
         },
       },
     });
-    renderApp("/library?group=0");
+    renderApp("/watch/library?group=0");
     await userEvent.click(
       await screen.findByRole("button", { name: "Show seasons of Show 1" }),
     );

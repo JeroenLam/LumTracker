@@ -58,6 +58,13 @@ const stats = {
   },
 };
 
+/** `/api/library/stats` as the server answers it: only the requested module's types. */
+const statsOf = (req: Request): Mocked => {
+  const types = new URL(req.url).searchParams.get("module") === "read" ? ["manga"] : ["anime", "movie", "series"];
+  const by_type = Object.fromEntries(Object.entries(stats.body.by_type).filter(([t]) => types.includes(t)));
+  return { status: 200, body: { ...stats.body, by_type } };
+};
+
 const page = (items: unknown[], total = items.length, offset = 0): Mocked => ({
   status: 200,
   body: { items, total, limit: 24, offset },
@@ -77,7 +84,7 @@ const queryOf = (
 describe("library page", () => {
   it("narrows the status tab counts to the selected media type", async () => {
     const byType = (type: string | null) =>
-      type === "manga"
+      type === "movie"
         ? {
             total: 2,
             by_status: {
@@ -101,7 +108,7 @@ describe("library page", () => {
         },
       }),
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     const tabs = await screen.findByRole("tablist", { name: "Status" });
     await waitFor(() =>
       expect(
@@ -112,7 +119,7 @@ describe("library page", () => {
       within(screen.getByRole("group", { name: "Media type" })).getByRole(
         "button",
         {
-          name: /Manga/,
+          name: /Movies/,
         },
       ),
     );
@@ -139,7 +146,7 @@ describe("library page", () => {
     const statsCalls = fetchMock.mock.calls
       .map((c) => new URL((c[0] as Request).url))
       .filter((u) => u.pathname === "/api/library/stats");
-    expect(statsCalls.at(-1)!.searchParams.get("type")).toBe("manga");
+    expect(statsCalls.at(-1)!.searchParams.get("type")).toBe("movie");
   });
 
   it("narrows the type chip counts to the selected status", async () => {
@@ -160,7 +167,7 @@ describe("library page", () => {
         };
       },
     });
-    renderApp("/library?status=paused");
+    renderApp("/watch/library?status=paused");
     const chips = await screen.findByRole("group", { name: "Media type" });
     await waitFor(() =>
       expect(
@@ -186,7 +193,7 @@ describe("library page", () => {
       ]),
       "GET /api/library/stats": stats,
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     const card = async (n: number) =>
       (await screen.findByRole("link", { name: `Title ${n}` })).closest("li");
     expect(await card(1)).toHaveClass("bg-emerald-500/10");
@@ -207,10 +214,10 @@ describe("library page", () => {
       ]),
       "GET /api/library/stats": stats,
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     expect(
       await screen.findByRole("link", { name: "Title 1" }),
-    ).toHaveAttribute("href", "/media/101");
+    ).toHaveAttribute("href", "/watch/media/101");
     expect(screen.getByText("3 / 12 episodes")).toBeInTheDocument();
     expect(screen.getByText("5 chapters")).toBeInTheDocument();
     expect(screen.getByText("★ 8.5")).toBeInTheDocument();
@@ -234,7 +241,7 @@ describe("library page", () => {
       "GET /api/library/stats": stats,
     });
     const { router } = renderApp(
-      "/library?status=paused&genre=Drama&sort=title",
+      "/read/library?status=paused&genre=Drama&sort=title",
     );
     await screen.findByRole("link", { name: "Title 1" });
     let q = queryOf(api.calls, api.fetchMock);
@@ -265,7 +272,7 @@ describe("library page", () => {
       expect(s.has("sort")).toBe(false);
       expect(s.has("dir")).toBe(false);
     });
-    expect(readPrefs()).toMatchObject({ sort: "score", dir: "asc" });
+    expect(readPrefs("read")).toMatchObject({ sort: "score", dir: "asc" });
     await waitFor(() => {
       q = queryOf(api.calls, api.fetchMock);
       expect(q.get("sort")).toBe("score");
@@ -274,13 +281,13 @@ describe("library page", () => {
     });
   });
 
-  it("offers a quick filter chip per configured media type, with counts", async () => {
+  it("offers a quick filter chip per media type of the module, with counts", async () => {
     mockApi({
       ...auth,
       "GET /api/library": page([entry(1)]),
-      "GET /api/library/stats": stats,
+      "GET /api/library/stats": statsOf,
     });
-    renderApp("/library?type=manga");
+    renderApp("/watch/library?type=anime");
     await screen.findByRole("link", { name: "Title 1" });
     const group = screen.getByRole("group", { name: "Media type" });
     await waitFor(() =>
@@ -289,20 +296,34 @@ describe("library page", () => {
       ).toBeInTheDocument(),
     );
     const chips = within(group).getAllByRole("button");
-    expect(chips.map((c) => c.textContent)).toEqual([
-      "All7",
-      "Anime5",
-      "Manga2",
-      "Movies0",
-      "Series0",
-    ]);
-    expect(
-      within(group).getByRole("button", { name: /Manga/ }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(within(group).getByRole("button", { name: /^All/ })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    // Manga belongs to Read: Watch offers no chip for it, and the total only counts Watch's types.
+    expect(chips.map((c) => c.textContent)).toEqual(["All5", "Anime5", "Movies0", "Series0"]);
+    expect(within(group).getByRole("button", { name: /Anime/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(group).getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("offers only manga in Read", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/library": page([entry(1, {}, { media_type: "manga" })]),
+      "GET /api/library/stats": statsOf,
+    });
+    renderApp("/read/library?type=manga");
+    await screen.findByRole("link", { name: "Title 1" });
+    const group = screen.getByRole("group", { name: "Media type" });
+    await waitFor(() => expect(within(group).getByRole("button", { name: /Manga\s*2/ })).toBeInTheDocument());
+    expect(within(group).getAllByRole("button").map((c) => c.textContent)).toEqual(["All2", "Manga2"]);
+  });
+
+  it("ignores a type of another module in the URL", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/library": page([entry(1)]),
+      "GET /api/library/stats": stats,
+    });
+    renderApp("/watch/library?type=manga");
+    await screen.findByRole("link", { name: "Title 1" });
+    expect(queryOf(api.calls, api.fetchMock).has("media_type")).toBe(false);
   });
 
   it("shows an accessible progress bar on every entry", async () => {
@@ -319,7 +340,7 @@ describe("library page", () => {
       ]),
       "GET /api/library/stats": stats,
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("link", { name: "Title 1" });
     const known = screen.getByRole("progressbar", {
       name: "Progress for Title 1",
@@ -341,7 +362,7 @@ describe("library page", () => {
       "GET /api/library": page([entry(1)]),
       "GET /api/library/stats": stats,
     });
-    const { router } = renderApp("/library");
+    const { router } = renderApp("/watch/library");
     await screen.findByRole("link", { name: "Title 1" });
     await userEvent.type(screen.getByLabelText("Search library"), "nar");
     expect(router.state.location.search).toBe("");
@@ -375,7 +396,7 @@ describe("library page", () => {
       ]),
       "GET /api/library/stats": stats,
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("link", { name: "Title 1" });
     const badges = () =>
       screen.getAllByTestId("behind-badge").map((b) => b.textContent);
@@ -396,14 +417,14 @@ describe("library page", () => {
       "GET /api/library": page([entry(1)]),
       "GET /api/library/stats": stats,
     });
-    const { unmount } = renderApp("/library");
+    const { unmount } = renderApp("/watch/library");
     await screen.findByRole("link", { name: "Title 1" });
     expect(screen.getByLabelText("Sort by")).toHaveValue("score");
     let q = queryOf(api.calls, api.fetchMock);
     expect(q.get("sort")).toBe("score");
     expect(q.get("descending")).toBe("false");
     unmount();
-    renderApp("/library?sort=title");
+    renderApp("/watch/library?sort=title");
     await screen.findByRole("link", { name: "Title 1" });
     expect(screen.getByLabelText("Sort by")).toHaveValue("title");
     q = queryOf(api.calls, api.fetchMock);
@@ -418,7 +439,7 @@ describe("library page", () => {
       "GET /api/library": page([entry(1)]),
       "GET /api/library/stats": stats,
     });
-    const { router, unmount } = renderApp("/library?group=none");
+    const { router, unmount } = renderApp("/watch/library?group=none");
     await screen.findByRole("link", { name: "Title 1" });
     const toggle = screen.getByRole("button", { name: "Hide completed" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
@@ -438,13 +459,13 @@ describe("library page", () => {
     unmount();
 
     // A later visit starts with it on; an explicit URL value wins for that view only.
-    const second = renderApp("/library?group=none");
+    const second = renderApp("/watch/library?group=none");
     await screen.findByRole("link", { name: "Title 1" });
     expect(
       screen.getByRole("button", { name: "Hide completed" }),
     ).toHaveAttribute("aria-pressed", "true");
     second.unmount();
-    renderApp("/library?group=none&hide=none");
+    renderApp("/watch/library?group=none&hide=none");
     await screen.findByRole("link", { name: "Title 1" });
     expect(
       screen.getByRole("button", { name: "Hide completed" }),
@@ -459,7 +480,7 @@ describe("library page", () => {
       "GET /api/library": page([entry(1)]),
       "GET /api/library/stats": stats,
     });
-    renderApp("/library?group=none&status=completed");
+    renderApp("/watch/library?group=none&status=completed");
     await screen.findByRole("link", { name: "Title 1" });
     const q = queryOf(api.calls, api.fetchMock);
     expect(q.get("status")).toBe("completed");
@@ -473,7 +494,7 @@ describe("library page", () => {
       "GET /api/library": page([entry(1)]),
       "GET /api/library/stats": stats,
     });
-    renderApp("/library?group=none");
+    renderApp("/watch/library?group=none");
     await screen.findByRole("link", { name: "Title 1" });
     expect(screen.getByRole("button", { name: "grid" })).toHaveAttribute(
       "aria-pressed",
@@ -493,7 +514,7 @@ describe("library page", () => {
       "GET /api/library": page([entry(1)]),
       "GET /api/library/stats": stats,
     });
-    const { unmount } = renderApp("/library");
+    const { unmount } = renderApp("/watch/library");
     await screen.findByRole("link", { name: "Title 1" });
     expect(screen.getByRole("button", { name: "grid" })).toHaveAttribute(
       "aria-pressed",
@@ -503,7 +524,7 @@ describe("library page", () => {
     expect(readPrefs().view).toBe("list");
     expect(document.cookie).toContain("lumtracker_library=");
     unmount();
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("link", { name: "Title 1" });
     expect(screen.getByRole("button", { name: "list" })).toHaveAttribute(
       "aria-pressed",
@@ -520,7 +541,7 @@ describe("library page", () => {
       },
       "GET /api/library/stats": stats,
     });
-    const { router } = renderApp("/library");
+    const { router } = renderApp("/watch/library");
     await screen.findByRole("link", { name: "Title 1" });
     expect(
       screen.getByText(/Page 1 of 2 · 1–24 of 30 entries/),
@@ -549,13 +570,13 @@ describe("library page", () => {
       "GET /api/library": page([]),
       "GET /api/library/stats": stats,
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     expect(
       await screen.findByText("Your library is empty."),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /Search for something/ }),
-    ).toHaveAttribute("href", "/search");
+    ).toHaveAttribute("href", "/watch/search");
   });
 
   it("shows no-results for filters and clears them", async () => {
@@ -564,7 +585,7 @@ describe("library page", () => {
       "GET /api/library": page([]),
       "GET /api/library/stats": stats,
     });
-    const { router } = renderApp("/library?q=zzz");
+    const { router } = renderApp("/watch/library?q=zzz");
     expect(
       await screen.findByText("No entries match these filters."),
     ).toBeInTheDocument();
@@ -584,7 +605,7 @@ describe("library page", () => {
           : page([entry(1)]),
       "GET /api/library/stats": stats,
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     expect(await screen.findByRole("alert")).toHaveTextContent("db down");
     fail = false;
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -614,7 +635,7 @@ describe("quick edits", () => {
       if (req.method === "PATCH") await gate;
       return inner(req);
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await userEvent.click(
       await screen.findByRole("button", { name: "Add one episode to Title 1" }),
     );
@@ -639,7 +660,7 @@ describe("quick edits", () => {
         body: { error: { message: "Progress too high" } },
       },
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await userEvent.click(
       await screen.findByRole("button", { name: "Add one episode to Title 1" }),
     );
@@ -660,7 +681,7 @@ describe("quick edits", () => {
       ]),
       "GET /api/library/stats": stats,
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     expect(
       await screen.findByRole("button", { name: "Add one episode to Title 1" }),
     ).toBeDisabled();
@@ -676,7 +697,7 @@ describe("quick edits", () => {
       "GET /api/library/stats": stats,
       "PATCH /api/library/1": { status: 200, body: entry(1, { score: 75 }) },
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await userEvent.selectOptions(
       await screen.findByLabelText("Score for Title 1"),
       "7.5",
@@ -698,7 +719,7 @@ describe("quick edits", () => {
         body: entry(1, { status: "dropped" }),
       },
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await userEvent.selectOptions(
       await screen.findByLabelText("Status for Title 1"),
       "dropped",
@@ -732,7 +753,7 @@ describe("movies and series", () => {
       ]),
       "GET /api/library/stats": stats,
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("link", { name: "The Matrix" });
     expect(screen.getAllByTestId("progress").map((e) => e.textContent)).toEqual(
       ["Not watched", "Watched", "4 episodes"],
@@ -752,7 +773,7 @@ describe("movies and series", () => {
         body: entry(1, { progress: 1 }, movie),
       },
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await userEvent.click(
       await screen.findByRole("button", { name: "Mark The Matrix as watched" }),
     );

@@ -1,7 +1,9 @@
 import { useSearchParams } from "react-router-dom";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
-import { MEDIA_TYPES, mediaType } from "@/config/mediaTypes";
+import { mediaType } from "@/config/mediaTypes";
+import { mediaTypesOfModule, type ModuleId } from "@/modules/registry";
+import { useCurrentModule } from "@/modules/useCurrentModule";
 import { useStats, type Category, type CountItem, type Stats } from "./api";
 import { ColumnChart, HBarChart } from "./charts";
 import { formatMinutes, humanize, periodLabel } from "./format";
@@ -25,13 +27,15 @@ function figures(type: string | undefined) {
 }
 
 function Breakdown({
+  module,
   categories,
   onPick,
 }: {
+  module: ModuleId;
   categories: Category[];
   onPick: (id: string) => void;
 }) {
-  const rows = MEDIA_TYPES.map((t) => ({
+  const rows = mediaTypesOfModule(module).map((t) => ({
     t,
     c: categories.find((c) => c.media_type === t.id),
   })).filter((r) => r.c && r.c.entries > 0);
@@ -141,7 +145,8 @@ export function StatsView() {
   const year =
     Number.isInteger(raw) && raw >= 1900 && raw <= 2200 ? raw : undefined;
   const rawType = sp.get("type") ?? "";
-  const type = MEDIA_TYPES.some((t) => t.id === rawType) ? rawType : undefined;
+  const module = useCurrentModule().id;
+  const type = mediaTypesOfModule(module).some((t) => t.id === rawType) ? rawType : undefined;
   const query = useStats(year, type);
 
   const setParam = (key: string, value: string) => {
@@ -162,7 +167,7 @@ export function StatsView() {
       : stats.available_years;
   const tabs = [
     { id: "", label: "All" },
-    ...MEDIA_TYPES.filter(
+    ...mediaTypesOfModule(module).filter(
       (t) =>
         t.id === type ||
         stats.categories.some((c) => c.media_type === t.id && c.entries > 0),
@@ -239,6 +244,7 @@ export function StatsView() {
       <Recap stats={stats} type={type} />
       {!type && (
         <Breakdown
+          module={module}
           categories={stats.categories}
           onPick={(id) => setParam("type", id)}
         />

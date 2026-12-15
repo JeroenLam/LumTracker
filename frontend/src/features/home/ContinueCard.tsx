@@ -5,6 +5,7 @@ import { entryMeta } from "@/features/library/meta";
 import { ProgressBar } from "@/features/library/ProgressBar";
 import { type ContinueItem } from "./api";
 import { nextLabel } from "./labels";
+import { useModulePath } from "@/modules/useCurrentModule";
 
 function Cover({ url, title }: { url: string | null; title: string }) {
   const [failed, setFailed] = useState(false);
@@ -30,6 +31,7 @@ interface Props {
 
 /** A compact "pick up where you left off" card with a one-tap +1 for the next unit. */
 export function ContinueCard({ item, onStep, busy }: Props) {
+  const mp = useModulePath();
   const { entry } = item;
   const title = entry.media.title;
   const type = mediaType(entry.media.media_type);
@@ -40,14 +42,14 @@ export function ContinueCard({ item, onStep, busy }: Props) {
       data-testid="continue-card"
       className="flex gap-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
     >
-      <Link to={`/media/${entry.media.id}`} tabIndex={-1} aria-hidden="true">
+      <Link to={mp(`/media/${entry.media.id}`)} tabIndex={-1} aria-hidden="true">
         <Cover url={entry.media.cover_url} title={title} />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <Link
-              to={`/media/${entry.media.id}`}
+              to={mp(`/media/${entry.media.id}`)}
               className="line-clamp-2 font-medium hover:text-brand-600 focus-visible:underline dark:hover:text-brand-500"
             >
               {title}

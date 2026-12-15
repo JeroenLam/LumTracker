@@ -37,6 +37,17 @@ describe("debug report", () => {
     expect(lines.join("\n")).toContain("touch-first yes");
     expect(lines.join("\n")).toContain("user agent:");
   });
+
+  it("names the active module and the enabled ones", () => {
+    const lines = debugReport({
+      version: "1",
+      setting: "auto",
+      mode: "desktop",
+      detected: "desktop",
+      module: { active: "read", enabled: ["watch", "read"] },
+    });
+    expect(lines).toContain("module: read (enabled: watch, read)");
+  });
 });
 
 describe("debug panel", () => {

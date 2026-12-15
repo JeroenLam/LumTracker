@@ -52,11 +52,11 @@ const libraryPage = {
 describe("discover page", () => {
   it("is in the navigation and opens on the seasonal tab", async () => {
     const api = mockApi({ ...auth, "GET /api/discover": ok(response()) });
-    renderApp("/discover");
+    renderApp("/watch/discover");
     expect(await screen.findByRole("heading", { name: "Demon Slayer" })).toBeInTheDocument();
     expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Discover" })).toHaveAttribute(
       "href",
-      "/discover",
+      "/watch/discover",
     );
     expect(screen.getByRole("tab", { name: "Seasonal" })).toHaveAttribute("aria-selected", "true");
     expect(lastUrl(api).searchParams.get("kind")).toBe("seasonal");
@@ -66,15 +66,15 @@ describe("discover page", () => {
 
   it("switches tabs through the URL and filters trending by media type", async () => {
     const api = mockApi({ ...auth, "GET /api/discover": ok(response({ kind: "trending" })) });
-    const { router } = renderApp("/discover");
+    const { router } = renderApp("/watch/discover");
     await userEvent.click(await screen.findByRole("tab", { name: "Trending" }));
     await waitFor(() => expect(router.state.location.search).toBe("?tab=trending"));
     await screen.findByRole("list", { name: "Trending works" });
     expect(lastUrl(api).searchParams.get("kind")).toBe("trending");
 
-    await userEvent.click(within(screen.getByRole("group", { name: "Media type" })).getByRole("button", { name: "Manga" }));
-    await waitFor(() => expect(lastUrl(api).searchParams.get("type")).toBe("manga"));
-    expect(router.state.location.search).toBe("?tab=trending&type=manga");
+    await userEvent.click(within(screen.getByRole("group", { name: "Media type" })).getByRole("button", { name: "Movies" }));
+    await waitFor(() => expect(lastUrl(api).searchParams.get("type")).toBe("movie"));
+    expect(router.state.location.search).toBe("?tab=trending&type=movie");
 
     await userEvent.click(screen.getByRole("tab", { name: "Seasonal" }));
     await waitFor(() => expect(lastUrl(api).searchParams.get("kind")).toBe("seasonal"));
@@ -82,7 +82,7 @@ describe("discover page", () => {
 
   it("reads the tab from the URL", async () => {
     const api = mockApi({ ...auth, "GET /api/discover": ok(response({ kind: "popular" })) });
-    renderApp("/discover?tab=popular&type=anime");
+    renderApp("/watch/discover?tab=popular&type=anime");
     await screen.findByRole("list", { name: "Popular works" });
     expect(screen.getByRole("tab", { name: "Popular" })).toHaveAttribute("aria-selected", "true");
     expect(lastUrl(api).searchParams.get("type")).toBe("anime");
@@ -94,7 +94,7 @@ describe("discover page", () => {
       "GET /api/discover": ok(response()),
       "POST /api/library": { status: 201, body: { id: 21 } },
     });
-    renderApp("/discover");
+    renderApp("/watch/discover");
     await userEvent.click(await screen.findByRole("button", { name: "Add Demon Slayer to library" }));
     expect(await screen.findByText("In library")).toBeInTheDocument();
     const post = api.calls.find((c) => c.key === "POST /api/library")!;
@@ -113,7 +113,7 @@ describe("discover page", () => {
         }),
       ),
     });
-    renderApp("/discover");
+    renderApp("/watch/discover");
     expect(await screen.findByText("Nothing new to suggest right now.")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Provider status" })).toHaveTextContent("Jikan: timed out");
     expect(screen.getByText(/may be incomplete/i)).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe("discover page", () => {
 
   it("shows an error when the request fails", async () => {
     mockApi({ ...auth, "GET /api/discover": { status: 500, body: { error: { code: "x", message: "Boom" } } } });
-    renderApp("/discover");
+    renderApp("/watch/discover");
     expect(await screen.findByRole("alert")).toHaveTextContent("Boom");
   });
 });
@@ -133,7 +133,7 @@ describe("because you liked", () => {
       "GET /api/library": ok(libraryPage),
       "GET /api/discover": ok(response({ kind: "because", because: { media_id: 1, title: "Frieren", media_type: "anime" } })),
     });
-    const { router } = renderApp("/discover?tab=because");
+    const { router } = renderApp("/watch/discover?tab=because");
     expect(await screen.findByText("Frieren", { selector: "strong" })).toBeInTheDocument();
     expect(lastUrl(api).searchParams.get("entry_id")).toBe("11");
     expect(lastUrl(api).searchParams.get("type")).toBeNull();
@@ -150,7 +150,7 @@ describe("because you liked", () => {
       "GET /api/library": ok(libraryPage),
       "GET /api/discover": ok(response({ kind: "because" })),
     });
-    renderApp("/discover?tab=because&entry=12");
+    renderApp("/watch/discover?tab=because&entry=12");
     await screen.findByRole("list", { name: "Recommendations" });
     expect(lastUrl(api).searchParams.get("entry_id")).toBe("12");
     expect(screen.getByLabelText("Because you liked")).toHaveValue("12");
@@ -158,13 +158,13 @@ describe("because you liked", () => {
 
   it("asks for a library entry when there is none", async () => {
     mockApi({ ...auth, "GET /api/library": ok({ items: [], total: 0, limit: 50, offset: 0 }) });
-    renderApp("/discover?tab=because");
+    renderApp("/watch/discover?tab=because");
     expect(await screen.findByText(/add something to your library/i)).toBeInTheDocument();
   });
 
   it("surfaces a library error", async () => {
     mockApi({ ...auth, "GET /api/library": { status: 500, body: { error: { code: "x", message: "Down" } } } });
-    renderApp("/discover?tab=because");
+    renderApp("/watch/discover?tab=because");
     expect(await screen.findByRole("alert")).toHaveTextContent("Down");
   });
 });
@@ -208,7 +208,7 @@ describe("similar works on the media page", () => {
       "GET /api/media/5/franchise": ok({ title: "F", size: 1, truncated: false, completed_parts: 0, parts: [] }),
       "GET /api/discover": ok(response({ kind: "because" })),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     const list = await screen.findByRole("list", { name: "Similar works" });
     expect(within(list).getByRole("heading", { name: "Demon Slayer" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Similar works" })).toBeInTheDocument();
@@ -225,7 +225,7 @@ describe("similar works on the media page", () => {
       "GET /api/media/5/franchise": ok({ title: "F", size: 1, truncated: false, completed_parts: 0, parts: [] }),
       "GET /api/discover": ok(response({ kind: "because", results: [] })),
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await screen.findByRole("heading", { name: "Frieren" });
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Similar works" })).toBeNull());
   });
@@ -237,7 +237,7 @@ describe("similar works on the media page", () => {
       "GET /api/media/5/franchise": ok({ title: "F", size: 1, truncated: false, completed_parts: 0, parts: [] }),
       "GET /api/discover": { status: 502, body: { error: { code: "x", message: "bad" } } },
     });
-    renderApp("/media/5");
+    renderApp("/watch/media/5");
     await screen.findByRole("heading", { name: "Frieren" });
     expect(screen.queryByRole("heading", { name: "Similar works" })).toBeNull();
   });

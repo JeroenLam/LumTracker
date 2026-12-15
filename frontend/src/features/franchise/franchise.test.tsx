@@ -66,7 +66,7 @@ describe("franchise block", () => {
       "GET /api/media/2": { status: 200, body: media(2, "Show 2") },
       "GET /api/media/2/franchise": { status: 200, body: franchise() },
     });
-    renderApp("/media/2");
+    renderApp("/watch/media/2");
     const list = await screen.findByRole("list", { name: "Watch and read order" });
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(3);
@@ -75,7 +75,7 @@ describe("franchise block", () => {
     expect(items[1]).toHaveAttribute("aria-current", "true");
     expect(items[1]).toHaveTextContent("Current · 3 / 12");
     expect(items[2]).toHaveTextContent("Not in your library");
-    expect(within(items[0]!).getByRole("link", { name: "Show" })).toHaveAttribute("href", "/media/1");
+    expect(within(items[0]!).getByRole("link", { name: "Show" })).toHaveAttribute("href", "/watch/media/1");
     expect(within(items[1]!).queryByRole("link")).toBeNull();
     expect(screen.getByText("1 of 3 completed")).toBeInTheDocument();
   });
@@ -86,7 +86,7 @@ describe("franchise block", () => {
       "GET /api/media/2": { status: 200, body: media(2, "Show 2") },
       "GET /api/media/2/franchise": { status: 200, body: franchise({ truncated: true, size: 250 }) },
     });
-    renderApp("/media/2");
+    renderApp("/watch/media/2");
     expect(await screen.findByText(/franchise has 250/)).toBeInTheDocument();
   });
 
@@ -99,7 +99,7 @@ describe("franchise block", () => {
         body: franchise({ parts: [part(1, 2, "Show 2", null, true)], size: 1 }),
       },
     });
-    renderApp("/media/2");
+    renderApp("/watch/media/2");
     await screen.findByRole("heading", { name: "Show 2" });
     expect(screen.queryByRole("heading", { name: /Franchise/ })).toBeNull();
   });
@@ -143,7 +143,7 @@ describe("library grouped by franchise", () => {
         },
       },
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("list", { name: "Library entries" });
     expect(calls.some((c) => c.key === "GET /api/library/franchises")).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: "Group by franchise" }));
@@ -160,7 +160,7 @@ describe("library grouped by franchise", () => {
       "GET /api/library/stats": stats,
       "GET /api/library/franchises": { status: 200, body: { items: [], total: 0, limit: 24, offset: 0 } },
     });
-    renderApp("/library?group=franchise");
+    renderApp("/watch/library?group=franchise");
     expect(await screen.findByText("Your library is empty.")).toBeInTheDocument();
   });
 });

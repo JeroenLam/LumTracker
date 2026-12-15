@@ -7,6 +7,7 @@ import { mediaType, type MediaTypeConfig } from "@/config/mediaTypes";
 import { useContinueStep, useHome, type ContinueItem } from "./api";
 import { ContinueCard } from "./ContinueCard";
 import { ComingUp, Empty, NewSince, Planned, Section } from "./Sections";
+import { useModulePath } from "@/modules/useCurrentModule";
 
 /** Order of the Continue sections; types not listed follow in the order they appear. */
 const TYPE_ORDER = ["anime", "movie", "series", "manga"];
@@ -24,6 +25,7 @@ function groupByType(items: ContinueItem[]): { type: MediaTypeConfig; items: Con
 
 /** The landing page: pick up where you left off, what is new, what is coming and what is planned. */
 export function HomeView({ now = () => new Date(), timeZone }: { now?: () => Date; timeZone?: string }) {
+  const mp = useModulePath();
   const [since] = useState(() => initialSince(now()));
   const home = useHome(since);
   const { step, pendingId, error } = useContinueStep();
@@ -40,7 +42,7 @@ export function HomeView({ now = () => new Date(), timeZone }: { now?: () => Dat
           Your library is empty. Add something you are watching or reading and it will show up here.
         </p>
         <Link
-          to="/search"
+          to={mp("/search")}
           className="mt-4 inline-block rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
         >
           Add something
@@ -55,8 +57,8 @@ export function HomeView({ now = () => new Date(), timeZone }: { now?: () => Dat
         {error && <ErrorMessage error={error} />}
         {data.continue.length === 0 ? (
           <Empty>
-            You are all caught up. <Link to="/library?status=planning" className="text-brand-600 underline dark:text-brand-500">Pick something from your planned list</Link> or{" "}
-            <Link to="/search" className="text-brand-600 underline dark:text-brand-500">add something new</Link>.
+            You are all caught up. <Link to={mp("/library?status=planning")} className="text-brand-600 underline dark:text-brand-500">Pick something from your planned list</Link> or{" "}
+            <Link to={mp("/search")} className="text-brand-600 underline dark:text-brand-500">add something new</Link>.
           </Empty>
         ) : (
           <div className="space-y-5">

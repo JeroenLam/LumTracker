@@ -167,7 +167,7 @@ describe("page size setting (cookie and URL)", () => {
 describe("per page control", () => {
   it("sends limit and offset in all three modes, saves the choice and survives a reload", async () => {
     const api = setup();
-    const { router, unmount } = renderApp("/library?group=none");
+    const { router, unmount } = renderApp("/watch/library?group=none");
     await screen.findByRole("list", { name: "Library entries" });
     expect(reqs(api, "/api/library").at(-1)!.get("limit")).toBe("24");
     expect(screen.getByText(/Page 1 of 13 · 1–24 of 300 entries/)).toBeInTheDocument();
@@ -208,7 +208,7 @@ describe("per page control", () => {
     unmount();
 
     // A later visit starts with the saved size, in every grouping mode.
-    renderApp("/library?group=franchise");
+    renderApp("/watch/library?group=franchise");
     await screen.findByRole("region", { name: "Franchise Saga" });
     expect(reqs(api, "/api/library/franchises").at(-1)!.get("limit")).toBe("200");
     expect(screen.getByRole("combobox", { name: "Per page" })).toHaveValue("200");
@@ -217,7 +217,7 @@ describe("per page control", () => {
   it("applies to my groups", async () => {
     writePrefs({ pageSize: 48, group: "custom" });
     const api = setup();
-    renderApp("/library?group=custom");
+    renderApp("/watch/library?group=custom");
     await waitFor(() =>
       expect(reqs(api, "/api/groups/library").at(-1)!.get("limit")).toBe("48"),
     );
@@ -227,7 +227,7 @@ describe("per page control", () => {
   it("lets ?limit win for one view without saving it", async () => {
     writePrefs({ pageSize: 100 });
     const api = setup();
-    renderApp("/library?group=none&limit=48");
+    renderApp("/watch/library?group=none&limit=48");
     await screen.findByRole("list", { name: "Library entries" });
     expect(reqs(api, "/api/library").at(-1)!.get("limit")).toBe("48");
     expect(screen.getByRole("combobox", { name: "Per page" })).toHaveValue("48");
@@ -236,7 +236,7 @@ describe("per page control", () => {
 
   it("never shows an empty page when the page is past the end", async () => {
     const api = setup();
-    const { router } = renderApp("/library?group=none&page=9&limit=100");
+    const { router } = renderApp("/watch/library?group=none&page=9&limit=100");
     expect(await screen.findByText(/Page 3 of 3 · 201–300 of 300 entries/)).toBeInTheDocument();
     expect(router.state.location.search).toBe("?limit=100&page=3");
     expect(reqs(api, "/api/library").some((q) => q.get("offset") === "200")).toBe(true);
@@ -245,7 +245,7 @@ describe("per page control", () => {
   it("is in the mobile Filter and sort sheet", async () => {
     mockViewport({ narrow: true });
     const api = setup();
-    renderApp("/library?group=none");
+    renderApp("/watch/library?group=none");
     await screen.findByRole("list", { name: "Library entries" });
     expect(screen.queryByRole("combobox", { name: "Per page" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /Filter and sort/ }));

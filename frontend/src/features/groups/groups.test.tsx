@@ -122,7 +122,7 @@ describe("library with groups", () => {
       "GET /api/library/stats": stats,
       "GET /api/groups/library": page,
     });
-    renderApp("/library?group=custom");
+    renderApp("/watch/library?group=custom");
     const section = await screen.findByRole("region", {
       name: "Group Show Saga",
     });
@@ -132,7 +132,7 @@ describe("library with groups", () => {
     expect(heading).toHaveTextContent("3 entries");
     expect(
       within(heading).getByRole("link", { name: "Show Saga" }),
-    ).toHaveAttribute("href", "/groups/7");
+    ).toHaveAttribute("href", "/watch/groups/7");
     const bar = within(section).getByRole("progressbar", {
       name: "Progress of Show Saga",
     });
@@ -148,7 +148,7 @@ describe("library with groups", () => {
     expect(rows[2]).toHaveTextContent("Show: The Movie");
     expect(
       within(rows[1]!).getByRole("link", { name: "Show 2" }),
-    ).toHaveAttribute("href", "/media/12");
+    ).toHaveAttribute("href", "/watch/media/12");
     expect(
       within(rows[1]!).getByRole("button", {
         name: "Add one episode to Show 2",
@@ -186,7 +186,7 @@ describe("library with groups", () => {
         },
       }),
     });
-    renderApp("/library?group=custom&status=completed");
+    renderApp("/watch/library?group=custom&status=completed");
     const section = await screen.findByRole("region", {
       name: "Group Show Saga",
     });
@@ -219,7 +219,7 @@ describe("library with groups", () => {
         },
       }),
     });
-    renderApp("/library?group=custom");
+    renderApp("/watch/library?group=custom");
     const section = await screen.findByRole("region", {
       name: "Group Show Saga",
     });
@@ -237,7 +237,7 @@ describe("library with groups", () => {
       "GET /api/library/stats": stats,
       "GET /api/groups/library": page,
     });
-    const { router, unmount } = renderApp("/library");
+    const { router, unmount } = renderApp("/watch/library");
     await screen.findByRole("region", { name: "Group Show Saga" });
     expect(calls.some((c) => c.key === "GET /api/library")).toBe(false);
     expect(router.state.location.search).toBe("");
@@ -261,7 +261,7 @@ describe("library with groups", () => {
       "GET /api/library/stats": stats,
       "GET /api/groups/library": plain,
     });
-    renderApp("/library");
+    renderApp("/watch/library");
     expect(await screen.findByText("Loose Show")).toBeInTheDocument();
     expect(screen.queryByText("Group")).toBeNull();
     expect(screen.getByText(/1 entry$/)).toBeInTheDocument();
@@ -283,7 +283,7 @@ describe("library with groups", () => {
       },
       "GET /api/groups/library": page,
     });
-    const { router, unmount } = renderApp("/library");
+    const { router, unmount } = renderApp("/watch/library");
     await userEvent.click(
       await screen.findByRole("button", { name: "My groups" }),
     );
@@ -295,7 +295,7 @@ describe("library with groups", () => {
     expect(readPrefs().group).toBe("none");
     unmount();
     // A later visit stays ungrouped; a bookmarked group=custom still wins.
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("list", { name: "Library entries" });
     expect(screen.getByRole("button", { name: "My groups" })).toHaveAttribute(
       "aria-pressed",
@@ -314,7 +314,7 @@ describe("library with groups", () => {
       },
       "GET /api/groups/library": page,
     });
-    const { router } = renderApp("/library?group=custom");
+    const { router } = renderApp("/watch/library?group=custom");
     await screen.findByRole("region", { name: "Group Show Saga" });
     expect(screen.getByRole("button", { name: "My groups" })).toHaveAttribute(
       "aria-pressed",
@@ -350,7 +350,7 @@ describe("library with groups", () => {
         },
       },
     });
-    renderApp("/library?group=none");
+    renderApp("/watch/library?group=none");
     await screen.findByRole("list", { name: "Library entries" });
     expect(calls.some((c) => c.key === "GET /api/groups/library")).toBe(false);
     expect(document.cookie).not.toContain("lumtracker_library=");
@@ -387,7 +387,7 @@ describe("group member editing", () => {
         return { status: 200, body: entry(2, 12, "Show 2", 4) };
       },
     });
-    renderApp("/library?group=custom");
+    renderApp("/watch/library?group=custom");
     const card = await screen.findByRole("region", {
       name: "Group Show Saga",
     });
@@ -421,7 +421,7 @@ describe("group member editing", () => {
     ).toHaveAttribute("aria-valuenow", "4");
     expect(
       within(card).getByRole("link", { name: "Show 2" }),
-    ).toHaveAttribute("href", "/media/12");
+    ).toHaveAttribute("href", "/watch/media/12");
   });
 
   it("changes status, score and progress from a member card", async () => {
@@ -431,7 +431,7 @@ describe("group member editing", () => {
       "GET /api/groups/library": pageOf(group()),
       "PATCH /api/library/2": { status: 200, body: entry(2, 12, "Show 2") },
     });
-    renderApp("/library?group=custom");
+    renderApp("/watch/library?group=custom");
     const card = await screen.findByRole("region", {
       name: "Group Show Saga",
     });
@@ -476,7 +476,7 @@ describe("group member editing", () => {
         };
       },
     });
-    renderApp("/groups/7");
+    renderApp("/watch/groups/7");
     const list = await screen.findByRole("list", { name: "Group members" });
     expect(within(list).getAllByRole("progressbar")).toHaveLength(3);
     await userEvent.selectOptions(
@@ -495,6 +495,22 @@ describe("group member editing", () => {
 });
 
 describe("groups page", () => {
+  it("lists only the groups that have members of the module", async () => {
+    const manga = group({ id: 9, name: "Berserk Saga", members: [member(0, { ...entry(5, 15, "Berserk"), media: summary(15, "Berserk", "manga") })] });
+    mockApi({
+      ...auth,
+      "GET /api/groups": { status: 200, body: { items: [group(), manga, group({ id: 10, name: "Empty", members: [] })] } },
+    });
+    const first = renderApp("/watch/groups");
+    const watch = await screen.findByRole("list", { name: "Groups" });
+    expect(within(watch).getAllByRole("link").map((l) => l.textContent)).toEqual(["Empty", "Show Saga"]);
+    first.unmount();
+    renderApp("/read/groups");
+    const read = await screen.findByRole("list", { name: "Groups" });
+    expect(within(read).getAllByRole("link").map((l) => l.textContent)).toEqual(["Berserk Saga", "Empty"]);
+    expect(within(read).getByRole("link", { name: "Berserk Saga" })).toHaveAttribute("href", "/read/groups/9");
+  });
+
   it("lists groups and creates one", async () => {
     const { calls } = mockApi({
       ...auth,
@@ -508,15 +524,15 @@ describe("groups page", () => {
         body: group({ id: 8, name: "Fresh", members: [] }),
       },
     });
-    const { router } = renderApp("/groups");
+    const { router } = renderApp("/watch/groups");
     const list = await screen.findByRole("list", { name: "Groups" });
     expect(
       within(list).getByRole("link", { name: "Show Saga" }),
-    ).toHaveAttribute("href", "/groups/7");
+    ).toHaveAttribute("href", "/watch/groups/7");
     await userEvent.type(screen.getByLabelText("New group name"), "Fresh");
     await userEvent.click(screen.getByRole("button", { name: "Create group" }));
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/groups/8"),
+      expect(router.state.location.pathname).toBe("/watch/groups/8"),
     );
     expect(calls.find((c) => c.key === "POST /api/groups")?.body).toEqual({
       name: "Fresh",
@@ -559,7 +575,7 @@ describe("groups page sorting", () => {
 
   it("sorts by name by default and by the chosen key, kept in the URL", async () => {
     mockApi({ ...auth, "GET /api/groups": { status: 200, body: { items } } });
-    const { router } = renderApp("/groups");
+    const { router } = renderApp("/watch/groups");
     const list = await screen.findByRole("list", { name: "Groups" });
     expect(names(list)).toEqual(["alpha", "Beta", "Gamma"]);
     const pick = screen.getByLabelText("Sort groups");
@@ -578,7 +594,7 @@ describe("groups page sorting", () => {
 
   it("honours ?sort= on load and ignores unknown values", async () => {
     mockApi({ ...auth, "GET /api/groups": { status: 200, body: { items } } });
-    renderApp("/groups?sort=size");
+    renderApp("/watch/groups?sort=size");
     const list = await screen.findByRole("list", { name: "Groups" });
     expect(names(list)).toEqual(["alpha", "Gamma", "Beta"]);
   });
@@ -634,7 +650,7 @@ describe("group manager", () => {
 
   it("reorders with the arrow buttons and sends the full order", async () => {
     const { calls } = setup();
-    renderApp("/groups/7");
+    renderApp("/watch/groups/7");
     await screen.findByRole("heading", { name: "Show Saga" });
     await userEvent.click(
       screen.getByRole("button", { name: "Move Show down" }),
@@ -653,7 +669,7 @@ describe("group manager", () => {
 
   it("hides completed entries with a toggle kept in the URL", async () => {
     const { calls } = setup();
-    const { router } = renderApp("/groups/7");
+    const { router } = renderApp("/watch/groups/7");
     const list = await screen.findByRole("list", { name: "Group members" });
     expect(within(list).getByText("Show")).toBeInTheDocument();
     const toggle = screen.getByRole("button", { name: "Hide completed" });
@@ -695,7 +711,7 @@ describe("group manager", () => {
 
   it("honours ?hide=completed on load", async () => {
     setup();
-    renderApp("/groups/7?hide=completed");
+    renderApp("/watch/groups/7?hide=completed");
     const list = await screen.findByRole("list", { name: "Group members" });
     expect(
       within(list).queryByRole("link", { name: "Show" }),
@@ -707,7 +723,7 @@ describe("group manager", () => {
 
   it("edits a label on blur and removes a member", async () => {
     const { calls } = setup();
-    renderApp("/groups/7");
+    renderApp("/watch/groups/7");
     const input = await screen.findByLabelText("Label for Show 2");
     await userEvent.clear(input);
     await userEvent.type(input, "Part Two");
@@ -734,7 +750,7 @@ describe("group manager", () => {
 
   it("renames the group", async () => {
     const { calls } = setup();
-    renderApp("/groups/7");
+    renderApp("/watch/groups/7");
     await userEvent.click(
       await screen.findByRole("button", { name: "Rename" }),
     );
@@ -753,7 +769,7 @@ describe("group manager", () => {
   it("deletes the group after confirming", async () => {
     const { calls } = setup();
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    const { router } = renderApp("/groups/7");
+    const { router } = renderApp("/watch/groups/7");
     await userEvent.click(
       await screen.findByRole("button", { name: "Delete group" }),
     );
@@ -761,13 +777,13 @@ describe("group manager", () => {
     await waitFor(() =>
       expect(calls.some((c) => c.key === "DELETE /api/groups/7")).toBe(true),
     );
-    await waitFor(() => expect(router.state.location.pathname).toBe("/groups"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/watch/groups"));
     confirm.mockRestore();
   });
 
   it("searches the library and adds an entry that is in no group", async () => {
     const { calls } = setup();
-    renderApp("/groups/7");
+    renderApp("/watch/groups/7");
     await userEvent.type(
       await screen.findByLabelText("Search your library"),
       "spin",
@@ -791,7 +807,7 @@ describe("group manager", () => {
 
   it("adds franchise suggestions that are not members yet", async () => {
     const { calls } = setup();
-    renderApp("/groups/7");
+    renderApp("/watch/groups/7");
     await userEvent.click(
       await screen.findByRole("button", { name: "Suggest from franchise" }),
     );
@@ -820,7 +836,7 @@ describe("group manager", () => {
         body: { error: { code: "not_found", message: "Group not found" } },
       },
     });
-    renderApp("/groups/99");
+    renderApp("/watch/groups/99");
     expect(
       await screen.findByRole("heading", { name: "Group not found" }),
     ).toBeInTheDocument();
@@ -919,10 +935,10 @@ describe("media page groups panel", () => {
       ...base(2),
       "GET /api/groups": { status: 200, body: { items: [group()] } },
     });
-    renderApp("/media/12");
+    renderApp("/watch/media/12");
     const panel = await screen.findByRole("region", { name: "Groups" });
     const link = within(panel).getByRole("link", { name: "Show Saga" });
-    expect(link).toHaveAttribute("href", "/groups/7");
+    expect(link).toHaveAttribute("href", "/watch/groups/7");
     expect(panel).toHaveTextContent("“Season 2”");
     expect(panel).toHaveTextContent("2 of 3");
   });
@@ -955,7 +971,7 @@ describe("media page groups panel", () => {
       },
       "POST /api/groups": { status: 201, body: group() },
     });
-    renderApp("/media/12");
+    renderApp("/watch/media/12");
     const panel = await screen.findByRole("region", { name: "Groups" });
     expect(panel).toHaveTextContent("Not in a group.");
     await userEvent.selectOptions(
@@ -998,7 +1014,7 @@ describe("media page groups panel", () => {
       ...base(null),
       "GET /api/groups": { status: 200, body: { items: [] } },
     });
-    renderApp("/media/12");
+    renderApp("/watch/media/12");
     await screen.findByRole("heading", { name: "Show 2" });
     expect(screen.queryByRole("region", { name: "Groups" })).toBeNull();
   });

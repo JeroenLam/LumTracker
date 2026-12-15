@@ -11,6 +11,7 @@ import {
 } from "./api";
 import { SuggestList, type Pick } from "./SuggestList";
 import { field, primary, secondary } from "./ui";
+import { useModulePath } from "@/modules/useCurrentModule";
 
 /**
  * The media page's "Groups" block: which group the item is in, or how to put it in one
@@ -23,6 +24,7 @@ export function GroupsPanel({
   mediaId: number;
   entryId: number | null;
 }) {
+  const mp = useModulePath();
   const groups = useGroups();
   if (entryId === null || !groups.data) return null;
   const current = groups.data.find((g) =>
@@ -39,7 +41,7 @@ export function GroupsPanel({
         <p className="text-sm">
           In the group{" "}
           <Link
-            to={`/groups/${current.id}`}
+            to={mp(`/groups/${current.id}`)}
             className="font-medium text-brand-600 underline dark:text-brand-500"
           >
             {current.name}

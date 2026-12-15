@@ -4,12 +4,17 @@ import { useSearchParams } from "react-router-dom";
 import { MediaTypeTabs } from "@/features/search/MediaTypeTabs";
 import { SearchResults } from "@/features/search/SearchResults";
 import { useDebouncedValue } from "@/features/search/useDebouncedValue";
+import { mediaTypesOfModule } from "@/modules/registry";
+import { useCurrentModule } from "@/modules/useCurrentModule";
 
 export const SEARCH_DEBOUNCE_MS = 300;
 
 /** Search box and media-type tabs; the query and tab live in the URL (`?q=&type=`). */
 export function SearchPage() {
   const [params, setParams] = useSearchParams();
+  const module = useCurrentModule();
+  const labels = mediaTypesOfModule(module.id).map((t) => t.label.toLowerCase());
+  const what = labels.length > 1 ? `${labels.slice(0, -1).join(", ")} and ${labels.at(-1)}` : (labels[0] ?? "titles");
   const urlQuery = params.get("q") ?? "";
   const type = params.get("type");
   const [text, setText] = useState(urlQuery);
@@ -66,7 +71,7 @@ export function SearchPage() {
             setText(e.target.value);
             if (!e.target.value.trim()) setQuery(""); // clearing needs no debounce
           }}
-          placeholder="Search anime, manga, movies and series"
+          placeholder={`Search ${what}`}
           className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
         />
         <MediaTypeTabs value={type} onChange={setType} />

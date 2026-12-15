@@ -1,6 +1,6 @@
 import { Section } from "@/components/Section";
 import { useIsMobile } from "@/ui/useUiMode";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { ApiError } from "@/api/client";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
@@ -17,18 +17,23 @@ import { hasTmdbId } from "@/features/streaming/hasTmdbId";
 import { LibraryPanel } from "./LibraryPanel";
 import { RefreshNowButton } from "./RefreshNowButton";
 import { UnitList } from "./UnitList";
+import { moduleOfMediaType } from "@/modules/registry";
+import { useCurrentModule, useModulePath } from "@/modules/useCurrentModule";
 
 const label = (s: string) => s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
 export function MediaPage() {
+  const mp = useModulePath();
   const id = Number(useParams().id);
   const media = useMedia(id);
+  const module = useCurrentModule();
+  const { search, hash } = useLocation();
 
   const notFound = (
     <div className="space-y-2 p-6 text-center">
       <h1 className="text-2xl font-semibold">Not found</h1>
       <p className="text-slate-500">This item does not exist in LumTracker.</p>
-      <Link to="/library" className="text-brand-600 underline">
+      <Link to={mp("/library")} className="text-brand-600 underline">
         Back to library
       </Link>
     </div>
@@ -38,10 +43,14 @@ export function MediaPage() {
   if (media.isError) {
     return media.error instanceof ApiError && media.error.status === 404 ? notFound : <ErrorMessage error={media.error} />;
   }
+  // A manga opened under /watch (or an anime under /read) belongs to the other module.
+  const owner = moduleOfMediaType(media.data.media_type);
+  if (owner && owner.id !== module.id) return <Navigate to={`${owner.basePath}/media/${id}${search}${hash}`} replace />;
   return <Detail media={media.data} />;
 }
 
 function Detail({ media }: { media: MediaDetail }) {
+  const mp = useModulePath();
   const entry = useEntryDetail(media.library_entry_id);
   const mobile = useIsMobile();
   const completed = new Set(entry.data?.completed_unit_ids ?? []);
@@ -199,7 +208,7 @@ function Detail({ media }: { media: MediaDetail }) {
             {media.relations.map((r) => (
               <li key={`${r.relation_type}-${r.media.id}`}>
                 <span className="mr-2 text-slate-500">{label(r.relation_type)}</span>
-                <Link to={`/media/${r.media.id}`} className="text-brand-600 underline dark:text-brand-500">
+                <Link to={mp(`/media/${r.media.id}`)} className="text-brand-600 underline dark:text-brand-500">
                   {r.media.title}
                 </Link>
               </li>

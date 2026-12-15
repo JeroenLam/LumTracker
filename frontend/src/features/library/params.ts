@@ -1,4 +1,4 @@
-import { MEDIA_TYPES } from "@/config/mediaTypes";
+import { mediaTypesOfModule, type ModuleId } from "@/modules/registry";
 import { SORTS, STATUSES, type LibraryStatus, type SortKey } from "./statuses";
 
 /** Entries per page the user can choose; the backend allows up to 200 per request. */
@@ -24,6 +24,8 @@ export const DEFAULT_GROUP_MODE: GroupMode = "custom";
 
 /** Library filter state; it lives in the URL query string so views can be bookmarked. */
 export interface LibraryParams {
+  /** The module whose entries are listed (always sent to the API as `module`). */
+  module: ModuleId;
   status: LibraryStatus | "";
   type: string;
   q: string;
@@ -66,6 +68,7 @@ export const DEFAULT_SAVED: SavedParams = {
 export function parseParams(
   sp: URLSearchParams,
   saved: SavedParams = DEFAULT_SAVED,
+  module: ModuleId = "watch",
 ): LibraryParams {
   const raw = sp.get("group");
   const mode = GROUP_MODES.find((m) => m === raw) ?? saved.mode;
@@ -78,10 +81,12 @@ export function parseParams(
   const limit = sp.get("limit");
   const page = Number.parseInt(sp.get("page") ?? "1", 10);
   return {
+    module,
     status: STATUSES.some((s) => s.id === status)
       ? (status as LibraryStatus)
       : "",
-    type: MEDIA_TYPES.some((t) => t.id === type) ? type : "",
+    // Only the module's own types: `?type=manga` under /watch is ignored.
+    type: mediaTypesOfModule(module).some((t) => t.id === type) ? type : "",
     q: sp.get("q") ?? "",
     genre: sp.get("genre") ?? "",
     sort: urlSort ?? saved.sort,

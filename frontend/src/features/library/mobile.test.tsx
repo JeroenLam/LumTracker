@@ -67,7 +67,7 @@ describe("library in the mobile layout", () => {
   it("is a single-column list with +1 and collapsed seasons, and no grid/list toggle", async () => {
     const calls: string[] = [];
     mockApi({ ...auth, ...lib([entry(1), entry(2)]), "PATCH /api/library/1": () => (calls.push("patch"), { status: 200, body: entry(1, { progress: 4 }) }) });
-    renderApp("/library");
+    renderApp("/watch/library");
     const list = await screen.findByRole("list", { name: "Library entries" });
     expect(list.className).toContain("flex-col");
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
@@ -84,7 +84,7 @@ describe("library in the mobile layout", () => {
 
   it("moves filter and sort into a bottom sheet", async () => {
     const api = mockApi({ ...auth, ...lib([entry(1)]) });
-    renderApp("/library");
+    renderApp("/watch/library");
     await screen.findByRole("list", { name: "Library entries" });
     // Not in the page: the toolbar is replaced by one button.
     expect(screen.queryByRole("combobox", { name: "Sort by" })).toBeNull();
@@ -107,7 +107,7 @@ describe("library in the mobile layout", () => {
 
   it("keeps a genre typed in the sheet when it is closed right away", async () => {
     const api = mockApi({ ...auth, ...lib([entry(1)]) });
-    renderApp("/library");
+    renderApp("/watch/library");
     await userEvent.click(await screen.findByRole("button", { name: /Filter and sort/ }));
     await userEvent.type(screen.getByRole("combobox", { name: "Genre" }), "Drama");
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
@@ -117,7 +117,7 @@ describe("library in the mobile layout", () => {
   it("the desktop layout keeps the toolbar and the view toggle", async () => {
     mockViewport({ narrow: false });
     mockApi({ ...auth, ...lib([entry(1)]) });
-    renderApp("/library");
+    renderApp("/watch/library");
     expect(await screen.findByRole("combobox", { name: "Sort by" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "View" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Filter and sort/ })).toBeNull();

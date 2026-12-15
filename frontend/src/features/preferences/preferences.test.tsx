@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { mockApi, renderApp, status, user } from "@/test/utils";
+import { ALL_MODULES, mockApi, renderApp, status, user } from "@/test/utils";
 
 const base = {
   "GET /api/auth/status": status({ authenticated: true, user }),
@@ -73,5 +73,64 @@ describe("settings > display", () => {
     renderApp("/settings/general");
     expect(await screen.findByText("preferences unavailable")).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Title language" })).not.toBeInTheDocument();
+  });
+});
+
+describe("settings > modules", () => {
+  const modulesBody = (hidden: string[]) =>
+    ALL_MODULES.map((m) => ({ ...m, enabled: !hidden.includes(m.id) }));
+  const prefsGet = { "GET /api/me/preferences": { status: 200, body: { title_language: "english", hidden_modules: [] } } };
+
+  it("lists every module and hides one with a PATCH of the full hidden list", async () => {
+    let hidden: string[] = ["games"];
+    const saved = ["games", "read"]; // what the click is expected to send
+    const api = mockApi({
+      ...base,
+      ...prefsGet,
+      "GET /api/modules": () => ({ status: 200, body: modulesBody(hidden) }),
+      "PATCH /api/me/preferences": () => {
+        hidden = saved;
+        return { status: 200, body: { title_language: "english", hidden_modules: hidden } };
+      },
+    });
+    renderApp("/settings/general");
+    expect(await screen.findByRole("heading", { name: "Modules" })).toBeInTheDocument();
+    const read = await screen.findByRole("checkbox", { name: /Read/ });
+    expect(screen.getByRole("checkbox", { name: /Watch/ })).toBeChecked();
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Games/ })).not.toBeChecked());
+    await userEvent.click(read);
+    await waitFor(() => expect(api.calls.find((c) => c.key === "PATCH /api/me/preferences")?.body).toEqual({ hidden_modules: ["games", "read"] }));
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Read/ })).not.toBeChecked());
+    // Hidden modules are gone from the switcher (with Games and Read hidden only Watch is left).
+    await waitFor(() => expect(screen.queryByRole("navigation", { name: "Modules" })).toBeNull());
+  });
+
+  it("shows a module again when it is ticked", async () => {
+    let hidden: string[] = ["read", "games"];
+    const saved = ["read"];
+    const api = mockApi({
+      ...base,
+      ...prefsGet,
+      "GET /api/modules": () => ({ status: 200, body: modulesBody(hidden) }),
+      "PATCH /api/me/preferences": () => {
+        hidden = saved;
+        return { status: 200, body: { title_language: "english", hidden_modules: hidden } };
+      },
+    });
+    renderApp("/settings/general");
+    await userEvent.click(await screen.findByRole("checkbox", { name: /Games/ }));
+    await waitFor(() => expect(api.calls.find((c) => c.key === "PATCH /api/me/preferences")?.body).toEqual({ hidden_modules: ["read"] }));
+  });
+
+  it("keeps the last visible module from being hidden", async () => {
+    mockApi({
+      ...base,
+      ...prefsGet,
+      "GET /api/modules": { status: 200, body: modulesBody(["read", "games"]) },
+    });
+    renderApp("/settings/general");
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Games/ })).not.toBeChecked());
+    expect(screen.getByRole("checkbox", { name: /Watch/ })).toBeDisabled();
+    expect(screen.getByText(/at least one module/i)).toBeInTheDocument();
   });
 });

@@ -4,6 +4,7 @@ import { EntryItem } from "@/features/library/EntryItem";
 import { listClass, type ViewMode } from "@/features/library/useViewMode";
 import type { Group } from "./api";
 import { GroupProgress } from "./ProgressBar";
+import { useModulePath } from "@/modules/useCurrentModule";
 
 /**
  * A user group in the library, laid out like a franchise section: a header (name linking to
@@ -22,6 +23,7 @@ export function GroupSection({
   readOnly?: boolean;
   onUpdate: (id: number, patch: EntryPatch) => void;
 }) {
+  const mp = useModulePath();
   const years = group.members
     .map((m) => m.entry.media.year)
     .filter((y): y is number => typeof y === "number");
@@ -31,7 +33,7 @@ export function GroupSection({
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">
           <Link
-            to={`/groups/${group.id}`}
+            to={mp(`/groups/${group.id}`)}
             className="hover:text-brand-600 focus-visible:underline dark:hover:text-brand-500"
           >
             {group.name}
