@@ -1,0 +1,12 @@
+{
+  "id": 2344,
+  "name": "The Matrix Collection",
+  "overview": "Hand-written fixture in the shape of GET /collection/{id}.",
+  "parts": [
+    {"id": 605, "title": "The Matrix Revolutions", "release_date": "2003-11-05"},
+    {"id": 603, "title": "The Matrix", "release_date": "1999-03-30"},
+    {"id": 604, "title": "The Matrix Reloaded", "release_date": "2003-05-15"},
+    {"id": 624860, "title": "The Matrix Resurrections", "release_date": "2021-12-16"},
+    {"id": 999999, "title": "Untitled Matrix Project", "release_date": ""}
+  ]
+}
