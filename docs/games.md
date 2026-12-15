@@ -8,6 +8,25 @@ data model, the rules for plays, the REST API and the [UI](#ui). Statistics:
 Code: models in `lumtracker/models/games.py`, rules in `lumtracker/games/service.py`, the API in
 `lumtracker/games/router.py` and `schemas.py`, migration `0017_games`.
 
+## Using the Games module
+
+- **Add a game.** Open **Games > Games** and choose *Add game*. Search BoardGameGeek and pick a result
+  (expansions are flagged, and a game you already have shows *Already added*), or use the manual form.
+  A BGG search needs the BGG token (see [install.md](install.md#2-add-provider-keys-optional)); without
+  it the screen says so and offers the manual form, and manual games always work.
+- **Log a play.** Use *Log a play* on the Games home or a game's page, or open `/games/plays/new`. Pick
+  the game and the date (it defaults to now), then add the players. The "me" player is selected by
+  default; other players are added from the list or created inline. For a competitive play enter each
+  player's score or rank, and mark the winner if you want to state it. A line under the form shows who
+  wins by the [rules below](#who-won). For a cooperative play choose *Won* or *Lost* once.
+- **Players.** **Games > Players** lists "me" first, then your other players. You can add, rename,
+  colour, archive and merge players. A player with plays cannot be deleted, so archive them. "Me" cannot
+  be archived, merged away or deleted.
+- **Archive a game** you no longer play instead of deleting it. A game with plays cannot be deleted
+  (the screen explains this), so its history stays.
+- **Statistics.** **Games > Stats** (`/games/stats`) shows your win and loss figures, head-to-head
+  records and activity. The definitions are in [games-stats.md](games-stats.md).
+
 ## Data model
 
 | Table | Columns | Notes |
