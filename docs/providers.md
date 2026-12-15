@@ -130,6 +130,14 @@ Built-in sources: [AniList](providers/anilist.md), [Jikan](providers/jikan.md),
 BoardGameGeek
 ([providers/bgg.md](providers/bgg.md)) serves games and is not a metadata provider.
 
+**Where sources are switched.** Each user turns a source on or off in *Settings > Sources*
+(`/settings/sources`), grouped by the media types it serves (see [ui-settings](ui-settings.md#sources)).
+The choice is per user and saved through `PUT /api/sources/{provider}`; the list comes from
+`GET /api/sources`, which reports the server's state too: a source the server has disabled (for
+example TMDB without `api_key`) shows its reason and cannot be switched on. The Test button calls
+`POST /api/sources/{provider}/test`. Which providers exist and their configuration is set on the
+server, see [configuration](configuration.md).
+
 ## Registering and configuring
 
 Put the module in `backend/src/lumtracker/providers/sources/` and decorate the class with

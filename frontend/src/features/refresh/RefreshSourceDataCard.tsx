@@ -120,9 +120,9 @@ export function RefreshSourceDataCard() {
       className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800"
     >
       <div>
-        <h3 id="refresh-heading" className="font-medium">
+        <h2 id="refresh-heading" className="text-xl font-semibold">
           Refresh source data
-        </h3>
+        </h2>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           Re-fetches details, chapters and episodes from the sources right now,
           ignoring the normal refresh schedule and any cached responses. Use it

@@ -26,6 +26,7 @@ import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { SearchPage } from "@/pages/SearchPage";
 import { SettingsPage } from "@/pages/SettingsPage";
+import { SourcesPage } from "@/pages/SourcesPage";
 import { StatsPage } from "@/pages/StatsPage";
 import { UiModeRoot } from "@/ui/UiModeRoot";
 
@@ -99,6 +100,7 @@ export const routes: RouteObject[] = [
                     element: <RedirectTo to="/settings/general" />,
                   },
                   { path: "general", element: <SettingsPage /> },
+                  { path: "sources", element: <SourcesPage /> },
                   { path: "automation", element: <AutomationPage /> },
                   { path: "import-export", element: <ImportExportPage /> },
                   {

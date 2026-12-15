@@ -11,15 +11,16 @@ route-based pages, so every tab can be deep-linked:
 
 | Tab | URL | Content |
 | --- | --- | --- |
-| General | `/settings/general` | Display, Streaming and Sources (below) |
+| General | `/settings/general` | Display, Modules and Streaming |
+| Sources | `/settings/sources` | Source switches grouped by media type, and the refresh of source data (below) |
 | Automation | `/settings/automation` | [automation rules](automation.md#ui) |
 | Import / export | `/settings/import-export` | [backup and import](ui-import-export.md) |
 | Integrations | `/settings/integrations` | [connected services](ui-integrations.md), administrators only |
 
 The tabs are listed in `SETTINGS_TABS` (`src/navigation.ts`). Non-admins do not see the
 Integrations tab and are redirected to General if they open its URL. The old `/automation` and
-`/import-export` URLs redirect to their tabs, keeping query string and hash. Backend:
-[sources.md](sources.md).
+`/import-export` URLs redirect to their tabs, keeping query string and hash; the old `#sources`
+anchor of General redirects to the Sources tab. Backend: [sources.md](sources.md).
 
 ## Display
 
@@ -39,9 +40,14 @@ under *Also known as*. Backend: [titles.md](titles.md).
 
 ## Sources
 
-One row per provider (`src/features/sources/`): name, media types (plus "discovery"), a status
-badge (`On`, `Off for you`, or the reason when the server disabled it, e.g. a missing API key),
-an accessible switch (`role="switch"`, labelled "Use <name>") and a **Test** button.
+The Sources tab (`src/features/sources/`, `SourcesPage`) lists the providers under one heading
+per media type, in the order Anime, Movies, Series, Manga, Books (`SOURCE_GROUPS`); a type with
+no sources is not shown. Each row has the name, media types (plus "discovery"), a status badge
+(`On`, `Off for you`, or the reason when the server disabled it, e.g. a missing API key), an
+accessible switch (`role="switch"`, labelled "Use <name>") and a **Test** button. A source that
+serves several types (TMDB: movies and series) has a row under each heading. The switch state is
+one per source, taken from the single `GET /api/sources` list and updated by name, so toggling it
+in one group updates the other. The Test result and any save error are shown in each row.
 
 * The switch updates optimistically; if saving fails the previous state is restored and the
   error is shown on the row. Successful changes refetch search and discovery results.
@@ -53,7 +59,7 @@ an accessible switch (`role="switch"`, labelled "Use <name>") and a **Test** but
 
 ### Refresh source data
 
-Below the source rows (`src/features/refresh/`): re-fetches source data now, ignoring refresh
+Below the source groups, under its own heading (`src/features/refresh/`): re-fetches source data now, ignoring refresh
 schedules and provider caches (see [scheduler.md](scheduler.md#forced-refresh-of-source-data-any-signed-in-user)).
 
 * A scope select (default *Manga*; also *Manga without a MangaUpdates chapter*, *Anime*,

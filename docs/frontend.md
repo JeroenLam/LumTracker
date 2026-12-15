@@ -133,7 +133,8 @@ accent bar and a highlighted background (`aria-current="page"`). A module's entr
 (`aria-expanded`, `aria-controls`); Escape, a click on the overlay or any navigation closes it.
 The offline banner and install hint sit under the header.
 
-Settings is a single entry; its pages are route-based tabs, see [ui-settings](ui-settings.md#tabs).
+Settings is a single entry; its pages are route-based tabs (General, Sources, Automation, Import / export,
+Integrations), see [ui-settings](ui-settings.md#tabs). Provider switches live on the Sources tab.
 The old `/automation` and `/import-export` URLs redirect to `/settings/automation` and
 `/settings/import-export` (query string and hash kept).
 

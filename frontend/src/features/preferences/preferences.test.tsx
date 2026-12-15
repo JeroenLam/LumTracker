@@ -41,9 +41,10 @@ describe("settings > display", () => {
     expect(api.calls.find((c) => c.key === "PATCH /api/me/preferences")?.body).toEqual({
       title_language: "native",
     });
-    // Other cached data (here: the sources list) is refetched so titles are not stale.
+    // Other cached data (here: the module list, which every page shell keeps mounted) is
+    // refetched so titles are not stale.
     await waitFor(() =>
-      expect(api.calls.filter((c) => c.key === "GET /api/sources").length).toBeGreaterThan(1),
+      expect(api.calls.filter((c) => c.key === "GET /api/modules").length).toBeGreaterThan(1),
     );
   });
 

@@ -1,8 +1,14 @@
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { Spinner } from "@/components/Spinner";
 import { errorMessage } from "@/api/client";
-import { RefreshSourceDataCard } from "@/features/refresh/RefreshSourceDataCard";
+import { mediaType } from "@/config/mediaTypes";
+import type { Schema } from "@/api/client";
 import { useSetSource, useSources, useTestSource, type Source } from "./api";
+
+type MediaTypeId = Schema["MediaType"];
+
+/** The Sources tab's groups, in display order. A source shows under each type it serves. */
+const SOURCE_GROUPS: readonly MediaTypeId[] = ["anime", "movie", "series", "manga", "book"];
 
 const btn =
   "rounded-md border border-slate-300 px-2.5 py-1 text-sm hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-800";
@@ -61,7 +67,7 @@ function SourceRow({
     <li className="space-y-2 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="font-medium">{source.display_name}</h3>
+          <h4 className="font-medium">{source.display_name}</h4>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             {source.media_types.join(", ")}
             {source.discovery.length > 0 && " · discovery"}
@@ -115,13 +121,17 @@ function SourceRow({
   );
 }
 
-/** Settings > Sources: per-user on/off for every metadata provider, plus a connection test. */
+/**
+ * Settings > Sources: per-user on/off for every metadata provider, grouped by media type, plus a
+ * connection test. The switch state is one per source (the list is keyed by provider name), so a
+ * source shared by two groups shows the same state in both.
+ */
 export function SourcesSection() {
   const sources = useSources();
   const set = useSetSource();
 
   return (
-    <section aria-labelledby="sources-heading" className="space-y-3">
+    <section aria-labelledby="sources-heading" className="space-y-6">
       <div>
         <h2 id="sources-heading" className="text-xl font-semibold">
           Sources
@@ -134,21 +144,34 @@ export function SourcesSection() {
       </div>
       {sources.isPending && <Spinner label="Loading sources" />}
       {sources.isError && <ErrorMessage error={sources.error} />}
-      {sources.data && (
-        <ul className="space-y-3">
-          {sources.data.map((s) => (
-            <SourceRow
-              key={s.name}
-              source={s}
-              toggleError={
-                set.isError && set.variables?.name === s.name ? set.error : null
-              }
-              onToggle={(enabled) => set.mutate({ name: s.name, enabled })}
-            />
-          ))}
-        </ul>
+      {sources.data &&
+        SOURCE_GROUPS.map((type) => {
+          const list = sources.data.filter((s) => s.media_types.includes(type));
+          if (list.length === 0) return null;
+          const headingId = `sources-${type}`;
+          return (
+            <section key={type} aria-labelledby={headingId} className="space-y-3">
+              <h3 id={headingId} className="text-lg font-semibold">
+                {mediaType(type).label}
+              </h3>
+              <ul className="space-y-3">
+                {list.map((s) => (
+                  <SourceRow
+                    key={`${type}:${s.name}`}
+                    source={s}
+                    toggleError={
+                      set.isError && set.variables?.name === s.name ? set.error : null
+                    }
+                    onToggle={(enabled) => set.mutate({ name: s.name, enabled })}
+                  />
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      {sources.data && sources.data.length === 0 && (
+        <p className="text-sm text-slate-600 dark:text-slate-400">No sources are available.</p>
       )}
-      <RefreshSourceDataCard />
     </section>
   );
 }

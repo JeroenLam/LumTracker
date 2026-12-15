@@ -78,7 +78,7 @@ describe("settings tabs", () => {
     const tabs = await screen.findByRole("navigation", { name: "Settings sections" });
     await waitFor(() => expect(router.state.location.pathname).toBe("/settings/general"));
     expect(within(tabs).getAllByRole("link").map((l) => l.textContent)).toEqual([
-      "General", "Automation", "Import / export", "Integrations",
+      "General", "Sources", "Automation", "Import / export", "Integrations",
     ]);
     await waitFor(() =>
       expect(within(tabs).getByRole("link", { name: "General" })).toHaveAttribute("aria-current", "page"),
