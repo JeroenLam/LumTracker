@@ -105,3 +105,27 @@ def test_static_dir_given_unresolved(tmp_path: Path) -> None:
     c = TestClient(create_app(Settings(static_dir=root / ".." / "static")))
     assert c.get("/").status_code == 200
     assert c.get("/sw.js").headers["service-worker-allowed"] == "/"
+
+
+def test_exact_cache_headers_and_gzip_for_big_assets(tmp_path: Path) -> None:
+    root = tmp_path / "dist"
+    (root / "assets").mkdir(parents=True)
+    (root / "index.html").write_text("<html>" + "x" * 3000 + "</html>")
+    (root / "sw.js").write_text("//" + "y" * 3000)
+    (root / "assets" / "app-abc123.js").write_text("console.log(1);" * 500)
+    (root / "assets" / "logo.png").write_bytes(b"\x89PNG" + b"0" * 3000)
+    c = TestClient(create_app(Settings(static_dir=root)))
+    gz = {"Accept-Encoding": "gzip"}
+
+    asset = c.get("/assets/app-abc123.js", headers=gz)
+    assert asset.headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert asset.headers["content-encoding"] == "gzip"
+    assert "accept-encoding" in asset.headers["vary"].lower()
+    assert asset.text == "console.log(1);" * 500
+    for path in ("/", "/sw.js", "/library/anime/1"):
+        r = c.get(path, headers=gz)
+        assert r.headers["cache-control"] == "no-cache"
+        assert r.headers["content-encoding"] == "gzip"
+    # Already-compressed formats are left alone.
+    png = c.get("/assets/logo.png", headers=gz)
+    assert "content-encoding" not in png.headers

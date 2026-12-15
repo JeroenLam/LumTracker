@@ -233,10 +233,11 @@ async def group_entries(
         if edge[0] in component_of:
             component_edges[component_of[edge[0]]].append(edge)
 
+    all_info = await _part_info(session, list(component_of))  # one batched lookup, not per group
     groups: list[FranchiseGroup] = []
     for index, members_entries in by_component.items():  # insertion order = first appearance
         members = components[index]
-        info = await _part_info(session, members)
+        info = {m: all_info[m] for m in members if m in all_info}
         order = order_parts(info, component_edges[index])
         position = {m: i for i, m in enumerate(order)}
         members_entries.sort(key=lambda e: position.get(e.media_id, len(position)))

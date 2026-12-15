@@ -113,6 +113,8 @@ async def test_sqlite_pragmas_applied(url: str) -> None:
             assert (await conn.execute(text("PRAGMA foreign_keys"))).scalar() == 1
             assert (await conn.execute(text("PRAGMA journal_mode"))).scalar() == "wal"
             assert (await conn.execute(text("PRAGMA busy_timeout"))).scalar() == 5000
+            assert (await conn.execute(text("PRAGMA cache_size"))).scalar() == -20000
+            assert (await conn.execute(text("PRAGMA temp_store"))).scalar() == 2  # MEMORY
     finally:
         await engine.dispose()
 
