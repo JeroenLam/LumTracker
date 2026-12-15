@@ -1,0 +1,57 @@
+{
+  "kind": "books#volumes",
+  "totalItems": 3,
+  "items": [
+    {
+      "kind": "books#volume",
+      "id": "B1hSG45JCX4C",
+      "etag": "abc",
+      "selfLink": "https://www.googleapis.com/books/v1/volumes/B1hSG45JCX4C",
+      "volumeInfo": {
+        "title": "Dune",
+        "authors": ["Frank Herbert"],
+        "publisher": "Penguin",
+        "publishedDate": "2005-08-02",
+        "description": "Set on the desert planet Arrakis, <b>Dune</b> is the story of the boy Paul Atreides.<br><br>It is also &quot;a classic&quot;.",
+        "industryIdentifiers": [
+          {"type": "ISBN_13", "identifier": "9780441172719"},
+          {"type": "ISBN_10", "identifier": "0441172717"}
+        ],
+        "pageCount": 896,
+        "categories": ["Fiction / Science Fiction / General"],
+        "averageRating": 4.5,
+        "ratingsCount": 12,
+        "imageLinks": {
+          "smallThumbnail": "http://books.google.com/books/content?id=B1hSG45JCX4C&printsec=frontcover&img=1&zoom=5&edge=curl&source=gbs_api",
+          "thumbnail": "http://books.google.com/books/content?id=B1hSG45JCX4C&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+        },
+        "language": "en",
+        "infoLink": "http://books.google.com/books?id=B1hSG45JCX4C"
+      }
+    },
+    {
+      "kind": "books#volume",
+      "id": "NoCoverNoPages1",
+      "volumeInfo": {
+        "title": "Dune Messiah",
+        "authors": ["Frank Herbert"],
+        "publishedDate": "1969-07",
+        "pageCount": 0,
+        "language": "en"
+      }
+    },
+    {
+      "kind": "books#volume",
+      "id": "YearOnly0001",
+      "volumeInfo": {
+        "title": "Dune Companion",
+        "publishedDate": "1984"
+      }
+    },
+    {
+      "kind": "books#volume",
+      "id": "NoTitle0001",
+      "volumeInfo": {"authors": ["Nobody"]}
+    }
+  ]
+}

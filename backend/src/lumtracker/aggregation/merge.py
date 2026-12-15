@@ -121,6 +121,10 @@ class MergedMedia:
     volume_count: int | None = None
     unit_duration_minutes: int | None = None
     country_of_origin: str | None = None
+    subtitle: str | None = None
+    publisher: str | None = None
+    language: str | None = None
+    edition: str | None = None
     is_adult: bool = False
     average_score: float | None = None
     genres: list[str] = field(default_factory=list)
@@ -183,6 +187,10 @@ def merge_details(sources: Sequence[MediaDetails], priorities: FieldPriorities) 
     merged.unit_duration_minutes = pick("duration", lambda d: d.unit_duration_minutes)
     merged.country_of_origin = pick("country", lambda d: d.country_of_origin)
     merged.average_score = pick("score", lambda d: d.average_score)
+    merged.subtitle = pick("title", lambda d: d.subtitle, "subtitle")
+    merged.publisher = pick("title", lambda d: d.publisher, "publisher")
+    merged.language = pick("title", lambda d: d.language, "language")
+    merged.edition = pick("title", lambda d: d.edition, "edition")
     merged.is_adult = any(s.is_adult for s in sources)
 
     # Dates come as a pair from one provider so start/end stay consistent.
