@@ -3359,6 +3359,8 @@ export interface components {
             decided_plays: number;
             /** Draws */
             draws: number;
+            /** Games */
+            games: components["schemas"]["HeadToHeadGame"][];
             /** Last Played At */
             last_played_at: string | null;
             /** My Win Rate */
@@ -3371,6 +3373,36 @@ export interface components {
             neither: number;
             /** Player Id */
             player_id: number;
+            /** Plays Together */
+            plays_together: number;
+            /** Their Win Rate */
+            their_win_rate: number | null;
+            /** Their Wins */
+            their_wins: number;
+            /** Undecided */
+            undecided: number;
+        };
+        /**
+         * HeadToHeadGame
+         * @description Head to head in one game: the plays together split like :class:`HeadToHead`.
+         */
+        HeadToHeadGame: {
+            /** Cooperative Lost */
+            cooperative_lost: number;
+            /** Cooperative Won */
+            cooperative_won: number;
+            /** Draws */
+            draws: number;
+            /** Game Id */
+            game_id: number;
+            /** My Win Rate */
+            my_win_rate: number | null;
+            /** My Wins */
+            my_wins: number;
+            /** Name */
+            name: string;
+            /** Neither */
+            neither: number;
             /** Plays Together */
             plays_together: number;
             /** Their Win Rate */

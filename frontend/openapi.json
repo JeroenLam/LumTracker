@@ -4048,6 +4048,13 @@
             "title": "Draws",
             "type": "integer"
           },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/HeadToHeadGame"
+            },
+            "title": "Games",
+            "type": "array"
+          },
           "last_played_at": {
             "anyOf": [
               {
@@ -4131,9 +4138,93 @@
           "current_streak",
           "best_streak_me",
           "best_streak_them",
-          "last_played_at"
+          "last_played_at",
+          "games"
         ],
         "title": "HeadToHead",
+        "type": "object"
+      },
+      "HeadToHeadGame": {
+        "description": "Head to head in one game: the plays together split like :class:`HeadToHead`.",
+        "properties": {
+          "cooperative_lost": {
+            "title": "Cooperative Lost",
+            "type": "integer"
+          },
+          "cooperative_won": {
+            "title": "Cooperative Won",
+            "type": "integer"
+          },
+          "draws": {
+            "title": "Draws",
+            "type": "integer"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "integer"
+          },
+          "my_win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Win Rate"
+          },
+          "my_wins": {
+            "title": "My Wins",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "neither": {
+            "title": "Neither",
+            "type": "integer"
+          },
+          "plays_together": {
+            "title": "Plays Together",
+            "type": "integer"
+          },
+          "their_win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Their Win Rate"
+          },
+          "their_wins": {
+            "title": "Their Wins",
+            "type": "integer"
+          },
+          "undecided": {
+            "title": "Undecided",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_id",
+          "name",
+          "plays_together",
+          "my_wins",
+          "their_wins",
+          "draws",
+          "neither",
+          "undecided",
+          "my_win_rate",
+          "their_win_rate",
+          "cooperative_won",
+          "cooperative_lost"
+        ],
+        "title": "HeadToHeadGame",
         "type": "object"
       },
       "HomeOut": {
