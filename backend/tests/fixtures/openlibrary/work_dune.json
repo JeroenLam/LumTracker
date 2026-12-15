@@ -1,0 +1,14 @@
+{
+  "key": "/works/OL893415W",
+  "type": {"key": "/type/work"},
+  "title": "Dune",
+  "subtitle": "Dune Chronicles, Book One",
+  "description": {"type": "/type/text", "value": "Set on the desert planet Arrakis, Dune is the story of the boy Paul Atreides.\r\n\r\n----------\r\nContains: Dune"},
+  "first_publish_date": "1965",
+  "covers": [12345, -1],
+  "subjects": ["Science fiction", "Fiction", "science fiction", "Ecology", "Politics", "place:Arrakis", "nyt:hardcover-fiction=2000-01-01", "Accessible book", "Protected DAISY", "In library", "Hugo award winner", "Dune (Imaginary place)", "An extremely long subject heading that goes on well past any sensible genre length", "Space opera", "Desert", "Religion", "War", "Empire", "Prophecy"],
+  "authors": [
+    {"type": {"key": "/type/author_role"}, "author": {"key": "/authors/OL79034A"}},
+    {"type": {"key": "/type/author_role"}, "author": {"key": "/authors/OL999A"}}
+  ]
+}

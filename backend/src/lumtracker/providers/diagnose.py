@@ -30,6 +30,7 @@ PROBES: dict[str, str] = {
     "anilist": "https://graphql.anilist.co/",
     "mangadex": "https://api.mangadex.org/ping",
     "mangaupdates": "https://api.mangaupdates.com/v1/genres",
+    "openlibrary": "https://openlibrary.org/search.json?q=dune&limit=1&fields=key",
     "tmdb": "https://api.themoviedb.org/3/configuration",
     "googlebooks": "https://www.googleapis.com/books/v1/volumes?q=dune&maxResults=1",
 }

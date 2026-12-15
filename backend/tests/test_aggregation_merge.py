@@ -421,3 +421,20 @@ def test_is_stale_defaults_now_to_current_time() -> None:
     assert not RefreshPolicy().is_stale(
         RefreshKind.METADATA, ReleaseStatus.FINISHED, datetime.now(UTC)
     )
+
+
+def test_book_fields_come_from_the_best_provider_that_has_them() -> None:
+    book = {"media_type": MediaType.BOOK}
+    merged = merge_details(
+        [
+            d("openlibrary", subtitle="A subtitle", publisher="Ace", language="en", **book),
+            d("googlebooks", publisher="Other", edition="2nd ed.", **book),
+        ],
+        FieldPriorities(default=("openlibrary", "googlebooks")),
+    )
+    assert (merged.subtitle, merged.publisher, merged.language, merged.edition) == (
+        "A subtitle",
+        "Ace",
+        "en",
+        "2nd ed.",
+    )

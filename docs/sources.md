@@ -25,7 +25,7 @@ All endpoints need a signed-in user (any role).
 |---|---|
 | `GET /api/sources` | Every registered provider: `name`, `display_name`, `media_types`, `has_units`, `has_schedule`, `has_recommendations`, `discovery`, `globally_enabled`, `disabled_reason`, `user_enabled`, `effective_enabled` (global and user choice). Priority order. |
 | `PUT /api/sources/{provider}` `{"enabled": false}` | Store the caller's choice and return the updated entry. `404` unknown provider; `409` for a globally disabled provider (the global setting wins, nothing to toggle). Idempotent. |
-| `POST /api/sources/{provider}/test[?media_type=]` | One tiny live request: a search for a fixed short query (`one piece` for anime and manga, `dune` for movies and series), `limit` 1, bounded by `aggregation.provider_timeout`. Returns `{ok, latency_ms, error, media_type}`; the media type defaults to the first one the provider serves. |
+| `POST /api/sources/{provider}/test[?media_type=]` | One tiny live request: a search for a fixed short query (`one piece` for anime and manga, `dune` for movies, series and books), `limit` 1, bounded by `aggregation.provider_timeout`. Returns `{ok, latency_ms, error, media_type}`; the media type defaults to the first one the provider serves. |
 
 The test works even when the caller has the source switched off (so it can be checked before
 being switched back on). It answers `409` for a globally disabled provider, `404` for an unknown

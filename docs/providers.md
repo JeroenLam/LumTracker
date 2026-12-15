@@ -34,6 +34,10 @@ Rules:
 * Fill `cross_references` (`{"mal": "52991"}`) whenever the API reveals ids at other
   providers; it is what makes cross-provider matching reliable.
 
+Book providers also fill `MediaDetails.subtitle`, `publisher`, `language` and `edition` and put
+ISBNs in `cross_references` under `isbn10` / `isbn13`; see
+[providers/openlibrary.md](providers/openlibrary.md).
+
 ## Optional: discovery
 
 A provider may also feed the Discover page (see [discovery](discovery.md)). Both operations are
@@ -122,7 +126,8 @@ tests) swap the network for recorded responses.
 Built-in sources: [AniList](providers/anilist.md), [Jikan](providers/jikan.md),
 [MyAnimeList](providers/mal.md), [MangaDex](providers/mangadex.md),
 [MangaUpdates](providers/mangaupdates.md), [TMDB](providers/tmdb.md) and
-[Google Books](providers/googlebooks.md) (books, optional key). BoardGameGeek
+[Open Library](providers/openlibrary.md) and [Google Books](providers/googlebooks.md) (books).
+BoardGameGeek
 ([providers/bgg.md](providers/bgg.md)) serves games and is not a metadata provider.
 
 ## Registering and configuring

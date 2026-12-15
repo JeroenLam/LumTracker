@@ -62,6 +62,8 @@ enabled = false
 
 MangaUpdates ([providers/mangaupdates.md](providers/mangaupdates.md)) needs no key and is on by default; its options are `timeout_seconds` (15), `retries` (2) and `deadline_seconds` (25).
 
+Open Library ([providers/openlibrary.md](providers/openlibrary.md)) serves books, needs no key and is on by default; its options are `timeout_seconds` (15), `retries` (2), `deadline_seconds` (25) and `language` (`eng`, the preferred edition language).
+
 TMDB (`api_key`) and MyAnimeList ([providers/mal.md](providers/mal.md), `client_id`) need a
 credential; each is shown as disabled, with the reason, in `GET /api/providers` until it is set.
 
