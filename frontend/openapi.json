@@ -8038,13 +8038,13 @@
         "operationId": "get_home_api_home_get",
         "parameters": [
           {
-            "description": "Most entries in `continue`",
+            "description": "Most entries in `continue`, per media type",
             "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
               "default": 12,
-              "description": "Most entries in `continue`",
+              "description": "Most entries in `continue`, per media type",
               "maximum": 50,
               "minimum": 1,
               "title": "Limit",

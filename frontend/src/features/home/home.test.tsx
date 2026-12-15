@@ -92,6 +92,27 @@ describe("home page", () => {
     expect(screen.getByText(/nothing planned yet/i)).toBeInTheDocument();
   });
 
+  it("splits continue into sections per media type in a fixed order", async () => {
+    mockApi({
+      ...auth,
+      ...home({
+        continue: [
+          item(1, {}, { media_type: "manga", title: "M1" }),
+          item(2, {}, { media_type: "series", title: "S1" }),
+          item(3, {}, { media_type: "anime", title: "A1" }),
+          item(4, {}, { media_type: "anime", title: "A2" }),
+        ],
+      }),
+    });
+    renderApp("/home");
+    await screen.findAllByTestId("continue-card");
+    const heads = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(heads).toEqual(["Anime (2)", "Series (1)", "Manga (1)"]);
+    const anime = screen.getByRole("region", { name: /Anime/ });
+    expect(within(anime).getAllByTestId("continue-card")).toHaveLength(2);
+    expect(screen.queryByRole("heading", { name: /Movies/ })).not.toBeInTheDocument();
+  });
+
   it("renders continue cards with the next unit, behind badge and progress", async () => {
     mockApi({
       ...auth,

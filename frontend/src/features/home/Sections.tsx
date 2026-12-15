@@ -86,12 +86,12 @@ function releaseLabel(i: Home["upcoming"][number]): string {
   return `${season}${unit} ${i.number}${i.title ? `: ${i.title}` : ""}`;
 }
 
-/** Releases of the user's current entries in the next seven days. */
+/** Releases of everything in the library but dropped entries, in the next seven days. */
 export function ComingUp({ items, timeZone = browserTimeZone() }: { items: Home["upcoming"]; timeZone?: string }) {
   return (
     <Section id="home-upcoming" title="Coming up this week" action={<Link to="/calendar" className="text-sm text-brand-600 underline dark:text-brand-500">Calendar</Link>}>
       {items.length === 0 ? (
-        <Empty>Nothing from your current shows is due in the next seven days.</Empty>
+        <Empty>Nothing from your library is due in the next seven days.</Empty>
       ) : (
         <ul className={`${card} divide-y divide-slate-200 dark:divide-slate-800`}>
           {items.map((i) => (

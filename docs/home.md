@@ -8,9 +8,9 @@ Everything is scoped to the signed-in user.
 
 | Section | What it shows |
 | --- | --- |
-| **Continue** | Library entries with status `current` that have at least one released unit left, most recently progressed first (`updated_at`). Each card has the cover, title and year, the next unit ("S02E05 - Title"), an "N behind" badge when more than one unit is waiting, a progress bar, a prominent **+1** button and a link to the media page. |
+| **Continue** | Library entries with status `current` that have at least one released unit left, most recently progressed first (`updated_at`), split into one sub-section per media type in the fixed order Anime, Movies, Series, Manga (only types that have entries, each heading with its count). Each card has the cover, title and year, the next unit ("S02E05 - Title"), an "N behind" badge when more than one unit is waiting, a progress bar, a prominent **+1** button and a link to the media page. |
 | **New since your last visit** | The existing [new-units feed](ui-calendar.md) (`since` = the last-visit marker stored in the browser, shared with the calendar page; "Mark all seen" moves it). |
-| **Coming up this week** | Releases in the next 7 days for your `current` entries. |
+| **Coming up this week** | Releases in the next 7 days for every entry of your library except `dropped` ones (planning, current, paused, completed and repeating all count). The list is capped at 30 items. |
 | **Up next from your planned list** | The first planned entries, oldest added first. |
 
 Every section has an empty state. A user with no library entries at all sees a friendly
@@ -20,7 +20,7 @@ pointer to search and add something instead of the sections.
 
 `GET /api/home?limit=12&since=<ISO instant>&planned_limit=6`
 
-* `limit` (1-50, default 12): most entries in `continue`.
+* `limit` (1-50, default 12): most entries in `continue` **per media type**, so a long manga backlog cannot push anime out. The list keeps the `updated_at` order across types; the client groups it.
 * `since` (default: 7 days ago): units announced after this instant feed `new_since`.
 * `planned_limit` (1-20, default 6).
 
@@ -46,6 +46,7 @@ Response:
 
 `new_since` has the shape of `GET /api/feed/new`, `upcoming` items the shape of
 `GET /api/calendar` items.
+`upcoming` includes every status but `dropped`.
 
 ### How "next" and "behind" are computed
 

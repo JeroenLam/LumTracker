@@ -142,6 +142,24 @@ describe("library page", () => {
     expect(statsCalls.at(-1)!.searchParams.get("type")).toBe("manga");
   });
 
+  it("tints each card by the entry status", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/library": page([
+        entry(1, { status: "completed" }),
+        entry(2, { status: "dropped" }),
+        entry(3, { status: "current" }),
+      ]),
+      "GET /api/library/stats": stats,
+    });
+    renderApp("/library");
+    const card = async (n: number) =>
+      (await screen.findByRole("link", { name: `Title ${n}` })).closest("li");
+    expect(await card(1)).toHaveClass("bg-emerald-500/10");
+    expect(await card(2)).toHaveClass("bg-rose-500/20");
+    expect(await card(3)).toHaveClass("bg-white");
+  });
+
   it("renders entries with progress, score and links, tabs with counts", async () => {
     mockApi({
       ...auth,

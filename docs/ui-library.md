@@ -58,3 +58,20 @@ control saves it and drops it from the URL. Filters (status, type, search, genre
 number stay in the URL only. A missing or corrupt cookie falls back to the defaults (grid, my
 groups, recently updated). Clearing site cookies resets them. The cookie is per browser, not per
 account, and is not synced between devices.
+
+## Status tints
+
+Entry cards are tinted by the entry's status so the state shows at a glance, in the grid, the
+list and the mobile layout (and for the entries inside an expanded group), in light and dark
+mode (`features/library/statusTint.ts`, a pure status -> Tailwind classes mapping):
+
+| Status | Card |
+| --- | --- |
+| current, repeating | unchanged |
+| planning | slightly lighter (more transparent in light mode, a lighter slate in dark mode) |
+| completed | slight green tint |
+| paused | slight red tint |
+| dropped | darker red tint than paused |
+
+The tints are low-alpha backgrounds with a matching border, so text keeps at least WCAG AA
+contrast; colour is only a hint, the status is still shown as text in the card's status select.

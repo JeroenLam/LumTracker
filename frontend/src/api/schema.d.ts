@@ -4763,7 +4763,7 @@ export interface operations {
     get_home_api_home_get: {
         parameters: {
             query?: {
-                /** @description Most entries in `continue` */
+                /** @description Most entries in `continue`, per media type */
                 limit?: number;
                 /** @description Units announced after this instant (default 7 days) */
                 since?: string | null;
