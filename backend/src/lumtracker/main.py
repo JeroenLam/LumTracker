@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
+from starlette.middleware.gzip import GZipMiddleware
 
 from lumtracker import __version__
 from lumtracker.aggregation.images import ImageCache
@@ -133,6 +134,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.login_throttle = LoginThrottle(
         settings.auth.login_max_failures, settings.auth.login_window_minutes * 60
     )
+    # Compress JSON/text over ~1 KB (a library page is 100+ KB of JSON). Level 5 is a good
+    # size/CPU trade for small hardware. Starlette leaves already-compressed types (images)
+    # and event streams alone and adds ``Vary: Accept-Encoding``.
+    app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
     app.add_middleware(RequestIdMiddleware)
     register_exception_handlers(app)
     app.include_router(router)

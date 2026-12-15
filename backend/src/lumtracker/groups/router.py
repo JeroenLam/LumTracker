@@ -166,12 +166,9 @@ async def _groups_out(
     Entries, released-unit counts and season rows are loaded once for all groups together.
     ``only`` maps a group id to the entry ids to list (default: every member).
     """
-    entries = await service.entries_by_id(
-        session, [m.entry_id for g in groups for m in g.members]
-    )
+    entries = await service.entries_by_id(session, [m.entry_id for g in groups for m in g.members])
     per_group = [
-        (g, [(m, entries[m.entry_id]) for m in g.members if m.entry_id in entries])
-        for g in groups
+        (g, [(m, entries[m.entry_id]) for m in g.members if m.entry_id in entries]) for g in groups
     ]
     outs = await units_out_for(
         session, {e.media_id: e.media for _, members in per_group for _, e in members}.values()
@@ -199,7 +196,9 @@ async def _groups_out(
                 total_units=progress.total_units,
                 unknown_total_members=progress.unknown_total_members,
                 members=[
-                    GroupMemberOut(position=m.position, label=m.label, entry=EntryOut.of(e, language))
+                    GroupMemberOut(
+                        position=m.position, label=m.label, entry=EntryOut.of(e, language)
+                    )
                     for m, e in shown
                 ],
                 created_at=group.created_at,
@@ -284,10 +283,7 @@ async def grouped_library(
             slots.append(link.group_id)
     page = slots[offset : offset + limit]
     page_groups = [groups[s] for s in page if isinstance(s, int)]
-    outs = {
-        out.id: out
-        for out in await _groups_out(session, page_groups, language, only=matching)
-    }
+    outs = {out.id: out for out in await _groups_out(session, page_groups, language, only=matching)}
     items: list[GroupedGroupItem | GroupedEntryItem] = [
         GroupedGroupItem(group=outs[slot])
         if isinstance(slot, int)

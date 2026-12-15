@@ -73,6 +73,8 @@ def _set_sqlite_pragmas(dbapi_conn: Any, _record: Any) -> None:
     cursor.execute("PRAGMA journal_mode=WAL")
     cursor.execute("PRAGMA synchronous=NORMAL")
     cursor.execute("PRAGMA busy_timeout=5000")
+    cursor.execute("PRAGMA cache_size=-20000")  # 20 MB page cache per connection (default 2 MB)
+    cursor.execute("PRAGMA temp_store=MEMORY")  # sort/group temp b-trees stay off the disk
     cursor.close()
 
 

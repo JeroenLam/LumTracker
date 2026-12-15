@@ -61,7 +61,8 @@ SQLite in `<data_dir>/lumtracker.db`, accessed through SQLAlchemy 2.x (async, `a
   engine. A fresh start builds the schema; a restart is a no-op. Migrations run through a
   *sync* SQLite driver in a worker thread, so Alembic never needs its own event loop.
 * **Pragmas** (every connection): `foreign_keys=ON`, `journal_mode=WAL`,
-  `synchronous=NORMAL`, `busy_timeout=5000`.
+  `synchronous=NORMAL`, `busy_timeout=5000`, `cache_size=-20000` (20 MB page cache) and
+  `temp_store=MEMORY`. `mmap_size` is left off (unsafe on network file systems).
 * **Portability**: SQL stays dialect-neutral (no SQLite-only types/functions) and migrations use
   Alembic *batch mode* so `ALTER` works on SQLite. A constraint naming convention on
   `Base.metadata` gives every constraint a deterministic name.
@@ -209,6 +210,21 @@ providers, minus what the user already tracks; see [discovery.md](discovery.md).
 
 Per-user on/off switches for metadata providers and a connection test, honoured by search and
 discovery only; see [sources.md](sources.md).
+
+## Performance
+
+* **Constant query counts.** Listings load everything for a page in a fixed number of batched
+  queries, never one per row: `GET /api/groups/library` and `GET /api/groups` build all groups
+  on the page together (`groups.router._groups_out`: one entry load, one released-unit
+  query, one `attach_derived` for every member) and the franchise listing loads part info for
+  all franchises at once. `tests/test_query_count.py` counts SQL statements with a
+  `before_cursor_execute` listener and fails if a listing grows with the number of groups or
+  franchises (or exceeds a fixed ceiling). Keep new listing endpoints batched the same way.
+* **Compression.** JSON and other text responses over 1 KB are gzipped (`GZipMiddleware`,
+  level 5, `Vary: Accept-Encoding`). Images and event streams are left alone.
+* **Cache headers** (frontend, `static.py`): content-hashed `/assets/*` are
+  `public, max-age=31536000, immutable`; `index.html`, `sw.js`, the manifest and icons are
+  `no-cache` (revalidated).
 
 ## Franchises
 
