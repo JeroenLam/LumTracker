@@ -72,4 +72,6 @@ client.configured                          # False without a token (calls raise 
 ## Not wired (yet)
 
 BGG is not listed under *Settings > Sources*: that mechanism is tied to the media provider
-registry, which board games do not use. The Games API issue uses `get_bgg_client` directly.
+registry, which board games do not use. The Games API (`/api/games/search-bgg`, `/from-bgg`, `/{id}/refresh-bgg`, see
+[../games.md](../games.md#api)) uses `get_bgg_client(settings)` directly and maps the errors above
+to HTTP statuses.

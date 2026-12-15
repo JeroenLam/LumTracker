@@ -195,3 +195,46 @@ def test_ical_feed_is_served_intact_with_gzip(auth_client: TestClient) -> None:
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("text/calendar")
     assert r.text.startswith("BEGIN:VCALENDAR")
+
+
+# --- games ---------------------------------------------------------------------------------
+
+
+def populate_games(c: TestClient, *, games: int, first: int = 0) -> None:
+    """``games`` games, each with two plays of three players (me included)."""
+    if first == 0:
+        c.get("/api/games/players")  # creates the "me" player
+    players = c.get("/api/games/players").json()["items"]
+    ids = [p["id"] for p in players if p["is_me"]]
+    for n in range(2):
+        ids.append(c.post("/api/games/players", json={"name": f"P{first}-{n}"}).json()["id"])
+    for g in range(first, first + games):
+        gid = c.post("/api/games", json={"name": f"Game {g:03d}"}).json()["id"]
+        for d in range(2):
+            r = c.post(
+                "/api/games/plays",
+                json={
+                    "game_id": gid,
+                    "played_at": f"2026-11-{d + 1:02d}T20:00:00Z",
+                    "results": [{"player_id": i, "score": i} for i in ids],
+                },
+            )
+            assert r.status_code == 201, r.text
+
+
+def test_games_listings_query_count_is_flat(auth_client: TestClient) -> None:
+    paths = [
+        "/api/games?limit=50",
+        "/api/games?limit=50&sort=plays",
+        "/api/games?limit=50&sort=last_played&q=game",
+        "/api/games/players",
+        "/api/games/plays?limit=50",
+        "/api/games/1/plays?limit=50",
+    ]
+    populate_games(auth_client, games=3)
+    few = [statements_for(auth_client, p) for p in paths]
+    populate_games(auth_client, games=12, first=3)
+    many = [statements_for(auth_client, p) for p in paths]
+    assert auth_client.get("/api/games?limit=50").json()["total"] == 15
+    assert many == few
+    assert max(many) <= MAX_STATEMENTS

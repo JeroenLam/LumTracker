@@ -352,6 +352,289 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Games
+         * @description The user's games with play counts and last played date.
+         */
+        get: operations["list_games_api_games_get"];
+        put?: never;
+        /**
+         * Create Game
+         * @description Add a game by hand.
+         */
+        post: operations["create_game_api_games_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/from-bgg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add From Bgg
+         * @description Add a game from BoardGameGeek by its id.
+         */
+        post: operations["add_from_bgg_api_games_from_bgg_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Players
+         * @description The user's players, "me" first then by name. The "me" player is created on first use.
+         */
+        get: operations["list_players_api_games_players_get"];
+        put?: never;
+        /**
+         * Create Player
+         * @description Add a player; the name must be unique ignoring case (409 otherwise).
+         */
+        post: operations["create_player_api_games_players_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/players/{player_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Player
+         * @description Delete a player without results; otherwise 409 (archive instead). Never "me".
+         */
+        delete: operations["delete_player_api_games_players__player_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Player
+         * @description Rename, recolour (``null`` clears) or archive a player. "Me" cannot be archived.
+         */
+        patch: operations["update_player_api_games_players__player_id__patch"];
+        trace?: never;
+    };
+    "/api/games/players/{player_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Player
+         * @description Merge this player into another: results move over and this player is deleted.
+         *
+         *     When a play holds both players, their two results become one on the target: winner if either
+         *     won, the better rank, and the target's score and team (the source's fill gaps). "Me" can be
+         *     the target, never the source.
+         */
+        post: operations["merge_player_api_games_players__player_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/plays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Plays
+         * @description The user's plays, newest first.
+         */
+        get: operations["list_plays_api_games_plays_get"];
+        put?: never;
+        /**
+         * Create Play
+         * @description Log a play. Winners follow the rules in docs/games.md (explicit, rank, score; co-op).
+         */
+        post: operations["create_play_api_games_plays_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/plays/{play_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Play */
+        get: operations["get_play_api_games_plays__play_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Play */
+        delete: operations["delete_play_api_games_plays__play_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Play
+         * @description Edit a play; ``results`` replaces the whole list and the winners are re-derived.
+         */
+        patch: operations["update_play_api_games_plays__play_id__patch"];
+        trace?: never;
+    };
+    "/api/games/search-bgg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Bgg
+         * @description Search BoardGameGeek by name; hits already in the user's games are flagged.
+         */
+        get: operations["search_bgg_api_games_search_bgg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Game */
+        get: operations["get_game_api_games__game_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Game
+         * @description Delete a game that has no plays; otherwise 409 (archive it instead).
+         */
+        delete: operations["delete_game_api_games__game_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Game
+         * @description Edit a game; omitted fields stay, ``null`` clears an optional field.
+         */
+        patch: operations["update_game_api_games__game_id__patch"];
+        trace?: never;
+    };
+    "/api/games/{game_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Game */
+        post: operations["archive_game_api_games__game_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game_id}/plays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Game Plays
+         * @description Plays of one game, newest first.
+         */
+        get: operations["game_plays_api_games__game_id__plays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game_id}/refresh-bgg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh From Bgg
+         * @description Re-fetch a BGG game's details (name, year, image, players, time, weight, lists).
+         *
+         *     Notes, the archived flag and plays are kept. 422 for manual games.
+         */
+        post: operations["refresh_from_bgg_api_games__game_id__refresh_bgg_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game_id}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unarchive Game */
+        post: operations["unarchive_game_api_games__game_id__unarchive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/groups": {
         parameters: {
             query?: never;
@@ -1727,6 +2010,34 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** BggAdd */
+        BggAdd: {
+            /**
+             * Bgg Id
+             * @description BoardGameGeek id of the game.
+             */
+            bgg_id: number;
+        };
+        /** BggSearchHit */
+        BggSearchHit: {
+            /** Already Added */
+            already_added: boolean;
+            /** Bgg Id */
+            bgg_id: number;
+            /** Game Id */
+            game_id: number | null;
+            /** Is Expansion */
+            is_expansion: boolean;
+            /** Name */
+            name: string;
+            /** Year */
+            year: number | null;
+        };
+        /** BggSearchOut */
+        BggSearchOut: {
+            /** Items */
+            items: components["schemas"]["BggSearchHit"][];
+        };
         /**
          * CalendarItem
          * @description One unit releasing in the requested range.
@@ -2260,6 +2571,124 @@ export interface components {
             media: components["schemas"]["MediaSummary"];
             /** Position */
             position: number;
+        };
+        /**
+         * GameCreate
+         * @description A game added by hand (``source = manual``).
+         */
+        GameCreate: {
+            /** Categories */
+            categories?: string[];
+            /** Designers */
+            designers?: string[];
+            /** Image Url */
+            image_url?: string | null;
+            /** Max Players */
+            max_players?: number | null;
+            /** Min Players */
+            min_players?: number | null;
+            /**
+             * Name
+             * @description Name; not blank.
+             */
+            name: string;
+            /** Notes */
+            notes?: string | null;
+            /** Playing Time Minutes */
+            playing_time_minutes?: number | null;
+            /**
+             * Weight
+             * @description Complexity, 1 to 5.
+             */
+            weight?: number | null;
+            /** Year */
+            year?: number | null;
+        };
+        /** GameOut */
+        GameOut: {
+            /** Archived */
+            archived: boolean;
+            /** Bgg Id */
+            bgg_id: number | null;
+            /** Categories */
+            categories: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Designers */
+            designers: string[];
+            /** Id */
+            id: number;
+            /** Image Url */
+            image_url: string | null;
+            /** Last Played At */
+            last_played_at: string | null;
+            /** Max Players */
+            max_players: number | null;
+            /** Min Players */
+            min_players: number | null;
+            /** My Play Count */
+            my_play_count: number;
+            /** My Wins */
+            my_wins: number;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string | null;
+            /** Play Count */
+            play_count: number;
+            /** Playing Time Minutes */
+            playing_time_minutes: number | null;
+            /** Source */
+            source: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Weight */
+            weight: number | null;
+            /** Year */
+            year: number | null;
+        };
+        /** GamePage */
+        GamePage: {
+            /** Items */
+            items: components["schemas"]["GameOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * GameUpdate
+         * @description Fields to change; omitted fields stay as they are, ``null`` clears an optional field.
+         */
+        GameUpdate: {
+            /** Categories */
+            categories?: string[] | null;
+            /** Designers */
+            designers?: string[] | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Max Players */
+            max_players?: number | null;
+            /** Min Players */
+            min_players?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Playing Time Minutes */
+            playing_time_minutes?: number | null;
+            /** Weight */
+            weight?: number | null;
+            /** Year */
+            year?: number | null;
         };
         /**
          * GroupCreate
@@ -2945,6 +3374,197 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** PlayCreate */
+        PlayCreate: {
+            /**
+             * Cooperative
+             * @default false
+             */
+            cooperative: boolean;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Game Id */
+            game_id: number;
+            /** Location */
+            location?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Played At
+             * Format: date-time
+             */
+            played_at: string;
+            /**
+             * Results
+             * @description At least one result.
+             */
+            results: components["schemas"]["PlayResultIn"][];
+        };
+        /** PlayOut */
+        PlayOut: {
+            /** Cooperative */
+            cooperative: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Minutes */
+            duration_minutes: number | null;
+            /** Game Id */
+            game_id: number;
+            /** Game Name */
+            game_name: string;
+            /** Id */
+            id: number;
+            /** Location */
+            location: string | null;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Played At
+             * Format: date-time
+             */
+            played_at: string;
+            /** Results */
+            results: components["schemas"]["PlayResultOut"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Winners */
+            winners: components["schemas"]["PlayWinnerOut"][];
+        };
+        /** PlayPage */
+        PlayPage: {
+            /** Items */
+            items: components["schemas"]["PlayOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** PlayResultIn */
+        PlayResultIn: {
+            /**
+             * Is Winner
+             * @description Leave unset to derive it from ranks or scores.
+             */
+            is_winner?: boolean | null;
+            /** Player Id */
+            player_id: number;
+            /**
+             * Rank
+             * @description 1 is first place.
+             */
+            rank?: number | null;
+            /** Score */
+            score?: number | null;
+            /** Team */
+            team?: string | null;
+        };
+        /** PlayResultOut */
+        PlayResultOut: {
+            /** Is Winner */
+            is_winner: boolean;
+            /** Player Id */
+            player_id: number;
+            /** Player Name */
+            player_name: string;
+            /** Rank */
+            rank: number | null;
+            /** Score */
+            score: number | null;
+            /** Team */
+            team: string | null;
+        };
+        /**
+         * PlayUpdate
+         * @description Fields to change. ``results``, when given, replaces the whole list.
+         */
+        PlayUpdate: {
+            /** Cooperative */
+            cooperative?: boolean | null;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Game Id */
+            game_id?: number | null;
+            /** Location */
+            location?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Played At */
+            played_at?: string | null;
+            /** Results */
+            results?: components["schemas"]["PlayResultIn"][] | null;
+        };
+        /** PlayWinnerOut */
+        PlayWinnerOut: {
+            /** Player Id */
+            player_id: number;
+            /** Player Name */
+            player_name: string;
+        };
+        /** PlayerCreate */
+        PlayerCreate: {
+            /** Colour */
+            colour?: string | null;
+            /** Name */
+            name: string;
+        };
+        /** PlayerList */
+        PlayerList: {
+            /** Items */
+            items: components["schemas"]["PlayerOut"][];
+        };
+        /** PlayerMerge */
+        PlayerMerge: {
+            /**
+             * Into Id
+             * @description The player that keeps the results; this one is deleted.
+             */
+            into_id: number;
+        };
+        /** PlayerMergeOut */
+        PlayerMergeOut: {
+            /** Combined Results */
+            combined_results: number;
+            /** Moved Results */
+            moved_results: number;
+            player: components["schemas"]["PlayerOut"];
+        };
+        /** PlayerOut */
+        PlayerOut: {
+            /** Archived */
+            archived: boolean;
+            /** Colour */
+            colour: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Is Me */
+            is_me: boolean;
+            /** Name */
+            name: string;
+            /** Play Count */
+            play_count: number;
+        };
+        /** PlayerUpdate */
+        PlayerUpdate: {
+            /** Archived */
+            archived?: boolean | null;
+            /** Colour */
+            colour?: string | null;
+            /** Name */
+            name?: string | null;
         };
         /**
          * PreferencesOut
@@ -4441,6 +5061,699 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_games_api_games_get: {
+        parameters: {
+            query?: {
+                /** @description Name contains (ignoring case). */
+                q?: string | null;
+                archived?: "exclude" | "include" | "only";
+                /** @description name (A-Z), last_played (newest first), plays (most first), year (newest). */
+                sort?: "name" | "last_played" | "plays" | "year";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_game_api_games_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_from_bgg_api_games_from_bgg_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BggAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Already added; the error details hold `game_id`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_players_api_games_players_get: {
+        parameters: {
+            query?: {
+                archived?: "exclude" | "include" | "only";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_player_api_games_players_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayerCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_player_api_games_players__player_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_player_api_games_players__player_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_player_api_games_players__player_id__merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayerMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerMergeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plays_api_games_plays_get: {
+        parameters: {
+            query?: {
+                game_id?: number | null;
+                /** @description Plays this player took part in. */
+                player_id?: number | null;
+                /** @description played_at >= */
+                from?: string | null;
+                /** @description played_at <= */
+                to?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_play_api_games_plays_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_play_api_games_plays__play_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                play_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_play_api_games_plays__play_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                play_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_play_api_games_plays__play_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                play_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_bgg_api_games_search_bgg_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BggSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_game_api_games__game_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_game_api_games__game_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_game_api_games__game_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_game_api_games__game_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    game_plays_api_games__game_id__plays_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_from_bgg_api_games__game_id__refresh_bgg_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unarchive_game_api_games__game_id__unarchive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
                 };
             };
             /** @description Validation Error */

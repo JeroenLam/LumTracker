@@ -11,9 +11,12 @@ import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
+from typing import Any, cast
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from lumtracker.models import Game, Play, Player, PlayResult, User
 
@@ -195,3 +198,144 @@ async def create_play(
     session.add(play)
     await session.flush()
     return play
+
+
+async def rename_player(session: AsyncSession, user_id: int, player: Player, name: str) -> None:
+    """Rename ``player`` (unique per user ignoring case)."""
+    name = name.strip()
+    if not name:
+        raise GamesError("invalid_name", "a player needs a name")
+    taken = await session.scalar(
+        select(Player.id).where(
+            Player.user_id == user_id,
+            func.lower(Player.name) == name.lower(),
+            Player.id != player.id,
+        )
+    )
+    if taken is not None:
+        raise GamesError("duplicate_name", f"a player named {name!r} already exists")
+    player.name = name
+
+
+async def merge_players(
+    session: AsyncSession, user_id: int, source_id: int, into_id: int
+) -> tuple[Player, int, int]:
+    """Move all results of ``source`` to ``into`` and delete ``source``.
+
+    Returns ``(into, moved_results, combined_results)``. When a play holds both players their two
+    results are combined into the target's: ``is_winner`` is true if either was, ``rank`` the
+    better (lower) one, ``score`` and ``team`` the target's with the source's filling gaps.
+    The "me" player may be the target but never the source.
+    """
+    if source_id == into_id:
+        raise GamesError("same_player", "cannot merge a player into itself")
+    source = await session.get(Player, source_id)
+    into = await session.get(Player, into_id)
+    if source is None or source.user_id != user_id or into is None or into.user_id != user_id:
+        raise GamesError("not_found", "player not found")
+    if source.is_me:
+        raise GamesError("me_player", "the 'me' player cannot be merged into another player")
+    both = (
+        await session.scalars(select(PlayResult.play_id).where(PlayResult.player_id == source_id))
+    ).all()
+    target_rows = {
+        r.play_id: r
+        for r in await session.scalars(
+            select(PlayResult).where(PlayResult.player_id == into_id, PlayResult.play_id.in_(both))
+        )
+    }
+    combined = 0
+    for src in (
+        await session.scalars(
+            select(PlayResult).where(
+                PlayResult.player_id == source_id, PlayResult.play_id.in_(list(target_rows))
+            )
+        )
+    ).all():
+        dst = target_rows[src.play_id]
+        dst.is_winner = dst.is_winner or src.is_winner
+        ranks = [x for x in (dst.rank, src.rank) if x is not None]
+        dst.rank = min(ranks) if ranks else None
+        if dst.score is None:
+            dst.score = src.score
+        if dst.team is None:
+            dst.team = src.team
+        await session.delete(src)
+        combined += 1
+    await session.flush()
+    moved = cast(
+        "CursorResult[Any]",
+        await session.execute(
+            update(PlayResult).where(PlayResult.player_id == source_id).values(player_id=into_id)
+        ),
+    ).rowcount
+    await session.delete(source)
+    await session.flush()
+    return into, int(moved or 0), combined
+
+
+def _inputs_of(results: Iterable[PlayResult]) -> list[ResultInput]:
+    return [
+        ResultInput(r.player_id, score=r.score, rank=r.rank, is_winner=r.is_winner, team=r.team)
+        for r in results
+    ]
+
+
+async def load_play(session: AsyncSession, user_id: int, play_id: int) -> Play | None:
+    """One of the user's plays with results and their players loaded (fresh from the database)."""
+    return (
+        await session.scalars(
+            select(Play)
+            .where(Play.id == play_id, Play.user_id == user_id)
+            .options(selectinload(Play.results).selectinload(PlayResult.player))
+            .execution_options(populate_existing=True)
+        )
+    ).first()
+
+
+async def update_play(
+    session: AsyncSession,
+    user_id: int,
+    play: Play,
+    changes: dict[str, object],
+    results: Sequence[ResultInput] | None,
+) -> None:
+    """Apply scalar ``changes`` and, when ``results`` is given, replace the results.
+
+    ``play`` must be loaded with its results (``load_play``). The rules are re-checked whenever
+    the results or ``cooperative`` change; without new results the stored ones are re-resolved.
+    """
+    cooperative = bool(changes.get("cooperative", play.cooperative))
+    if "game_id" in changes:
+        game = await session.get(Game, changes["game_id"])
+        if game is None or game.user_id != user_id:
+            raise GamesError("game_not_found", "game not found")
+    if results is None and cooperative != play.cooperative:
+        results = _inputs_of(play.results)
+    resolved: list[ResultInput] | None = None
+    if results is not None:
+        resolved = resolve_results(results, cooperative=cooperative)
+        ids = [r.player_id for r in resolved]
+        owned = set(
+            await session.scalars(
+                select(Player.id).where(Player.user_id == user_id, Player.id.in_(ids))
+            )
+        )
+        if owned != set(ids):
+            raise GamesError("player_not_found", "player not found")
+    for key, value in changes.items():
+        setattr(play, key, value)
+    if resolved is not None:
+        await session.execute(delete(PlayResult).where(PlayResult.play_id == play.id))
+        session.add_all(
+            PlayResult(
+                play_id=play.id,
+                player_id=r.player_id,
+                score=r.score,
+                rank=r.rank,
+                is_winner=bool(r.is_winner),
+                team=r.team,
+            )
+            for r in resolved
+        )
+    await session.flush()
