@@ -47,6 +47,8 @@ from lumtracker.games.schemas import (
     PlayWinnerOut,
 )
 from lumtracker.games.service import GamesError, ResultInput
+from lumtracker.games.stats import games_stats
+from lumtracker.games.stats_schemas import GamesStatsOut
 from lumtracker.models import Game, Play, Player, PlayResult, User
 from lumtracker.providers import (
     NotFound,
@@ -350,6 +352,34 @@ async def _player_outs(session: AsyncSession, players: Sequence[Player]) -> list
         )
         for p in players
     ]
+
+
+@router.get("/stats", response_model=GamesStatsOut)
+async def stats(
+    session: DbSession,
+    user: CurrentUser,
+    year: Annotated[int | None, Query(ge=1900, le=2200, description="Calendar year (UTC).")] = None,
+    game_id: Annotated[int | None, Query(description="Only plays of this game.")] = None,
+    player_id: Annotated[
+        int | None, Query(description="Only plays this player took part in.")
+    ] = None,
+    include_archived: Annotated[
+        bool, Query(description="Include archived games and players (default true).")
+    ] = True,
+) -> GamesStatsOut:
+    """Win/loss statistics, head to head against the "me" player; see docs/games-stats.md."""
+    if game_id is not None:
+        await _owned_game(session, user, game_id)
+    if player_id is not None:
+        await _owned_player(session, user, player_id)
+    return await games_stats(
+        session,
+        user.id,
+        year=year,
+        game_id=game_id,
+        player_id=player_id,
+        include_archived=include_archived,
+    )
 
 
 @router.get("/players", response_model=PlayerList)

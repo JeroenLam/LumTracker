@@ -534,6 +534,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stats
+         * @description Win/loss statistics, head to head against the "me" player; see docs/games-stats.md.
+         */
+        get: operations["stats_api_games_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games/{game_id}": {
         parameters: {
             query?: never;
@@ -1778,6 +1798,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Activity */
+        Activity: {
+            /** Available Years */
+            available_years: number[];
+            /** Frequent Opponents */
+            frequent_opponents: components["schemas"]["FrequentOpponent"][];
+            /**
+             * Granularity
+             * @enum {string}
+             */
+            granularity: "month" | "year";
+            /** Most Played Games */
+            most_played_games: components["schemas"]["MostPlayedGame"][];
+            /** Periods */
+            periods: components["schemas"]["ActivityPoint"][];
+        };
+        /** ActivityPoint */
+        ActivityPoint: {
+            /** Period */
+            period: string;
+            /** Plays */
+            plays: number;
+        };
         /**
          * AddEntry
          * @description Add a media item to the library.
@@ -2572,6 +2615,15 @@ export interface components {
             /** Position */
             position: number;
         };
+        /** FrequentOpponent */
+        FrequentOpponent: {
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: number;
+            /** Plays */
+            plays: number;
+        };
         /**
          * GameCreate
          * @description A game added by hand (``source = manual``).
@@ -2603,6 +2655,19 @@ export interface components {
             weight?: number | null;
             /** Year */
             year?: number | null;
+        };
+        /** GameOpponent */
+        GameOpponent: {
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: number;
+            /** Plays */
+            plays: number;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Wins */
+            wins: number;
         };
         /** GameOut */
         GameOut: {
@@ -2664,6 +2729,41 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** GameStats */
+        GameStats: {
+            /** Archived */
+            archived: boolean;
+            /** Average Score */
+            average_score: number | null;
+            /** Cooperative Lost */
+            cooperative_lost: number;
+            /** Cooperative Plays */
+            cooperative_plays: number;
+            /** Cooperative Won */
+            cooperative_won: number;
+            /** Game Id */
+            game_id: number;
+            /** Last Played At */
+            last_played_at: string | null;
+            /** My Average Score */
+            my_average_score: number | null;
+            /** My Draws */
+            my_draws: number;
+            /** My Losses */
+            my_losses: number;
+            /** My Plays */
+            my_plays: number;
+            /** My Win Rate */
+            my_win_rate: number | null;
+            /** My Wins */
+            my_wins: number;
+            /** Name */
+            name: string;
+            /** Opponents */
+            opponents: components["schemas"]["GameOpponent"][];
+            /** Plays */
+            plays: number;
+        };
         /**
          * GameUpdate
          * @description Fields to change; omitted fields stay as they are, ``null`` clears an optional field.
@@ -2689,6 +2789,20 @@ export interface components {
             weight?: number | null;
             /** Year */
             year?: number | null;
+        };
+        /** GamesStatsOut */
+        GamesStatsOut: {
+            activity: components["schemas"]["Activity"];
+            /** By Game */
+            by_game: components["schemas"]["GameStats"][];
+            filters: components["schemas"]["StatsFilters"];
+            /** Has Me */
+            has_me: boolean;
+            /** Head To Head */
+            head_to_head: components["schemas"]["HeadToHead"][];
+            /** Players */
+            players: components["schemas"]["PlayerStats"][];
+            totals: components["schemas"]["StatsTotals"];
         };
         /**
          * GroupCreate
@@ -2803,6 +2917,49 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeadToHead */
+        HeadToHead: {
+            /** Archived */
+            archived: boolean;
+            /** Best Streak Me */
+            best_streak_me: number;
+            /** Best Streak Them */
+            best_streak_them: number;
+            /** Competitive Plays */
+            competitive_plays: number;
+            /** Cooperative Lost */
+            cooperative_lost: number;
+            /** Cooperative Plays */
+            cooperative_plays: number;
+            /** Cooperative Won */
+            cooperative_won: number;
+            /** Current Streak */
+            current_streak: number;
+            /** Decided Plays */
+            decided_plays: number;
+            /** Draws */
+            draws: number;
+            /** Last Played At */
+            last_played_at: string | null;
+            /** My Win Rate */
+            my_win_rate: number | null;
+            /** My Wins */
+            my_wins: number;
+            /** Name */
+            name: string;
+            /** Neither */
+            neither: number;
+            /** Player Id */
+            player_id: number;
+            /** Plays Together */
+            plays_together: number;
+            /** Their Win Rate */
+            their_win_rate: number | null;
+            /** Their Wins */
+            their_wins: number;
+            /** Undecided */
+            undecided: number;
         };
         /**
          * HomeOut
@@ -3282,6 +3439,15 @@ export interface components {
             /** Media Types */
             media_types: string[];
         };
+        /** MostPlayedGame */
+        MostPlayedGame: {
+            /** Game Id */
+            game_id: number;
+            /** Name */
+            name: string;
+            /** Plays */
+            plays: number;
+        };
         /** NewMember */
         NewMember: {
             /** Entry Id */
@@ -3556,6 +3722,41 @@ export interface components {
             name: string;
             /** Play Count */
             play_count: number;
+        };
+        /** PlayerStats */
+        PlayerStats: {
+            /** Archived */
+            archived: boolean;
+            /** Average Rank */
+            average_rank: number | null;
+            /** Average Score */
+            average_score: number | null;
+            /** Competitive Plays */
+            competitive_plays: number;
+            /** Cooperative Lost */
+            cooperative_lost: number;
+            /** Cooperative Plays */
+            cooperative_plays: number;
+            /** Cooperative Won */
+            cooperative_won: number;
+            /** Draws */
+            draws: number;
+            /** Is Me */
+            is_me: boolean;
+            /** Losses */
+            losses: number;
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: number;
+            /** Plays */
+            plays: number;
+            /** Undecided */
+            undecided: number;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Wins */
+            wins: number;
         };
         /** PlayerUpdate */
         PlayerUpdate: {
@@ -4090,6 +4291,17 @@ export interface components {
             /** Pages Read */
             pages_read: number;
         };
+        /** StatsFilters */
+        StatsFilters: {
+            /** Game Id */
+            game_id: number | null;
+            /** Include Archived */
+            include_archived: boolean;
+            /** Player Id */
+            player_id: number | null;
+            /** Year */
+            year: number | null;
+        };
         /**
          * StatsOut
          * @description Aggregate library numbers.
@@ -4113,6 +4325,39 @@ export interface components {
             units_consumed: {
                 [key: string]: number;
             };
+        };
+        /** StatsTotals */
+        StatsTotals: {
+            /** Cooperative Lost */
+            cooperative_lost: number;
+            /** Cooperative Plays */
+            cooperative_plays: number;
+            /** Cooperative Won */
+            cooperative_won: number;
+            /** Games */
+            games: number;
+            /** Hours Played */
+            hours_played: number;
+            /** My Competitive Plays */
+            my_competitive_plays: number;
+            /** My Draws */
+            my_draws: number;
+            /** My Losses */
+            my_losses: number;
+            /** My Plays */
+            my_plays: number;
+            /** My Undecided */
+            my_undecided: number;
+            /** My Win Rate */
+            my_win_rate: number | null;
+            /** My Wins */
+            my_wins: number;
+            /** Players */
+            players: number;
+            /** Plays */
+            plays: number;
+            /** Plays With Duration */
+            plays_with_duration: number;
         };
         /**
          * StatusOut
@@ -5532,6 +5777,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BggSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stats_api_games_stats_get: {
+        parameters: {
+            query?: {
+                /** @description Calendar year (UTC). */
+                year?: number | null;
+                /** @description Only plays of this game. */
+                game_id?: number | null;
+                /** @description Only plays this player took part in. */
+                player_id?: number | null;
+                /** @description Include archived games and players (default true). */
+                include_archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamesStatsOut"];
                 };
             };
             /** @description Validation Error */

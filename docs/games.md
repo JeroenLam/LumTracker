@@ -3,7 +3,7 @@
 Board games are **not** `Media`. They have their own tables, all per user (see
 [modules.md](modules.md) and [architecture.md](architecture.md#modules)). This page describes the
 data model, the rules for plays and the REST API. There is no UI yet; it comes in a later issue of
-the modules epic.
+the modules epic. Statistics: [games-stats.md](games-stats.md).
 
 Code: models in `lumtracker/models/games.py`, rules in `lumtracker/games/service.py`, the API in
 `lumtracker/games/router.py` and `schemas.py`, migration `0017_games`.
@@ -71,7 +71,7 @@ shows the signed-in user's data (another user's ids answer 404). Errors use the 
 `{"error": {"code", "message", "details"}}` envelope. The list endpoints return
 `{items, total, limit, offset}` (`limit` 1 to 200, default 50).
 
-Fixed paths (`players`, `plays`, `search-bgg`, `from-bgg`) take precedence over `/{id}`.
+Fixed paths (`stats`, `players`, `plays`, `search-bgg`, `from-bgg`) take precedence over `/{id}`.
 
 ### Games
 
@@ -91,11 +91,15 @@ Fixed paths (`players`, `plays`, `search-bgg`, `from-bgg`) take precedence over 
 BGG errors: unknown id 404; not configured or token rejected **503** (the message says that adding
 games manually still works); rate limited 429; network, 5xx or malformed answers 502.
 
+### Statistics
+
+`GET /api/games/stats` (query `year`, `game_id`, `player_id`, `include_archived`): totals, head to head against "me", per game, per player and activity. See [games-stats.md](games-stats.md).
+
 ### Players
 
 | Endpoint | Notes |
 |---|---|
-| `GET /api/games/players` | `archived` as above. "Me" comes first (created on first use), then by name. Items: `id, name, colour, archived, is_me, created_at, play_count`. Head-to-head records are not here (statistics) |
+| `GET /api/games/players` | `archived` as above. "Me" comes first (created on first use), then by name. Items: `id, name, colour, archived, is_me, created_at, play_count`. Head-to-head records are in the [statistics](games-stats.md) |
 | `POST /api/games/players` | `{name, colour?}`; **409** if the name exists ignoring case |
 | `PATCH /api/games/players/{id}` | `name` (case-insensitive uniqueness, 409), `colour` (`null` clears), `archived`. "Me" cannot be archived (409) |
 | `DELETE /api/games/players/{id}` | 204; **409** for "me" or a player with results (archive instead) |

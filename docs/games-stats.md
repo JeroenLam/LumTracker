@@ -1,0 +1,88 @@
+# Games statistics
+
+`GET /api/games/stats` returns win/loss statistics for the signed-in user's board game plays,
+centred on the application user (the "me" player, see [games.md](games.md#the-me-player)).
+Code: `lumtracker/games/stats.py` (logic) and `stats_schemas.py` (response). Other users' data is
+never included. One query loads the (play, result) rows; the figures are computed in Python, so
+the number of SQL statements does not grow with the history.
+
+## Query
+
+| Parameter | Meaning |
+|---|---|
+| `year` | Calendar year (UTC, 1900-2200). Omit for all time |
+| `game_id` | Only plays of this game (404 if it is not yours) |
+| `player_id` | Only plays this player took part in (404 if not yours). The head-to-head list narrows to that opponent; with the "me" player it keeps everyone |
+| `include_archived` | Default `true` (history is complete). `false` drops plays of archived games and hides archived players from `players`, `head_to_head`, `opponents`, `frequent_opponents` and `totals.players` (their plays still count in the other figures) |
+
+All filters apply to every section. `available_years` ignores `year` (so a year picker keeps all
+its options) but respects the other filters.
+
+## Definitions
+
+A play is **competitive** (`cooperative = false`) or **cooperative**. Winners are the stored
+`is_winner` flags ([games.md](games.md#who-won)). Outcome of a play for one participant:
+
+| Outcome | Competitive play |
+|---|---|
+| **win** | someone won, the participant is a winner and not everyone is |
+| **draw** | at least two participants and **all** of them are winners (everyone tied) |
+| **loss** | someone won and the participant is not a winner |
+| **undecided** | nobody is a winner (for example an unfinished game); counts as played, but is neither win, loss nor draw |
+
+A single participant who wins is a win (a draw needs two or more). In a **cooperative** play all
+results share one outcome: **won** when the flags are true, **lost** otherwise. Cooperative plays
+are never part of a win rate.
+
+- **Win rate** = wins / (wins + losses + draws), i.e. decided competitive plays the player took
+  part in; draws count as not won. `null` when there is no such play. Rounded to 4 decimals.
+- **Hours played** = sum of `duration_minutes` of the plays that have one, divided by 60 (2
+  decimals); `plays_with_duration` says how many did.
+
+### Head to head (against each other player)
+
+For each non-me player that shared at least one play with me (in the filtered set):
+
+- `plays_together`: all plays both took part in. They split into competitive plays
+  (`competitive_plays`) and cooperative plays (`cooperative_plays` = `cooperative_won` +
+  `cooperative_lost`).
+- Competitive plays together: **my_wins** (I won, they did not), **their_wins** (they won, I did
+  not), **draws** (both won, including a tie of everyone), **neither** (someone else won, both
+  lost), **undecided** (nobody won). `decided_plays` = my_wins + their_wins + draws + neither.
+- `my_win_rate` = my_wins / decided_plays, `their_win_rate` = their_wins / decided_plays (`null`
+  when 0). Draws and "neither" lower both.
+- **Streaks** run over the competitive plays together that have a winner, in order of `played_at`
+  (then id). My win (they did not win) extends or starts my streak, their win theirs; a draw or a
+  "neither" play ends any streak; undecided and cooperative plays are skipped (they neither extend
+  nor break it). `current_streak` is signed: `+n` = I won the last n in a row, `-n` = they did,
+  `0` = the last decided play was a draw / "neither" or there is none. `best_streak_me` and
+  `best_streak_them` are the longest runs.
+- `last_played_at`: latest play together. Sorted by `plays_together` desc, then name.
+
+### Other sections
+
+- `totals`: `plays`, `games` and `players` (distinct, "me" included), hours, then `my_*`: plays
+  with me, competitive plays, wins, losses, draws, undecided, win rate, and the cooperative
+  `cooperative_plays` / `cooperative_won` / `cooperative_lost` (plays I took part in).
+- `by_game` (all games with plays, `plays` desc then name): `plays`, my plays / wins / losses /
+  draws / win rate, my cooperative record, `average_score` (mean of every recorded score in the
+  game) and `my_average_score`, `opponents` (top 5 other players by wins, then plays: `wins`,
+  `plays` and `win_rate` as above, in that game) and `last_played_at`.
+- `players` (including me, `plays` desc then name): `plays`, `competitive_plays`, `wins`,
+  `losses`, `draws`, `undecided`, `win_rate`, the cooperative record, `average_score` and
+  `average_rank` (only results that have one).
+- `activity`: `granularity` `month` with `year` (`periods` = the twelve `YYYY-MM`, zero-filled)
+  or `year` without it (`YYYY` from the first to the last year with plays, zero-filled); plays
+  per period. `most_played_games` and `frequent_opponents` (plays together, from the head to
+  head), both top 10, and `available_years` (newest first).
+- `has_me`: false until the "me" player exists (it is created on first use of the players API);
+  all `my_*` figures are then zero and `head_to_head` is empty.
+
+## Worked example
+
+Me against Ann, in order: I win, she wins, tie (both win), Bob wins (we both lose), I win,
+three-way tie (all win), I win, I win, plus one cooperative win and one cooperative loss.
+Plays together 10; my_wins 4, their_wins 1, draws 2, neither 1, decided 8; my win rate 4/8 = 0.5,
+hers 1/8 = 0.125; streaks: wins, loss, draw, neither, win, draw, win, win give current 2, best
+mine 2, best hers 1. `tests/test_games_stats.py` seeds a 13-play history and checks every figure
+against hand-computed values.

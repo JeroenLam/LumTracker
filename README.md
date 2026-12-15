@@ -41,6 +41,7 @@ Open <http://localhost:8000> and create the admin account. Data lives in `./data
 | [Architecture](docs/architecture.md) | design notes |
 | [Modules](docs/modules.md) | the Watch, Read and Games sub-applications |
 | [Games](docs/games.md) | board games data model and play rules |
+| [Games statistics](docs/games-stats.md) | `GET /api/games/stats`: win rates, head to head, definitions |
 
 ## Repository layout
 
