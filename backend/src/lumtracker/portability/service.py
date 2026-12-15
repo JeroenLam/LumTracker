@@ -34,6 +34,8 @@ from lumtracker.models import (
     User,
 )
 from lumtracker.models.types import utcnow
+from lumtracker.portability import limits
+from lumtracker.portability.book_lookup import lookup_book
 from lumtracker.portability.games_backup import export_games, restore_games, to_preview
 from lumtracker.portability.matching import (
     MediaFacts,
@@ -360,8 +362,8 @@ class PortabilityService:
     async def preview(
         self, session: AsyncSession, user_id: int, parsed: ParsedImport
     ) -> ImportReport:
-        """Match and diff without writing anything."""
-        resolutions = await resolve_items(session, parsed.items)
+        """Match and diff without writing anything (book CSVs search the book providers)."""
+        resolutions = await self._resolve(session, parsed)
         media_ids = {r.media_id for r in resolutions if r.media_id is not None}
         facts = await load_media_facts(session, media_ids)
         entries = await load_entries(session, user_id, media_ids)
@@ -449,10 +451,40 @@ class PortabilityService:
             games=games_preview,
         )
 
+    async def _resolve(self, session: AsyncSession, parsed: ParsedImport) -> list[Resolution]:
+        """Match items locally; books without a local match get their provider lookup first.
+
+        A lookup mutates the parsed item (it gains a provider reference), so a later call on the
+        same parsed import finds it done and does not search again.
+        """
+        resolutions = await resolve_items(session, parsed.items)
+        pending = [
+            item
+            for item, res in zip(parsed.items, resolutions, strict=True)
+            if res.media_id is None and item.needs_lookup
+        ]
+        if not pending:
+            return resolutions
+        for number, item in enumerate(pending):
+            if number < limits.BOOK_MAX_LOOKUPS:
+                await lookup_book(self._registry, item)
+            else:
+                item.needs_lookup = False
+                item.lookup_reason = (
+                    f"not searched: more than {limits.BOOK_MAX_LOOKUPS} books without a local "
+                    "match in one import"
+                )
+        if len(pending) > limits.BOOK_MAX_LOOKUPS:
+            parsed.warnings.append(
+                f"only the first {limits.BOOK_MAX_LOOKUPS} books without a local match were "
+                "searched at the providers; import the rest in a later run"
+            )
+        return await resolve_items(session, parsed.items)
+
     async def count_unmatched(self, parsed: ParsedImport) -> int:
         """How many entries could not be imported even in principle."""
         async with self._factory() as session:
-            resolutions = await resolve_items(session, parsed.items)
+            resolutions = await self._resolve(session, parsed)
         return len(parsed.rejected) + self._unmatched_in(parsed, resolutions)
 
     def _unmatched_in(self, parsed: ParsedImport, resolutions: Sequence[Resolution]) -> int:
@@ -474,7 +506,7 @@ class PortabilityService:
         """Apply the import. ``counters`` is updated live (the job reads it while we run)."""
         counters = counters if counters is not None else Counters()
         async with self._factory() as session:
-            resolutions = await resolve_items(session, parsed.items)
+            resolutions = await self._resolve(session, parsed)
         if not options.skip_unmatched:
             missing = len(parsed.rejected) + self._unmatched_in(parsed, resolutions)
             if missing:

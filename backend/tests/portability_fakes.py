@@ -13,6 +13,8 @@ from fastapi.testclient import TestClient
 from lumtracker.aggregation.service import AggregationService
 from lumtracker.config import AggregationSettings
 from lumtracker.models import (
+    CreatorKind,
+    CreditRole,
     ExternalId,
     Media,
     MediaFormat,
@@ -21,6 +23,7 @@ from lumtracker.models import (
     UnitKind,
 )
 from lumtracker.providers import (
+    CreditDTO,
     MediaDetails,
     MetadataProvider,
     NotFound,
@@ -200,3 +203,100 @@ def wait_for_job(
             return body
         assert time.monotonic() < deadline, f"job did not finish: {body}"
         time.sleep(0.02)
+
+
+# --- books (Goodreads / StoryGraph lookups) ----------------------------------------------------
+
+
+@dataclass
+class BookWorld:
+    """Scripted book providers: search hits by ``(provider, query)`` and works by id."""
+
+    hits: dict[tuple[str, str], list[SearchResult]] = field(default_factory=dict)
+    works: dict[tuple[str, str], MediaDetails] = field(default_factory=dict)
+    broken: set[str] = field(default_factory=set)
+    searches: list[tuple[str, str]] = field(default_factory=list)
+    gets: list[tuple[str, str]] = field(default_factory=list)
+
+    def work(
+        self,
+        provider: str,
+        external_id: str,
+        title: str,
+        *,
+        authors: tuple[str, ...] = (),
+        pages: int | None = None,
+    ) -> None:
+        """Register a work: its details carry the title, the authors and the page count."""
+        credits = tuple(
+            CreditDTO(name=a, kind=CreatorKind.PERSON, role=CreditRole.AUTHOR, is_main=True)
+            for a in authors
+        )
+        self.works[(provider, external_id)] = MediaDetails(
+            provider=provider,
+            external_id=external_id,
+            media_type=MediaType.BOOK,
+            title=title,
+            format=MediaFormat.NOVEL,
+            unit_count=pages,
+            credits=credits,
+        )
+
+    def hit(self, provider: str, query: str, external_id: str, title: str) -> None:
+        """Make ``query`` find ``external_id`` (titled ``title``) at ``provider``."""
+        result = SearchResult(
+            provider=provider, external_id=external_id, media_type=MediaType.BOOK, title=title
+        )
+        self.hits.setdefault((provider, query), []).append(result)
+
+
+class _BookProvider(MetadataProvider):
+    capabilities: ClassVar[ProviderCapabilities] = ProviderCapabilities(
+        media_types=frozenset({MediaType.BOOK}), has_images=False
+    )
+
+    def __init__(self, options: Mapping[str, Any] | None = None, *, world: BookWorld) -> None:
+        super().__init__(options)
+        self.world = world
+
+    async def search(
+        self, query: str, media_type: MediaType, *, limit: int = 20
+    ) -> list[SearchResult]:
+        self.world.searches.append((self.name, query))
+        if self.name in self.world.broken:
+            raise ProviderUnavailable("boom", provider=self.name)
+        return list(self.world.hits.get((self.name, query), []))[:limit]
+
+    async def get(self, external_id: str, media_type: MediaType) -> MediaDetails:
+        self.world.gets.append((self.name, external_id))
+        try:
+            return self.world.works[(self.name, external_id)]
+        except KeyError:
+            raise NotFound(external_id, provider=self.name) from None
+
+
+class OpenLibraryFake(_BookProvider):
+    name: ClassVar[str] = "openlibrary"
+    display_name: ClassVar[str] = "Open Library"
+
+
+class GoogleBooksFake(_BookProvider):
+    name: ClassVar[str] = "googlebooks"
+    display_name: ClassVar[str] = "Google Books"
+
+
+def install_books(client: TestClient, world: BookWorld, *, google: bool = True) -> ProviderRegistry:
+    """Swap the app's providers for the book fakes (Open Library, and Google Books if asked)."""
+    app: Any = client.app
+    settings = app.state.settings
+    settings.aggregation = AggregationSettings(provider_timeout=2, cache_images=False)
+    classes: dict[str, type[MetadataProvider]] = {"openlibrary": OpenLibraryFake}
+    if google:
+        classes["googlebooks"] = GoogleBooksFake
+    registry = ProviderRegistry(
+        classes=classes,
+        factory=lambda cls, options: cls(options, world=world),  # type: ignore[call-arg]
+    )
+    app.state.providers = registry
+    app.state.aggregation = AggregationService(registry, settings.aggregation)
+    return registry

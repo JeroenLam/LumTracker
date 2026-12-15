@@ -1,7 +1,8 @@
 # Import and export
 
 `lumtracker.portability` moves a user's library in and out: MyAnimeList XML, AniList (JSON
-file or username) and a native JSON backup. A BoardGameGeek user's collection and plays can be
+file or username), a native JSON backup, and the book libraries of Goodreads and StoryGraph
+(CSV exports, see [below](#goodreads-and-storygraph-books)). A BoardGameGeek user's collection and plays can be
 imported into [Games](games.md) ([below](#boardgamegeek-games-and-plays)). Every route requires authentication and is scoped
 to the signed-in user; another user's import job answers `404`.
 
@@ -18,8 +19,9 @@ to the signed-in user; another user's import job answers `404`.
 
 Preview and commit take either `multipart/form-data` (`source`, `file`, and for commit
 `on_conflict`, `skip_unmatched`) or JSON `{"source": "anilist", "username": "...", ...}`.
-`source` is `mal`, `anilist` or `backup`. A file is required for `mal` and `backup`; AniList
-takes either a file or a username, not both.
+`source` is `mal`, `anilist`, `backup`, `goodreads` or `storygraph`. A file is required for
+`mal`, `backup`, `goodreads` and `storygraph`; AniList takes either a file or a username, not
+both.
 
 ## Formats
 
@@ -55,6 +57,57 @@ Scores are normalised to 0-100 using the user's score format when the file carri
 (`POINT_100`, `POINT_10_DECIMAL`, `POINT_10`, `POINT_5`, `POINT_3`); without one, values up to
 10 are read as a 10-point scale and a warning is added. Both the AniList id and `idMal` are
 used for matching. Partial dates are ignored.
+
+### Goodreads and StoryGraph (books)
+
+Library exports of the two book services, read as CSV. The format is detected from the header
+row: a file that is neither, or that is the other service's export than the `source` sent
+(the wizard has one entry per service), is refused with `422` and a message that says which
+format it is. A UTF-8 byte-order mark is dropped, quoted cells may span lines (reviews), and
+a gzip-compressed file is accepted. Nothing in the file is evaluated.
+
+* **Goodreads:** *Import and export*, then *Export Library* under *My Books*; the CSV is
+  prepared on that page and downloaded from it.
+* **StoryGraph:** request the data export from your account settings; the CSV is sent by
+  e-mail.
+
+| Goodreads | StoryGraph | LumTracker |
+| --- | --- | --- |
+| `Exclusive Shelf`: `read` / `currently-reading` / `to-read` | `Read Status`: `read` / `currently-reading` / `to-read` / `did-not-finish` / `paused` | status: `read` → *completed*, `currently-reading` → *current*, `to-read` → *planning*, `did-not-finish` → *dropped*, `paused` → *paused* |
+| `My Rating` (0-5) | `Star Rating` (0-5 in quarter steps) | score = stars × 20; `0` or blank is unrated (nothing stored); above 5 is clamped with a warning |
+| `Date Read` (finished books) | `Last Date Read` (finished books) | `completed_on`; a finished book without a date keeps none |
+| — (no start date) | first range's start in `Dates Read` (`2023/01/05-2023/02/03`) | `started_on`; a single date in `Dates Read` is a finish, not a start |
+| `Read Count` N | `Read Count` N | `repeat_count` = N − 1 (the first read is not a repeat); `0` for N ≤ 1 |
+| `Number of Pages` (finished books) | — | `progress` = page count when finished (blank: the media's page count is used on commit); other statuses `0`, as neither export has a page position |
+| `My Review` and `Private Notes` (blank line between) | `Review` | `notes` |
+| `ISBN13`, `ISBN` (`="978..."` is unwrapped) | `ISBN/UID` | external ids `isbn13` / `isbn10` when the check digit is valid; an invalid or non-ISBN value (an Amazon id, say) is ignored with a warning |
+| `Title`, `Author`, `Additional Authors` | `Title`, `Authors` | matching only (authors are not stored separately); a `(Series, #n)` part of the title is dropped for the search |
+| `Date Added`, `Bookshelves`, `Publisher`, `Year Published`, ... | `Date Added`, `Format`, `Tags`, ... | not imported |
+
+**Rows.** A row without a title is *unmatched* ("no title"). A book listed twice (the same
+ISBN-13 or ISBN-10, or the same title and first author) is kept once, the first row wins, with
+a warning. Blank lines are skipped. The upload and entry limits are the usual ones.
+
+**Matching.** Each book is looked up in order: its ISBN-13, then its ISBN-10, at Open Library
+and then Google Books (whichever are enabled); then its title with its first author, through
+the same providers. A title hit counts only when the title matches (case, punctuation, a
+parenthesised series and a subtitle after a colon are ignored) and, when the provider reports
+credits, one of the file's authors has the same surname. The first hit becomes a provider
+reference and is fetched like any other media. A book already in the local database is matched
+locally first and is never searched. No hit makes the book *unmatched* with the reason "not
+found by ISBN or by title and author at Open Library, Google Books" (a provider error is added
+to the reason). **Unlike the other sources, the dry run calls the book providers** (searches,
+and details for title hits), because a match cannot be known without them; it still writes
+nothing. At most 1 000 books without a local match are searched per import
+(`BOOK_MAX_LOOKUPS`); the rest are *unmatched* with a reason, and the preview warns. Commit
+repeats the searches.
+
+Conflict policies, the progress job and the report work exactly as for the other sources.
+
+> **Unverified against the live services.** The development sandbox cannot reach Goodreads,
+> StoryGraph or the book providers. The exports are hand-written fixtures
+> (`backend/tests/fixtures/portability/goodreads_library.csv` and `storygraph_library.csv`);
+> check an import with a small export first.
 
 ### Native backup
 
@@ -229,6 +282,7 @@ games, plays and rejected plays together.
 | Decompressed size (`.gz`) | 100 MB (`413`) |
 | Entries per import | 20 000 (`413`) |
 | JSON request body | 64 KB |
+| Book lookups per import (books without a local match) | 1 000 |
 
 All three file formats accept gzip (`.xml.gz`, `.json.gz`). The limits live in
 `portability/limits.py`.

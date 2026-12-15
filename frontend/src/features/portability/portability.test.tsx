@@ -242,6 +242,30 @@ describe("import wizard", () => {
     expect(screen.getByText(/downloaded from this page/)).toBeInTheDocument();
   });
 
+  it("imports a Goodreads CSV with its own help text and source", async () => {
+    const { calls } = mockApi({
+      ...auth,
+      "POST /api/import/preview": { status: 200, body: { ...report, source: "goodreads" } },
+    });
+    renderApp("/settings/import-export");
+    const u = userEvent.setup();
+    await screen.findByRole("heading", { name: "Import" });
+    await u.click(screen.getByRole("radio", { name: /Goodreads library/ }));
+    expect(fileInput().accept).toContain(".csv");
+    expect(screen.getByText(/choose Export Library/)).toBeInTheDocument();
+    await u.click(screen.getByRole("radio", { name: /StoryGraph library/ }));
+    expect(screen.getByText(/Request your data export/)).toBeInTheDocument();
+    expect(fileInput().accept).toContain(".csv");
+
+    await u.click(screen.getByRole("radio", { name: /Goodreads library/ }));
+    await u.upload(fileInput(), new File(["Title\n"], "goodreads_library.csv", { type: "text/csv" }));
+    await u.click(screen.getByRole("button", { name: "Preview import" }));
+    expect(await screen.findByLabelText("Preview summary")).toBeInTheDocument();
+    const sent = calls.find((c) => c.key === "POST /api/import/preview")?.body as string;
+    expect(sent).toContain('name="source"');
+    expect(sent).toContain("goodreads");
+  });
+
   it("shows a preview error and stays on the first step", async () => {
     mockApi({
       ...auth,

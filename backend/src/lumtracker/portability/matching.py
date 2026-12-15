@@ -170,6 +170,8 @@ def plan_fetch(registry: ProviderRegistry, item: ImportItem) -> tuple[FetchPlan 
             if registry.is_enabled(name) and registry.get(name).supports(item.media_type):
                 return FetchPlan(name, ref.external_id), ""
             tried.append(name)
+    if item.lookup_reason:  # a book whose provider lookup found nothing
+        return None, item.lookup_reason
     if not item.refs:
         return None, "no external ids to look the item up with"
     names = ", ".join(sorted(set(tried)))

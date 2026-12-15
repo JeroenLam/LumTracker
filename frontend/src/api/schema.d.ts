@@ -3492,7 +3492,7 @@ export interface components {
          * @description Where an import comes from.
          * @enum {string}
          */
-        ImportSource: "mal" | "anilist" | "backup" | "bgg";
+        ImportSource: "mal" | "anilist" | "backup" | "bgg" | "goodreads" | "storygraph";
         /**
          * InstanceCreate
          * @description Create an instance. ``config`` is validated against the connector's schema.
@@ -7052,7 +7052,7 @@ export interface operations {
                     on_conflict?: "skip" | "overwrite" | "merge-newer-progress";
                     skip_unmatched?: boolean;
                     /** @enum {string} */
-                    source: "mal" | "anilist" | "backup" | "bgg";
+                    source: "mal" | "anilist" | "backup" | "bgg" | "goodreads" | "storygraph";
                     username?: string;
                 };
             };
@@ -7124,7 +7124,7 @@ export interface operations {
                     on_conflict?: "skip" | "overwrite" | "merge-newer-progress";
                     skip_unmatched?: boolean;
                     /** @enum {string} */
-                    source: "mal" | "anilist" | "backup" | "bgg";
+                    source: "mal" | "anilist" | "backup" | "bgg" | "goodreads" | "storygraph";
                     username?: string;
                 };
             };

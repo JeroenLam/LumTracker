@@ -4,7 +4,14 @@ export type ImportSource = Schema["ImportSource"];
 export type ConflictPolicy = "skip" | "overwrite" | "merge-newer-progress";
 
 /** What the user picks first; `source` is what the backend is told. */
-export type SourceChoice = "mal" | "anilist-file" | "anilist-user" | "backup" | "bgg";
+export type SourceChoice =
+  | "mal"
+  | "anilist-file"
+  | "anilist-user"
+  | "backup"
+  | "bgg"
+  | "goodreads"
+  | "storygraph";
 
 export interface SourceOption {
   id: SourceChoice;
@@ -54,6 +61,22 @@ export const SOURCES: readonly SourceOption[] = [
     source: "bgg",
     input: "bgg",
     hint: "Imports the owned games and the logged plays of a BoardGameGeek user into Games.",
+  },
+  {
+    id: "goodreads",
+    label: "Goodreads library (CSV)",
+    source: "goodreads",
+    input: "file",
+    accept: ".csv,.gz,text/csv,application/gzip",
+    hint: "On Goodreads, open My Books, then Import and export, and choose Export Library. Goodreads prepares the CSV; download it from the same page when it is ready. Shelves become statuses, ratings and read dates carry over, and the reviews become notes.",
+  },
+  {
+    id: "storygraph",
+    label: "StoryGraph library (CSV)",
+    source: "storygraph",
+    input: "file",
+    accept: ".csv,.gz,text/csv,application/gzip",
+    hint: "Request your data export from your StoryGraph account settings; StoryGraph sends the library CSV by email. Read status becomes the status, star ratings, dates and reviews carry over.",
   },
 ];
 

@@ -29,6 +29,10 @@ class ImportSource(StrEnum):
     BACKUP = "backup"
     #: BoardGameGeek user data into Games (own endpoints under ``/api/import/bgg``).
     BGG = "bgg"
+    #: Goodreads library export (CSV); the header is checked against the claimed source.
+    GOODREADS = "goodreads"
+    #: StoryGraph library export (CSV).
+    STORYGRAPH = "storygraph"
 
 
 class ConflictPolicy(StrEnum):
@@ -84,6 +88,13 @@ class ImportItem:
     exact: bool = False
     #: Per-season scores as ``(season_number, score)`` (backups only); ``None`` = not carried.
     season_scores: tuple[tuple[int, int], ...] | None = None
+    #: Book CSVs: the authors as written in the file (used to check title matches).
+    authors: tuple[str, ...] = ()
+    #: Book CSVs: no local match yet; the provider lookup (ISBN, then title and author) runs
+    #: once before matching and appends a provider reference to ``refs``.
+    needs_lookup: bool = False
+    #: Why the provider lookup found nothing (or was not run); becomes the "unmatched" reason.
+    lookup_reason: str | None = None
     warnings: list[str] = field(default_factory=list)
 
 

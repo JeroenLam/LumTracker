@@ -17,3 +17,6 @@ BGG_MAX_PLAYS = 5_000
 BGG_MAX_COLLECTION = 5_000
 #: BoardGameGeek import: most games whose details are fetched when "fetch details" is on.
 BGG_MAX_DETAIL_FETCHES = 300
+
+#: Book CSV imports: most books searched at the providers in one import (ISBN, then title).
+BOOK_MAX_LOOKUPS = 1_000

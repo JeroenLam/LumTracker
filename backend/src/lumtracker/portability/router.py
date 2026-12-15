@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -18,6 +19,7 @@ from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.models import User
 from lumtracker.portability import limits, service
+from lumtracker.portability.book_csv import parse_book_csv
 from lumtracker.portability.jobs import ActiveImportError, ImportJob, ImportJobManager, JobState
 from lumtracker.portability.parsers import (
     ImportParseError,
@@ -215,6 +217,8 @@ async def _parse(req: _Request) -> ParsedImport:
         ImportSource.MAL: parse_mal_xml,
         ImportSource.ANILIST: parse_anilist_file,
         ImportSource.BACKUP: parse_backup,
+        ImportSource.GOODREADS: partial(parse_book_csv, source=ImportSource.GOODREADS),
+        ImportSource.STORYGRAPH: partial(parse_book_csv, source=ImportSource.STORYGRAPH),
     }
     try:
         return await asyncio.to_thread(parsers[req.source], req.data)
