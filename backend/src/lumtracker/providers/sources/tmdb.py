@@ -18,10 +18,14 @@ Mapping onto the media-type-agnostic model:
   ``ExternalId`` already includes the media type. ``imdb`` and ``tvdb`` ids are returned as
   ``cross_references`` and so are stored as external ids for later Sonarr/Radarr/Jellyfin/Plex
   matching.
+* A movie that ``belongs_to_collection`` gets ``sequel``/``prequel`` relations to its
+  neighbours in ``GET /collection/{id}`` (ordered by release date, undated parts last), which
+  is what groups movie sequels into a franchise. Series carry no relations.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from datetime import UTC, date, datetime
 from typing import Any, ClassVar
@@ -35,6 +39,7 @@ from lumtracker.models.enums import (
     ImageKind,
     MediaFormat,
     MediaType,
+    RelationType,
     ReleaseStatus,
     TitleKind,
     UnitKind,
@@ -46,6 +51,7 @@ from lumtracker.providers.dto import (
     CreditDTO,
     ImageDTO,
     MediaDetails,
+    RelationDTO,
     SearchResult,
     TitleDTO,
     UnitInfo,
@@ -60,6 +66,8 @@ from lumtracker.providers.errors import (
 from lumtracker.providers.registry import register_provider
 from lumtracker.providers.watch import WatchAvailability, WatchProvider
 
+logger = logging.getLogger(__name__)
+
 BASE_URL = "https://api.themoviedb.org/3"
 WEB_URL = "https://www.themoviedb.org"
 DEFAULT_IMAGE_BASE = "https://image.tmdb.org/t/p/"
@@ -72,6 +80,8 @@ MAX_CAST = 10
 MAX_STUDIOS = 3
 CACHE_TTL = 30 * 60.0
 CONFIG_TTL = 24 * 3600.0
+#: Collections change rarely (a new sequel is announced); cached through the shared client.
+COLLECTION_TTL = 6 * 3600.0
 #: Watch providers change slowly; one cached document serves every region.
 WATCH_TTL = 12 * 3600.0
 LOGO_SIZE = "w92"
@@ -152,6 +162,46 @@ def _countries(item: Mapping[str, Any]) -> str | None:
         if isinstance(code, str) and len(code) == 2 and code.isalpha():
             return code.upper()
     return None
+
+
+def collection_relations(collection: Mapping[str, Any], movie_id: int) -> tuple[RelationDTO, ...]:
+    """Relations of ``movie_id`` to its neighbours in a ``/collection/{id}`` document.
+
+    Parts are ordered by release date; parts without a (valid) date come last, ties and
+    undated parts by TMDB id. The previous part is a ``prequel``, the next a ``sequel``.
+    Relations name the TMDB *movie* id and carry ``media_type=movie`` so the aggregation looks
+    them up in the movie namespace.
+    """
+    parts: dict[int, tuple[date | None, str | None]] = {}
+    for raw in _as_list(collection.get("parts")):
+        part = _as_mapping(raw)
+        part_id = _positive(part.get("id"))
+        if part_id is not None:
+            parts.setdefault(
+                part_id,
+                (
+                    _parse_date(part.get("release_date")),
+                    _text(part.get("title")) or _text(part.get("original_title")),
+                ),
+            )
+    ordered = sorted(parts, key=lambda i: (parts[i][0] is None, parts[i][0] or date.min, i))
+    if movie_id not in parts:
+        return ()
+    index = ordered.index(movie_id)
+    relations: list[RelationDTO] = []
+    if index > 0:
+        other = ordered[index - 1]
+        relations.append(_part_relation(other, parts[other][1], RelationType.PREQUEL))
+    if index + 1 < len(ordered):
+        other = ordered[index + 1]
+        relations.append(_part_relation(other, parts[other][1], RelationType.SEQUEL))
+    return tuple(relations)
+
+
+def _part_relation(part_id: int, title: str | None, kind: RelationType) -> RelationDTO:
+    return RelationDTO(
+        external_id=str(part_id), relation_type=kind, media_type=MediaType.MOVIE, title=title
+    )
 
 
 @register_provider
@@ -441,7 +491,8 @@ class TMDBProvider(MetadataProvider):
         base, images = await self._image_config()
         try:
             if media_type is MediaType.MOVIE:
-                return self._movie(item, tmdb_id, base, images)
+                relations = await self._collection_relations(item, tmdb_id)
+                return self._movie(item, tmdb_id, base, images, relations)
             return self._series(item, tmdb_id, base, images)
         except _MAPPING_ERRORS as exc:
             raise ProviderError(f"unexpected TMDB response: {exc}", provider=self.name) from exc
@@ -537,8 +588,40 @@ class TMDBProvider(MetadataProvider):
             return None  # TMDB reports 0.0 for works nobody has rated yet
         return round(min(max(float(score) * 10, 0.0), 100.0), 1)
 
+    async def _collection_relations(
+        self, item: Mapping[str, Any], tmdb_id: str
+    ) -> tuple[RelationDTO, ...]:
+        """``sequel``/``prequel`` to the neighbours of this movie in its TMDB collection.
+
+        Best effort: a collection that cannot be fetched costs the relations of this run (they
+        are only ever added, never removed), not the whole movie.
+        """
+        collection_id = _positive(_as_mapping(item.get("belongs_to_collection")).get("id"))
+        if collection_id is None:
+            return ()
+        try:
+            payload = self._payload(
+                await self._http.request_json(
+                    "GET",
+                    f"/collection/{collection_id}",
+                    params={"language": self._language},
+                    cache_ttl=COLLECTION_TTL,
+                )
+            )
+        except ProviderConfigError:
+            raise
+        except ProviderError as exc:
+            logger.warning("TMDB collection %s unavailable: %s", collection_id, exc)
+            return ()
+        return collection_relations(payload, int(tmdb_id))
+
     def _movie(
-        self, item: Mapping[str, Any], tmdb_id: str, base: str, images: Mapping[str, Any]
+        self,
+        item: Mapping[str, Any],
+        tmdb_id: str,
+        base: str,
+        images: Mapping[str, Any],
+        relations: tuple[RelationDTO, ...] = (),
     ) -> MediaDetails:
         title = _text(item.get("title")) or _text(item.get("original_title"))
         if title is None:
@@ -562,6 +645,7 @@ class TMDBProvider(MetadataProvider):
             genres=self._genres(item),
             credits=self._credits(item),
             images=self._artwork(item, base, images),
+            relations=relations,
             cross_references=self._cross_references(item),
             url=f"{WEB_URL}/movie/{tmdb_id}",
         )

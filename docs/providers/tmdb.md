@@ -51,6 +51,23 @@ Notes:
 * Seasons are fetched with `append_to_response=season/N` in chunks of 20 per request; details and
   units share one cached details request. Rate limit 30 requests/second, cache 30 minutes.
 
+## Collections and relations
+
+A movie whose details carry `belongs_to_collection` gets `sequel`/`prequel` relations. The
+provider fetches `GET /collection/{id}` (through the shared HTTP client, cached for 6 hours and
+bypassed by a forced refresh), orders the `parts` by `release_date` (parts without a valid date
+last, ties and undated parts by TMDB id) and relates each movie to the previous part
+(`prequel`) and the next one (`sequel`). Relations name the TMDB movie id with
+`media_type=movie`, so they resolve in the movie namespace (a tv show with the same number is
+never matched). As for every provider, the aggregation stores a relation only when the related
+movie already exists locally ([aggregation.md](../aggregation.md)), so a collection with a single
+local part stores nothing.
+
+A collection that cannot be fetched (404, 5xx, network) is logged and skipped: the movie still
+refreshes, and relations already stored are never removed. A movie without a collection, and
+every series (TMDB has no collection concept for tv), emits no relations. See
+[franchise.md](../franchise.md) for how an existing library picks them up.
+
 ## Discovery
 
 Capabilities: `trending` and `popular` lists plus recommendations; **no seasonal chart** (TMDB has

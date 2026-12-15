@@ -18,6 +18,20 @@ connected component of that graph, so an anime and the manga it adapts share a f
 **not** used: they link otherwise unrelated works (crossovers) and would merge distinct
 franchises into one giant group. The list is `FRANCHISE_RELATIONS` in `service.py`.
 
+## Movies (TMDB collections)
+
+Movie sequels group through TMDB collections: the [TMDB provider](providers/tmdb.md) turns the
+ordered parts of a movie's collection (by release date, undated last) into `sequel`/`prequel`
+relations, e.g. the Matrix or Captain America films. Series have no equivalent and are not
+grouped by TMDB.
+
+Movies added before this existed have no relations stored. They get them on the next metadata
+refresh of each movie, or immediately with the forced refresh (`POST /api/library/refresh` with
+scope `movie` or `all`, see [scheduler.md](scheduler.md)); no migration is needed. Because relations
+are stored only between movies that exist locally, a franchise appears once two parts of a
+collection are in the database, whichever order they were added in, and repeated refreshes do not
+duplicate anything.
+
 ## Order
 
 `order_parts` sorts a franchise deterministically:
