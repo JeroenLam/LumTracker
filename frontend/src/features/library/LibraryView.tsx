@@ -21,16 +21,18 @@ import { prefetchList, usePrefetchNeighbours } from "./prefetch";
 import {
   DEFAULT_SORT,
   isDescending,
-  PAGE_SIZE,
+  PAGE_SIZES,
   parseParams,
   toSearchParams,
   type GroupMode,
   type LibraryParams,
+  type PageSize,
   type SavedParams,
 } from "./params";
 import { SORTS, STATUSES } from "./statuses";
 import { useGroupMode } from "./useGroupMode";
 import { useHideCompleted } from "./useHideCompleted";
+import { usePageSize } from "./usePageSize";
 import { useSortPref } from "./useSortPref";
 import { useViewMode, type ViewMode } from "./useViewMode";
 
@@ -89,6 +91,32 @@ const listClass = (view: ViewMode) =>
     ? "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
     : "flex flex-col gap-2";
 
+/** "Per page" choice: how many entries one library page holds. */
+function PageSizeSelect({
+  value,
+  onChange,
+}: {
+  value: PageSize;
+  onChange: (n: PageSize) => void;
+}) {
+  return (
+    <select
+      aria-label="Per page"
+      value={value}
+      onChange={(e) =>
+        onChange(Number(e.target.value) as PageSize)
+      }
+      className={field}
+    >
+      {PAGE_SIZES.map((n) => (
+        <option key={n} value={n}>
+          {n} per page
+        </option>
+      ))}
+    </select>
+  );
+}
+
 function ViewToggle({
   view,
   onChange,
@@ -126,10 +154,12 @@ export function LibraryView() {
   const [savedMode, saveMode] = useGroupMode();
   const [savedSort, saveSort] = useSortPref();
   const [savedHide, saveHide] = useHideCompleted();
+  const [savedSize, saveSize] = usePageSize();
   const saved: SavedParams = {
     mode: savedMode,
     ...savedSort,
     hideCompleted: savedHide,
+    pageSize: savedSize,
   };
   const params = parseParams(sp, saved);
   const [savedView, setView] = useViewMode();
@@ -199,6 +229,10 @@ export function LibraryView() {
       now = { ...now, hideCompleted: next.hideCompleted };
       saveHide(next.hideCompleted);
     }
+    if ("pageSize" in change) {
+      now = { ...now, pageSize: next.pageSize };
+      saveSize(next.pageSize);
+    }
     setSp(toSearchParams(next, now), { replace });
   };
 
@@ -245,7 +279,21 @@ export function LibraryView() {
       : params.group
         ? "franchise"
         : "entry";
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(total / params.pageSize));
+  const from = (params.page - 1) * params.pageSize + 1;
+  const to = Math.min(total, params.page * params.pageSize);
+  // A page past the end (a stale link, or entries removed meanwhile) is never shown empty:
+  // go to the last page instead.
+  const lastPage = pages;
+  const pastEnd =
+    list.isSuccess && !placeholder && total > 0 && params.page > lastPage;
+  useEffect(() => {
+    if (pastEnd)
+      setSp(toSearchParams({ ...params, page: lastPage }, saved), {
+        replace: true,
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pastEnd, lastPage]);
   const filtered = Boolean(
     params.q || params.genre || params.type || params.status,
   );
@@ -433,6 +481,10 @@ export function LibraryView() {
           >
             Hide completed
           </button>
+          <PageSizeSelect
+            value={params.pageSize}
+            onChange={(pageSize) => patch({ pageSize })}
+          />
           <div className="ml-auto">
             <ViewToggle view={view} onChange={setView} />
           </div>
@@ -515,6 +567,10 @@ export function LibraryView() {
             >
               Hide completed
             </button>
+            <PageSizeSelect
+              value={params.pageSize}
+              onChange={(pageSize) => patch({ pageSize })}
+            />
           </div>
         </Sheet>
       )}
@@ -638,7 +694,7 @@ export function LibraryView() {
                 Previous
               </button>
               <span>
-                Page {params.page} of {pages} · {total}{" "}
+                Page {params.page} of {pages} · {from}–{to} of {total}{" "}
                 {total === 1 ? unit : unit === "entry" ? "entries" : `${unit}s`}
               </span>
               <button

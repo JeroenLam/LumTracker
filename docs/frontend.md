@@ -262,11 +262,11 @@ Switching library tabs should feel instant, so the listing is cached, prefetched
   dimmed and a thin progress bar (`data-testid="library-progress"`) runs along the top. The panel
   has `aria-busy` and a polite live region says "Loading library". Cached switches never show
   either. The clicked tab or chip is highlighted immediately.
-* **Rendering.** Pages are 24 items. `EntryItem` is memoized (the `onUpdate` callback is stable);
+* **Rendering.** Pages hold 24 items by default, up to 200 (`LibraryParams.pageSize`, `PAGE_SIZES`; the size is part of every listing query key, so prefetched pages match). `EntryItem` is memoized (the `onUpdate` callback is stable);
   covers use `decoding="async"` and explicit dimensions, lazy except the first six.
 * **Offline cache** (`pwa/persist.ts`) keeps every `library` query, so prefetched listings are
   persisted too; the blob is capped at about 2M characters, dropping the least recently fetched
-  queries first (`capState`).
+  queries first (`capState`). A 200-entry page is about 160 KB of JSON (250 KB for my groups), so the budget still holds the freshest eight or so.
 
 To add a list that prefetches: put its key and fetcher in one builder function that takes the
 params (with `staleTime`/`gcTime`), use it in the hook (`useQuery({ ...builder(p), enabled })`),

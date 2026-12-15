@@ -8,8 +8,9 @@ signed-in user's entries from `GET /api/library`.
 * **Filters**: media type (one option per `MEDIA_TYPES` entry, so a new type only needs
   config), debounced title text (`q`), genre (free text with suggestions from the loaded
   page; the API has no genre list endpoint), sort key and direction, pagination (24 per
-  page, `limit`/`offset`, Previous/Next).
-* **URL state**: `status`, `type`, `q`, `genre`, `sort`, `dir`, `page`; defaults are omitted.
+  page by default, 48, 100 or 200 by choice, `limit`/`offset`, Previous/Next and
+  "Page 1 of 3 · 1–100 of 292 entries").
+* **URL state**: `status`, `type`, `q`, `genre`, `sort`, `dir`, `limit`, `page`; defaults are omitted.
   Changing any filter resets to page 1. Unknown values in the URL are ignored.
 * **Views**: grid or list, remembered in the library settings cookie (see below). The [mobile layout](frontend.md#mobile-mode) is always a single-column list (the toggle is hidden) and moves genre, sort, grouping and hide-completed into a *Filter and sort* bottom sheet.
 * **Speed**: other tabs and chips are prefetched and cached for a minute, a cold switch dims
@@ -39,12 +40,17 @@ signed-in user's entries from `GET /api/library`.
 
 ## Saved library settings
 
-Five settings are remembered across visits in one cookie, `lumtracker_library` (JSON, one year,
+Six settings are remembered across visits in one cookie, `lumtracker_library` (JSON, one year,
 `SameSite=Lax`, `Secure` over HTTPS, readable by the page only because the app needs it; it holds no
 credentials): the **grid/list** view, the **grouping** (my groups, franchise or none), the **sort
 key**, the **sort direction** and **hide completed** (leave completed entries out of every library
 listing; it is not applied while the *Completed* status tab is selected, and `?hide=completed` /
-`?hide=none` override it for one view). A value in the URL (`?sort=title`, `?group=none`, `?dir=asc`) wins
+`?hide=none` override it for one view) and the **per page** size (24, 48, 100 or 200 entries per
+page in the *Per page* control of the toolbar and of the mobile *Filter and sort* sheet, stored as
+`pageSize`; `?limit=48` overrides it for one view; any other value falls back to 24). It applies to
+the plain, franchise-grouped and my-groups listings, where a page counts entries, franchises and
+items respectively. Changing it goes back to page 1, and a `page=` past the last page jumps to the
+last one instead of showing an empty page. A value in the URL (`?sort=title`, `?group=none`, `?dir=asc`) wins
 for that one view and is not saved, so shared and bookmarked links keep working; changing the
 control saves it and drops it from the URL. Filters (status, type, search, genre) and the page
 number stay in the URL only. A missing or corrupt cookie falls back to the defaults (grid, my

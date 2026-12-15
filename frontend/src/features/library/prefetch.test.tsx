@@ -104,7 +104,7 @@ describe("library prefetching", () => {
     setup();
     const { client } = renderApp("/library?status=current");
     await screen.findByRole("link", { name: "current item" });
-    const p = parseParams(new URLSearchParams("status=current"), { mode: "none", sort: "updated", dir: "", hideCompleted: false });
+    const p = parseParams(new URLSearchParams("status=current"), { mode: "none", sort: "updated", dir: "", hideCompleted: false, pageSize: 24 });
     expect(client.getQueryData(flatQuery(p).queryKey)).toBeDefined();
     await waitFor(() =>
       expect(client.getQueryData(flatQuery({ ...p, status: "planning" }).queryKey)).toBeDefined(),
