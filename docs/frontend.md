@@ -13,6 +13,7 @@ frontend/
   src/layout/Shell.tsx
   src/pages/          # one file per screen
   src/config/mediaTypes.ts
+  src/modules/        # module registry (Watch, Read, Games) and useModules(), see modules.md
   src/navigation.ts   # sidebar entries (icon, group) and Settings tabs
   src/routes.tsx      # route table (feature issues add routes here)
   src/test/           # test setup and helpers (mockApi, renderApp)

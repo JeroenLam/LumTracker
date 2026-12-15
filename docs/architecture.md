@@ -255,6 +255,38 @@ credentials, a sync engine with conflict policies, a sync log and a webhook rece
 [Jellyfin](integrations/jellyfin.md) and [Plex](integrations/plex.md) (shared matching and
 watch-state logic in `integrations/mediaserver.py`).
 
+## Modules
+
+*Decision record for the Watch / Read / Games split (#67, #68). Details and the how-to: [modules.md](modules.md).*
+
+**Decision.** LumTracker is one app made of three sub-applications, called *modules*: **Watch**
+(anime, movies, series), **Read** (manga, later books) and **Games** (board games). Each module
+owns its navigation section, home, library, search and stats. Shared across modules: auth and
+users, settings, notifications, the scheduler, the PWA, themes and mobile mode.
+
+**Games are not Media.** Watch and Read keep using `Media`, `LibraryEntry` and the provider
+framework (books are a new `MediaType`). Games get their own tables and routers; nothing in the
+`MediaType` enum or the library code knows about them. A module may therefore own zero media types.
+
+**Registry.** `lumtracker/modules/registry.py` lists the modules (id, label, owned media types by
+string, and slots for routers and scheduler jobs). Every `MediaType` belongs to exactly one module
+(enforced by a test); unknown module ids from URLs, queries or bodies are rejected with 422.
+`GET /api/modules` returns the registry with a per-user `enabled` flag. The frontend mirrors it in
+`src/modules/` (icon, base path, nav items) and `useModules()`.
+
+**URLs.** `/watch/...`, `/read/...`, `/games/...`. Today's routes (`/library`, `/search`, ...)
+become redirects to the Watch equivalents (and to Read where the media type says so), so bookmarks
+keep working. Settings, notifications and other shared pages stay at the top level. The move
+happens in #70; until then the registry is unused by routing and nothing changes for users.
+
+**Hiding a module.** The `hidden_modules` user preference (`PATCH /api/me/preferences`, default
+empty, so new modules are on) hides a module from that user's navigation and module switcher. Data
+is never deleted; hiding is reversible. The API stays reachable, only the UI hides it.
+
+**Adding a module.** Add it to the backend registry and the frontend registry, give it a base path,
+routes, nav items and (if it owns Media) media types, and extend the registry test. See
+[modules.md](modules.md).
+
 ## Frontend
 
 A single-page React app served by the backend; see [frontend.md](frontend.md).

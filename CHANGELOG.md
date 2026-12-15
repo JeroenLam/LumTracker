@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Modules groundwork (no change in behaviour yet): a registry of the Watch, Read and Games sub-applications on the backend (`lumtracker.modules`) and frontend (`src/modules`, `useModules()`), `GET /api/modules` (id, label, media types, enabled for you) and a `hidden_modules` preference on `/api/me/preferences` to hide modules per user. See `docs/modules.md` and the Modules section of `docs/architecture.md`.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added
