@@ -15,7 +15,7 @@ from lumtracker.aggregation.service import AggregationService
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.media_api.router import MediaDetailOut, load_media_detail
-from lumtracker.models import Media, User
+from lumtracker.models import Media, MediaSource, User
 from lumtracker.preferences.deps import TitlePreference
 from lumtracker.providers import NotFound, ProviderError
 from lumtracker.refresh import service
@@ -169,7 +169,13 @@ async def refresh_media(
     user: CurrentUser,
     language: TitlePreference,
 ) -> MediaDetailOut:
-    """Force-refresh one media item from its sources (no TTLs, no caches) and return it."""
+    """Force-refresh one media item from its sources (no TTLs, no caches) and return it.
+
+    Books added by hand have no provider to ask, so they answer ``409``.
+    """
+    media = await session.get(Media, media_id)
+    if media is not None and media.source is MediaSource.MANUAL:
+        raise HTTPException(409, "A book added by hand has no provider data to refresh")
     aggregation: AggregationService = request.app.state.aggregation
     try:
         await service.refresh_item(

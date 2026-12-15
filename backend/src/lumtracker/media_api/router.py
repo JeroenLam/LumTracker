@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Annotated, Self
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,6 +16,7 @@ from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.library.released import latest_chapter_of
 from lumtracker.library.router import MediaSummary
+from lumtracker.media_api.manual import ManualBookIn, ManualMediaOut, create_manual_book
 from lumtracker.models import (
     CreatorKind,
     CreditRole,
@@ -23,6 +25,7 @@ from lumtracker.models import (
     Media,
     MediaFormat,
     MediaRelation,
+    MediaSource,
     MediaType,
     RelationType,
     ReleaseStatus,
@@ -113,6 +116,8 @@ class MediaDetailOut(BaseModel):
     publisher: str | None
     language: str | None
     edition: str | None
+    #: ``manual`` for a book added by hand (no provider; never refreshed), else ``null``.
+    source: MediaSource | None
     country_of_origin: str | None
     is_adult: bool
     average_score: float | None
@@ -155,6 +160,7 @@ class MediaDetailOut(BaseModel):
             publisher=m.publisher,
             language=m.language,
             edition=m.edition,
+            source=m.source,
             country_of_origin=m.country_of_origin,
             is_adult=m.is_adult,
             average_score=m.average_score,
@@ -240,3 +246,20 @@ async def get_media(
     kind so the UI can show the alternates.
     """
     return await load_media_detail(session, media_id, user.id, language)
+
+
+@router.post("/manual", response_model=ManualMediaOut, status_code=201)
+async def create_manual(
+    body: ManualBookIn,
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(current_user)],
+) -> ManualMediaOut | JSONResponse:
+    """Create a book no provider knows (``source = manual``); add it to a library separately.
+
+    ``409`` with ``error.details.media_id`` when one of the ISBNs already belongs to a book. A cover
+    that cannot be downloaded is a warning in the response, not an error. Other media types
+    answer ``422`` for now. Add the book with ``POST /api/library`` and its ``id``.
+    """
+    images = request.app.state.images
+    return await create_manual_book(session, images, body)

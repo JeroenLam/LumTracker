@@ -30,6 +30,7 @@ from lumtracker.models.enums import (
     CreditRole,
     ImageKind,
     MediaFormat,
+    MediaSource,
     MediaType,
     RelationType,
     ReleaseStatus,
@@ -82,6 +83,9 @@ class Media(Base):
     publisher: Mapped[str | None] = mapped_column(String(256), default=None)
     language: Mapped[str | None] = mapped_column(String(16), default=None)  # e.g. "en"
     edition: Mapped[str | None] = mapped_column(String(256), default=None)  # "2nd ed., hardcover"
+    #: ``manual`` for items a user created without any provider (never refreshed); ``None`` for
+    #: everything the providers supplied.
+    source: Mapped[MediaSource | None] = mapped_column(str_enum(MediaSource), default=None)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     metadata_refreshed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)

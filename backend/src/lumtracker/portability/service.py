@@ -22,10 +22,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from lumtracker.aggregation.service import AggregationService
 from lumtracker.groups import service as groups_service
 from lumtracker.library.service import PROGRESS_KINDS
+from lumtracker.media_api.manual import ManualBookIn, add_manual_media
 from lumtracker.models import (
+    CreditRole,
     LibraryEntry,
     LibraryGroup,
     LibrarySeasonScore,
+    Media,
+    MediaSource,
     MediaType,
     MediaUnit,
     ProgressSource,
@@ -51,6 +55,7 @@ from lumtracker.portability.matching import (
 from lumtracker.portability.parsers import parse_anilist
 from lumtracker.portability.schemas import (
     BACKUP_VERSION,
+    BackupBook,
     BackupDocument,
     BackupEntry,
     BackupExternalId,
@@ -77,6 +82,7 @@ from lumtracker.portability.schemas import (
     ParsedImport,
     ProblemOut,
     RefOut,
+    ToCreateOut,
     ToFetchOut,
     UnitMark,
     UnmatchedOut,
@@ -116,6 +122,20 @@ class AniListListSource(Protocol):
 
 
 # --- export ----------------------------------------------------------------------------------
+
+
+def _backup_book(media: Media) -> BackupBook:
+    """The book facts of a manual book, enough to create it again on a restore."""
+    return BackupBook(
+        subtitle=media.subtitle,
+        authors=[c.creator.name for c in media.credits if c.role is CreditRole.AUTHOR],
+        publisher=media.publisher,
+        year=media.start_date.year if media.start_date else None,
+        language=media.language,
+        edition=media.edition,
+        page_count=media.unit_count,
+        description=media.description,
+    )
 
 
 async def export_backup(session: AsyncSession, user_id: int) -> BackupDocument:
@@ -190,6 +210,8 @@ async def export_backup(session: AsyncSession, user_id: int) -> BackupDocument:
                     media_type=e.media.media_type,
                     title=e.media.title,
                     format=e.media.format.value if e.media.format else None,
+                    source=e.media.source.value if e.media.source else None,
+                    book=_backup_book(e.media) if e.media.source == MediaSource.MANUAL else None,
                     external_ids=[
                         BackupExternalId(
                             provider=x.provider, media_type=x.media_type, external_id=x.external_id
@@ -373,6 +395,7 @@ class PortabilityService:
 
         matched: list[MatchedOut] = []
         to_fetch: list[ToFetchOut] = []
+        to_create: list[ToCreateOut] = []
         unmatched: list[UnmatchedOut] = []
         conflicts: list[ConflictOut] = []
         unchanged = 0
@@ -381,6 +404,9 @@ class PortabilityService:
             warnings.extend(f"{item.title}: {w}" for w in item.warnings)
             warnings.extend(res.warnings)
             if res.media_id is None:
+                if item.manual_book is not None:
+                    to_create.append(ToCreateOut(**_item_out(item)))
+                    continue
                 plan, reason = plan_fetch(self._registry, item)
                 if plan is None:
                     unmatched.append(UnmatchedOut(**_item_out(item), reason=reason))
@@ -444,6 +470,7 @@ class PortabilityService:
             total=parsed.total,
             matched=matched,
             to_fetch=to_fetch,
+            to_create=to_create,
             unmatched=unmatched,
             conflicts=conflicts,
             unchanged=unchanged,
@@ -491,7 +518,9 @@ class PortabilityService:
         return sum(
             1
             for item, res in zip(parsed.items, resolutions, strict=True)
-            if res.media_id is None and plan_fetch(self._registry, item)[0] is None
+            if res.media_id is None
+            and item.manual_book is None
+            and plan_fetch(self._registry, item)[0] is None
         )
 
     # -- commit ----------------------------------------------------------------------------
@@ -647,6 +676,12 @@ class PortabilityService:
         media_id = res.media_id
         if media_id is None or attempt > 0:  # may have been created meanwhile
             media_id = (await resolve_items(session, [item]))[0].media_id
+        if media_id is None and item.manual_book is not None:
+            # A book the user added by hand and the backup carries: recreate it (no provider).
+            book = await add_manual_media(
+                session, ManualBookIn.model_validate(item.manual_book), None, notes
+            )
+            media_id = book.id
         if media_id is None:
             plan, reason = plan_fetch(self._registry, item)
             if plan is None:
