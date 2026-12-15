@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Home: the *Continue* section is split per media type (Anime, Movies, Series, Manga; empty types hidden, with counts) and the `limit` of `GET /api/home` now applies per type, so a manga backlog cannot starve anime. *Coming up this week* lists releases of every entry except dropped ones (before: current only). Library cards are tinted by status: completed slightly green, paused slightly red, dropped a darker red, planning slightly lighter, current unchanged (light and dark mode, grid, list and mobile). See `docs/home.md` and `docs/ui-library.md`.
 - Library: a *Per page* choice (24, 48, 100 or 200) in the toolbar and the mobile *Filter and sort* sheet, saved in the `lumtracker_library` cookie as `pageSize` (unknown values fall back to 24; `?limit=` overrides it for one view). It applies to the plain, franchise and my-groups listings, resets to page 1 when changed, and the pagination reads e.g. "1–100 of 292 entries". The size is part of the query keys used by the prefetcher. See `docs/ui-library.md`.
 
+### Fixed
+
+- Imports: the workers of an import job are now awaited as a group, so a failed or cancelled job only ends once every worker has finished unwinding. `asyncio.gather` returned at the first cancelled worker and left the rest closing their database sessions, which could race the engine being disposed at shutdown and, rarely, stall the event loop.
+
 ### Changed
 
 - Library: *My groups* now renders each group like a franchise: a header (name linking to the group page, year, aggregate progress bar, "N of M entries match" when filters hide members) with all members below it as normal entry cards (status tints, behind/airing badges, season rows, per-entry controls), instead of one collapsed card. No API change; entries in no group, filters, hide-completed, page size and pagination are unchanged. The collapsed `GroupCard` was removed; member rows remain on the group page and manager. See `docs/groups.md` and `docs/ui-library.md`.

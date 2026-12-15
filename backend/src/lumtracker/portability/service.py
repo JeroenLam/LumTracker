@@ -11,7 +11,7 @@ import asyncio
 import contextlib
 import logging
 from collections import defaultdict
-from collections.abc import Iterator, Sequence
+from collections.abc import Coroutine, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -296,6 +296,25 @@ def merge_parsed(source: ImportSource, parts: Sequence[ParsedImport]) -> ParsedI
     return merged
 
 
+async def _run_all(coros: Iterable[Coroutine[Any, Any, None]]) -> None:
+    """Run ``coros`` concurrently and return only once every one of them has finished.
+
+    ``asyncio.gather`` completes as soon as the *first* child fails or is cancelled and leaves
+    its siblings running. For an import job that means the job could be reported as stopped
+    while workers were still unwinding (closing their database sessions), which then raced
+    the engine being disposed at shutdown. Here a failure or a cancellation cancels the
+    siblings and waits for all of them before it is re-raised.
+    """
+    tasks = [asyncio.ensure_future(c) for c in coros]
+    try:
+        await asyncio.gather(*tasks)
+    except BaseException:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
+
+
 class PortabilityService:
     """Preview and commit imports for a user."""
 
@@ -487,7 +506,7 @@ class PortabilityService:
                         ProblemOut(**_item_out(item), outcome=outcome.kind, reason=outcome.reason)
                     )
 
-        await asyncio.gather(*(worker() for _ in range(self._concurrency)))
+        await _run_all(worker() for _ in range(self._concurrency))
         problems.sort(key=lambda p: p.index)
         restored = 0
         if parsed.groups:
