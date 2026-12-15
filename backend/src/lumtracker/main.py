@@ -25,6 +25,7 @@ from lumtracker.db import (
     create_engine,
     create_session_factory,
     database_url,
+    dispose_engine,
     run_migrations,
 )
 from lumtracker.discovery.router import router as discovery_router
@@ -114,7 +115,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await app.state.providers.aclose()
         if images is not None:
             await images.aclose()
-        await engine.dispose()
+        await dispose_engine(engine)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

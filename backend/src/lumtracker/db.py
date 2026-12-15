@@ -86,6 +86,37 @@ def create_engine(url: str) -> AsyncEngine:
     return engine
 
 
+async def dispose_engine(engine: AsyncEngine) -> None:
+    """Dispose ``engine`` once SQLAlchemy's own background connection cleanups have finished.
+
+    When a task is cancelled while closing a connection (an import job interrupted at
+    shutdown, say), SQLAlchemy's aiosqlite adapter finishes the close in a detached task. If
+    the engine is disposed, or the event loop closed, before that task is done, it waits on a
+    database thread that has already stopped and never completes. Waiting for those tasks
+    first, with a bound so a stuck one cannot block shutdown, avoids that.
+    """
+    for _ in range(2):  # a cleanup can itself start another one
+        pending = [
+            t
+            for t in asyncio.all_tasks()
+            if t is not asyncio.current_task()
+            and "_terminate_graceful_close" in getattr(t.get_coro(), "__qualname__", "")
+        ]
+        if not pending:
+            break
+        await asyncio.wait(pending, timeout=5)
+    await engine.dispose()
+    # Closing the pool can spawn more of them; let them finish before the loop goes away.
+    leftover = [
+        t
+        for t in asyncio.all_tasks()
+        if t is not asyncio.current_task()
+        and "_terminate_graceful_close" in getattr(t.get_coro(), "__qualname__", "")
+    ]
+    if leftover:
+        await asyncio.wait(leftover, timeout=5)
+
+
 def create_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
     """Create a session factory bound to ``engine`` (objects stay usable after commit)."""
     return async_sessionmaker(engine, expire_on_commit=False)
