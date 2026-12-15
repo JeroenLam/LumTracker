@@ -2,11 +2,11 @@
 
 Board games are **not** `Media`. They have their own tables, all per user (see
 [modules.md](modules.md) and [architecture.md](architecture.md#modules)). This page describes the
-data model and the rules for plays. There is no API or UI yet; they come in later issues of the
-modules epic.
+data model, the rules for plays and the REST API. There is no UI yet; it comes in a later issue of
+the modules epic.
 
-Code: models in `lumtracker/models/games.py`, rules in `lumtracker/games/service.py`, migration
-`0017_games`.
+Code: models in `lumtracker/models/games.py`, rules in `lumtracker/games/service.py`, the API in
+`lumtracker/games/router.py` and `schemas.py`, migration `0017_games`.
 
 ## Data model
 
@@ -63,6 +63,62 @@ equal ranks to let a team win together).
 Cooperative plays (`cooperative = true`): all results share one outcome. The submitted `is_winner`
 values must agree (all true = the group won, all false = lost); players that leave it unset take
 that value, and at least one must state it. Ranks are not allowed; scores may be recorded.
+
+## API
+
+Everything is under `/api/games`, needs a session or token like the other routers, and only ever
+shows the signed-in user's data (another user's ids answer 404). Errors use the usual
+`{"error": {"code", "message", "details"}}` envelope. The list endpoints return
+`{items, total, limit, offset}` (`limit` 1 to 200, default 50).
+
+Fixed paths (`players`, `plays`, `search-bgg`, `from-bgg`) take precedence over `/{id}`.
+
+### Games
+
+| Endpoint | Notes |
+|---|---|
+| `GET /api/games` | Query: `q` (name contains, case-insensitive), `archived` (`exclude` default, `include`, `only`), `sort` (`name`, `last_played` newest first, `plays` most first, `year` newest first), `limit`, `offset`. Each item carries `play_count`, `last_played_at`, `my_play_count` and `my_wins` (plays the "me" player took part in / won), computed with grouped queries |
+| `GET /api/games/{id}` | One game, same shape |
+| `POST /api/games` | Manual game: `name` plus optional `year`, `image_url`, `min_players`, `max_players` (min <= max), `playing_time_minutes`, `weight` (1 to 5), `designers`, `categories`, `notes`. `source` is `manual` |
+| `GET /api/games/search-bgg?q=` | BoardGameGeek search: `{items: [{bgg_id, name, year, is_expansion, already_added, game_id}]}` |
+| `POST /api/games/from-bgg` | `{bgg_id}`: fetches the details (`get_bgg_client(settings)`) and stores them with `source = bgg`. **409** when it is already one of the user's games: error `details` is `{"game_id": <existing id>}` (BGG is not called) |
+| `PATCH /api/games/{id}` | Any of the create fields; omitted stays, `null` clears an optional field |
+| `POST /api/games/{id}/archive`, `/unarchive` | Toggle `archived` (archived games are hidden from the default list) |
+| `DELETE /api/games/{id}` | 204; **409** if the game has plays (archive instead) |
+| `POST /api/games/{id}/refresh-bgg` | Re-fetch a BGG game's details; notes and archive flag are kept; 422 for manual games |
+| `GET /api/games/{id}/plays` | Plays of the game, newest first |
+
+BGG errors: unknown id 404; not configured or token rejected **503** (the message says that adding
+games manually still works); rate limited 429; network, 5xx or malformed answers 502.
+
+### Players
+
+| Endpoint | Notes |
+|---|---|
+| `GET /api/games/players` | `archived` as above. "Me" comes first (created on first use), then by name. Items: `id, name, colour, archived, is_me, created_at, play_count`. Head-to-head records are not here (statistics) |
+| `POST /api/games/players` | `{name, colour?}`; **409** if the name exists ignoring case |
+| `PATCH /api/games/players/{id}` | `name` (case-insensitive uniqueness, 409), `colour` (`null` clears), `archived`. "Me" cannot be archived (409) |
+| `DELETE /api/games/players/{id}` | 204; **409** for "me" or a player with results (archive instead) |
+| `POST /api/games/players/{id}/merge` | `{into_id}`: results of this player move to `into_id` and this player is deleted. Answers `{player, moved_results, combined_results}` |
+
+Merging when a play holds both players: their two results become one on the target (no 409):
+winner if either won, the better (lower) rank, the target's score and team with the source's
+filling gaps. "Me" can be the target but never the merged-away player (409); merging a player
+into itself is 422.
+
+### Plays
+
+| Endpoint | Notes |
+|---|---|
+| `POST /api/games/plays` | `{game_id, played_at, duration_minutes?, location?, notes?, cooperative?, results: [{player_id, score?, rank?, is_winner?, team?}]}` |
+| `GET /api/games/plays` | Newest first. Query: `game_id`, `player_id` (plays that player took part in), `from`, `to` (inclusive, on `played_at`), `limit`, `offset` |
+| `GET / PATCH / DELETE /api/games/plays/{id}` | PATCH takes any create field; `results`, when given, **replaces** the list. Changing only `cooperative` re-checks the stored results. The winners are always re-derived by the rules above |
+
+A play is returned as `{id, game_id, game_name, played_at, duration_minutes, location, notes,
+cooperative, created_at, updated_at, results: [{player_id, player_name, score, rank, is_winner,
+team}], winners: [{player_id, player_name}]}`, results ordered by rank. A rule violation (no
+results, a player twice, rank below 1, a co-op without or with mixed outcome, ranks in a co-op) is
+a 422 with a message; an unknown or foreign `game_id` or `player_id` in a body is a 422 too.
 
 ## Future work
 
