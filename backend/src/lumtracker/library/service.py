@@ -45,6 +45,7 @@ from lumtracker.models import (
     UnitProgress,
 )
 from lumtracker.models.types import utcnow
+from lumtracker.modules import MediaScope, in_scope, narrow
 from lumtracker.titles import TitleLanguage, fallback_kinds
 
 #: Unit kinds counted by ``LibraryEntry.progress`` (volumes have their own counter).
@@ -74,7 +75,9 @@ class SortKey(StrEnum):
 class LibraryFilter:
     """Criteria for listing a user's library."""
 
-    media_type: MediaType | None = None
+    #: Restrict to these media types (a ``type`` and/or ``module``, see ``modules.narrow``);
+    #: ``()`` matches nothing.
+    media_types: MediaScope = None
     status: LibraryStatus | None = None
     genre: str | None = None
     query: str | None = None
@@ -103,8 +106,8 @@ def _filtered(user_id: int, f: LibraryFilter) -> Select[Any]:
         .join(Media, Media.id == LibraryEntry.media_id)
         .where(LibraryEntry.user_id == user_id)
     )
-    if f.media_type is not None:
-        stmt = stmt.where(Media.media_type == f.media_type)
+    if f.media_types is not None:
+        stmt = stmt.where(in_scope(Media.media_type, f.media_types))
     if f.status is not None:
         stmt = stmt.where(LibraryEntry.status == f.status)
     elif f.hide_completed:
@@ -598,6 +601,7 @@ async def stats(
     user_id: int,
     media_type: MediaType | None = None,
     status: LibraryStatus | None = None,
+    scope: MediaScope = None,
 ) -> LibraryStats:
     """Counts per status/type, mean score and consumption totals.
 
@@ -606,12 +610,17 @@ async def stats(
     ``status``, so the status tabs and the type chips always add up to the list on screen.
     Neither narrows itself, which keeps every tab and chip visible. Scores and consumption
     totals always cover the whole library.
+
+    ``scope`` (a module's media types) narrows *everything*, including the totals and
+    ``by_type``, to those types; the facets above then apply inside it. A ``media_type``
+    outside the scope counts nothing.
     """
     by_status = {s.value: 0 for s in LibraryStatus}
     status_stmt = select(LibraryEntry.status, func.count()).where(LibraryEntry.user_id == user_id)
-    if media_type is not None:
+    shown = narrow(scope, media_type)  # what the status tabs count
+    if shown is not None:
         status_stmt = status_stmt.join(Media, Media.id == LibraryEntry.media_id).where(
-            Media.media_type == media_type
+            in_scope(Media.media_type, shown)
         )
     for st, n in await session.execute(status_stmt.group_by(LibraryEntry.status)):
         by_status[st.value] = n
@@ -624,7 +633,7 @@ async def stats(
             func.coalesce(func.sum(LibraryEntry.progress), 0),
         )
         .join(Media, Media.id == LibraryEntry.media_id)
-        .where(LibraryEntry.user_id == user_id)
+        .where(LibraryEntry.user_id == user_id, in_scope(Media.media_type, scope))
     )
     for mtype, n, progress in await session.execute(type_stmt.group_by(Media.media_type)):
         consumed[mtype.value] = int(progress)
@@ -636,14 +645,22 @@ async def stats(
         ):
             by_type[mtype.value] = n
     mean = await session.scalar(
-        select(func.avg(LibraryEntry.score)).where(
-            LibraryEntry.user_id == user_id, LibraryEntry.score.is_not(None)
+        select(func.avg(LibraryEntry.score))
+        .join(Media, Media.id == LibraryEntry.media_id)
+        .where(
+            LibraryEntry.user_id == user_id,
+            LibraryEntry.score.is_not(None),
+            in_scope(Media.media_type, scope),
         )
     )
     minutes = await session.scalar(
         select(func.coalesce(func.sum(LibraryEntry.progress * Media.unit_duration_minutes), 0))
         .join(Media, Media.id == LibraryEntry.media_id)
-        .where(LibraryEntry.user_id == user_id, Media.media_type != MediaType.MANGA)
+        .where(
+            LibraryEntry.user_id == user_id,
+            Media.media_type != MediaType.MANGA,
+            in_scope(Media.media_type, scope),
+        )
     )
     return LibraryStats(
         total=sum(by_status.values()),

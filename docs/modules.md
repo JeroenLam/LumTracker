@@ -3,7 +3,7 @@
 LumTracker is split into modules (sub-applications): **Watch** (anime, movie, series), **Read**
 (manga; books later) and **Games** (board games; not `Media`). The design decision is in
 [architecture.md](architecture.md#modules). This page is the reference for using and extending the
-registry. Today the registry is groundwork: routes and navigation are unchanged.
+registry. Routes and navigation are unchanged; the read APIs take a `module` filter (see below).
 
 ## Backend
 
@@ -32,6 +32,40 @@ and jobs are still mounted by `main.py`.
   when the caller hid the module.
 - `GET` / `PATCH /api/me/preferences` carry `hidden_modules: string[]` (default `[]`). PATCH
   replaces the whole list, omitting it keeps it, unknown ids give 422.
+
+## Module-scoped APIs
+
+The read APIs that list or count media take an optional `module` query parameter (`watch`,
+`read` or `games`) so a sub-application only sees its own media types. Without it nothing changes.
+
+| Endpoint | What `module` narrows |
+|---|---|
+| `GET /api/library`, `/api/library/franchises`, `/api/groups/library` | the listed entries (and `total`) |
+| `GET /api/library/stats` | everything: `total`, `by_status`, `by_type`, `units_consumed`, `mean_score`, `minutes_watched` |
+| `GET /api/home` | `continue`, `planned`, `upcoming`, `new_since` and `entry_count` |
+| `GET /api/calendar`, `GET /api/feed/new` | the units |
+| `GET /api/stats` | every figure, `categories` (only the module's types) and the `media_types` counts |
+| `GET /api/search`, `GET /api/discover` | the media types asked of providers and returned; providers that serve none of them are not asked or listed |
+
+Rules:
+
+- `module` is validated with `parse_module`: an unknown value is a `422`.
+- It combines with `type` / `media_type` by intersection. A type outside the module is not an
+  error: the result is empty (zero counts, no items, no providers asked).
+- `GET /api/library/stats` keeps the 0.2.0 faceting inside the module: `type` narrows the status
+  counts and `total`, `status` narrows `by_type`, neither narrows itself. `by_type` only lists the
+  module's types.
+- `kind=because` on `GET /api/discover` asks for recommendations of one work: with a `module`
+  that does not contain the work's type nothing is asked (empty list, `because` still set).
+- `module=games` owns no media types, so every one of these endpoints answers with an empty,
+  successful result (never an `IN ()` query).
+
+Backend: the endpoints take `scope: ModuleScope` (one FastAPI dependency in
+`lumtracker.modules.scope`, a tuple of `MediaType` or `None` for no module) and pass it to their
+service. `narrow(scope, media_type)` combines it with a `type` filter, `in_scope(column, scope)`
+is the SQL predicate (`false()` for an empty scope) and `types_in_scope(types, scope)` filters a
+provider's capabilities. New module-aware endpoints use these; do not resolve the registry per
+endpoint.
 
 ## Frontend
 

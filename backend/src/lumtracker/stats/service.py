@@ -12,6 +12,7 @@ Consumption is derived per library entry:
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -27,6 +28,7 @@ from lumtracker.models import (
     UnitProgress,
 )
 from lumtracker.models.media import MediaUnit
+from lumtracker.modules import MediaScope
 from lumtracker.titles import DEFAULT_TITLE_LANGUAGE, TitleLanguage, display_title
 
 TOP_N = 10
@@ -132,17 +134,23 @@ async def compute(
     year: int | None,
     language: TitleLanguage = DEFAULT_TITLE_LANGUAGE,
     media_type: MediaType | None = None,
+    scope: MediaScope = None,
 ) -> Stats:
     """Compute the stats of ``user_id``, optionally limited to calendar ``year`` (UTC).
 
     ``media_type`` scopes every figure to that type, except ``categories`` which always
     covers all types (so the type picker keeps its tabs).
 
+    ``scope`` (a module's media types) is applied first and narrows everything, ``categories``
+    and the ``media_types`` counts included, to those types; a ``media_type`` outside it leaves
+    an empty result.
+
     Titles in the result (the recap's highest rated work) follow ``language``; which work wins
     ties is decided by the stored title, so the choice never changes the numbers.
     """
     result = await session.scalars(select(LibraryEntry).where(LibraryEntry.user_id == user_id))
-    entries = list(result.unique())
+    entries = [e for e in result.unique() if scope is None or e.media.media_type in scope]
+    kept_ids = {e.id for e in entries}
     rows = (
         await session.execute(
             select(UnitProgress, MediaUnit.kind, MediaUnit.duration_minutes)
@@ -151,6 +159,7 @@ async def compute(
             .where(LibraryEntry.user_id == user_id)
         )
     ).all()
+    rows = [r for r in rows if r[0].entry_id in kept_ids]
     by_id = {e.id: e for e in entries}
 
     years: dict[int, set[int]] = {}  # entry id -> years with activity
@@ -199,7 +208,8 @@ async def compute(
         return round(sum(vals) / len(vals), 1) if vals else None
 
     categories = []
-    for t in MediaType:
+    shown_types: Iterable[MediaType] = MediaType if scope is None else scope
+    for t in shown_types:
         members = [e for e in scoped if e.media.media_type == t]
         _, _, mins, units = consumption({e.id for e in members})
         categories.append(CategoryStats(t.value, len(members), units, mins, mean_of(members)))
@@ -277,7 +287,7 @@ async def compute(
         totals=Totals(len(scoped), episodes, chapters, minutes, mean),
         activity=points,
         statuses=[Count(s.value, statuses[s.value]) for s in LibraryStatus],
-        media_types=[Count(t.value, types[t.value]) for t in MediaType],
+        media_types=[Count(t.value, types[t.value]) for t in shown_types],
         genres=_top(genres),
         scores=[Count(str(b), score_counts[b]) for b in range(1, SCORE_BUCKETS + 1)],
         studios=_top(studios),

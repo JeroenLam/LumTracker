@@ -17,6 +17,7 @@ from lumtracker.home import service
 from lumtracker.library.router import EntryOut, MediaSummary, attach_derived
 from lumtracker.models import UnitKind, User
 from lumtracker.models.types import utcnow
+from lumtracker.modules import ModuleScope
 from lumtracker.preferences.deps import TitlePreference
 from lumtracker.titles import TitleLanguage
 
@@ -73,6 +74,7 @@ async def get_home(
     session: DbSession,
     user: CurrentUser,
     language: TitlePreference,
+    scope: ModuleScope,
     limit: Annotated[
         int, Query(ge=1, le=50, description="Most entries in `continue`, per media type")
     ] = 12,
@@ -81,21 +83,24 @@ async def get_home(
     ] = None,
     planned_limit: Annotated[int, Query(ge=1, le=20)] = 6,
 ) -> HomeOut:
-    """The signed-in user's home page: continue, new since last visit, coming up, planned."""
+    """The signed-in user's home page: continue, new since last visit, coming up, planned.
+
+    With ``module`` every section (and ``entry_count``) only covers that module's media types.
+    """
     now = utcnow()
-    rows = await service.continue_watching(session, user.id, limit, now=now)
-    planned = await service.planned(session, user.id, planned_limit)
+    rows = await service.continue_watching(session, user.id, limit, now=now, scope=scope)
+    planned = await service.planned(session, user.id, planned_limit, scope)
     feed = await calendar_service.new_units(
-        session, user.id, since or now - timedelta(days=DEFAULT_SINCE_DAYS), NEW_GROUPS_LIMIT
+        session, user.id, since or now - timedelta(days=DEFAULT_SINCE_DAYS), NEW_GROUPS_LIMIT, scope
     )
-    upcoming = await service.upcoming(session, user.id, UPCOMING_LIMIT, now=now)
+    upcoming = await service.upcoming(session, user.id, UPCOMING_LIMIT, now=now, scope=scope)
 
     entries = [EntryOut.of(r.entry, language) for r in rows]
     planned_out = [EntryOut.of(e, language) for e in planned]
     await attach_derived(session, [*entries, *planned_out])
     return HomeOut.model_validate(
         {
-            "entry_count": await service.entry_total(session, user.id),
+            "entry_count": await service.entry_total(session, user.id, scope),
             "continue": [_continue_item(r, out) for r, out in zip(rows, entries, strict=True)],
             "new_since": _feed_out(feed, language),
             "upcoming": [_calendar_item(r, language) for r in upcoming],

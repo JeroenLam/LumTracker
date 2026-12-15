@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.models import MediaFormat, MediaType, User
+from lumtracker.modules import ModuleScope, narrow
 from lumtracker.preferences.deps import TitlePreference
 from lumtracker.preferences.service import localized_titles
 from lumtracker.search.service import ProviderReport, ProviderStatus, SearchItem, SearchService
@@ -128,6 +129,7 @@ async def search(
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(current_user)],
     language: TitlePreference,
+    scope: ModuleScope,
     q: Annotated[str, Query(min_length=1, max_length=200, description="Free-text query")],
     type: Annotated[MediaType | None, Query(description="Restrict to one media type")] = None,  # noqa: A002
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
@@ -140,7 +142,8 @@ async def search(
 
     Providers the user turned off (Settings, Sources) are skipped and listed with status
     ``disabled``. ``providers`` narrows a single request further (unknown names: 422); it
-    can never re-enable a source the user turned off.
+    can never re-enable a source the user turned off. ``module`` restricts the search to that
+    module's media types; a ``type`` outside it gives no results (and no provider is asked).
     """
     if not q.strip():
         raise HTTPException(status_code=422, detail="Query must not be blank")
@@ -156,7 +159,7 @@ async def search(
         session,
         user.id,
         q.strip(),
-        type,
+        narrow(scope, type),
         limit=limit,
         disabled=await disabled_providers(session, user.id),
         only=only,

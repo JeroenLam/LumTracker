@@ -9,13 +9,29 @@ from lumtracker.modules.registry import (
     module_of,
     parse_module,
 )
+from lumtracker.modules.scope import (
+    MediaScope,
+    ModuleScope,
+    in_scope,
+    module_scope,
+    narrow,
+    scope_of,
+    types_in_scope,
+)
 
 __all__ = [
     "MODULES",
+    "MediaScope",
     "Module",
     "ModuleId",
+    "ModuleScope",
     "get_module",
+    "in_scope",
     "media_types_of",
     "module_of",
+    "module_scope",
+    "narrow",
     "parse_module",
+    "scope_of",
+    "types_in_scope",
 ]

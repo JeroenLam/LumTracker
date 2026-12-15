@@ -53,6 +53,7 @@ from lumtracker.models import (
     UnitProgress,
 )
 from lumtracker.models.types import utcnow
+from lumtracker.modules import MediaScope, in_scope
 
 #: Days ahead covered by the "coming up" section.
 UPCOMING_DAYS = 7
@@ -213,19 +214,28 @@ def _fallback_behind(entry: LibraryEntry) -> int | None:
 
 
 async def continue_watching(
-    session: AsyncSession, user_id: int, limit: int, *, now: datetime | None = None
+    session: AsyncSession,
+    user_id: int,
+    limit: int,
+    *,
+    now: datetime | None = None,
+    scope: MediaScope = None,
 ) -> list[ContinueRow]:
     """Current entries with something released left to consume, most recently progressed first.
 
     ``limit`` applies per media type, so a long manga backlog cannot push anime out of the list.
+    ``scope`` (a module's media types) leaves out entries of other types.
     """
     now = now or utcnow()
     entries = (
         (
             await session.scalars(
                 select(LibraryEntry)
+                .join(Media, Media.id == LibraryEntry.media_id)
                 .where(
-                    LibraryEntry.user_id == user_id, LibraryEntry.status == LibraryStatus.CURRENT
+                    LibraryEntry.user_id == user_id,
+                    LibraryEntry.status == LibraryStatus.CURRENT,
+                    in_scope(Media.media_type, scope),
                 )
                 .order_by(LibraryEntry.updated_at.desc(), LibraryEntry.id.desc())
             )
@@ -268,29 +278,44 @@ async def continue_watching(
     ]
 
 
-async def planned(session: AsyncSession, user_id: int, limit: int) -> list[LibraryEntry]:
+async def planned(
+    session: AsyncSession, user_id: int, limit: int, scope: MediaScope = None
+) -> list[LibraryEntry]:
     """The first planned entries, in the order they were added."""
     rows = await session.scalars(
         select(LibraryEntry)
-        .where(LibraryEntry.user_id == user_id, LibraryEntry.status == LibraryStatus.PLANNING)
+        .join(Media, Media.id == LibraryEntry.media_id)
+        .where(
+            LibraryEntry.user_id == user_id,
+            LibraryEntry.status == LibraryStatus.PLANNING,
+            in_scope(Media.media_type, scope),
+        )
         .order_by(LibraryEntry.created_at, LibraryEntry.id)
         .limit(limit)
     )
     return list(rows.unique().all())
 
 
-async def entry_total(session: AsyncSession, user_id: int) -> int:
-    """How many entries the user has (0 means a brand-new library)."""
+async def entry_total(session: AsyncSession, user_id: int, scope: MediaScope = None) -> int:
+    """How many entries the user has (0 means a brand-new library); ``scope`` narrows the count."""
     return int(
         await session.scalar(
-            select(func.count()).select_from(LibraryEntry).where(LibraryEntry.user_id == user_id)
+            select(func.count())
+            .select_from(LibraryEntry)
+            .join(Media, Media.id == LibraryEntry.media_id)
+            .where(LibraryEntry.user_id == user_id, in_scope(Media.media_type, scope))
         )
         or 0
     )
 
 
 async def upcoming(
-    session: AsyncSession, user_id: int, limit: int, *, now: datetime | None = None
+    session: AsyncSession,
+    user_id: int,
+    limit: int,
+    *,
+    now: datetime | None = None,
+    scope: MediaScope = None,
 ) -> list[calendar_service.CalendarRow]:
     """Releases in the next :data:`UPCOMING_DAYS` days for everything the user still tracks.
 
@@ -304,5 +329,6 @@ async def upcoming(
         now,
         now + timedelta(days=UPCOMING_DAYS),
         statuses=UPCOMING_STATUSES,
+        scope=scope,
     )
     return rows[:limit]

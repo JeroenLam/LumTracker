@@ -14,6 +14,7 @@ from lumtracker.calendar import feed, service
 from lumtracker.db import get_session
 from lumtracker.library.router import MediaSummary
 from lumtracker.models import CalendarFeedToken, UnitKind, User
+from lumtracker.modules import ModuleScope
 from lumtracker.preferences.deps import TitlePreference
 from lumtracker.preferences.service import get_title_language
 
@@ -65,12 +66,13 @@ async def get_calendar(
     session: DbSession,
     user: CurrentUser,
     language: TitlePreference,
+    scope: ModuleScope,
     start: Annotated[date, Query(description="First day (UTC), inclusive")],
     end: Annotated[date, Query(description="Last day (UTC), inclusive")],
 ) -> CalendarOut:
     """Units of library media releasing between ``start`` and ``end`` (max 62 days)."""
     try:
-        rows = await service.releases(session, user.id, start, end)
+        rows = await service.releases(session, user.id, start, end, scope)
     except service.CalendarError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     items = [
@@ -94,11 +96,12 @@ async def get_new_feed(
     session: DbSession,
     user: CurrentUser,
     language: TitlePreference,
+    scope: ModuleScope,
     since: Annotated[datetime, Query(description="Only units announced after this instant")],
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> FeedOut:
     """Units announced after ``since`` for library media, grouped per media and kind."""
-    feed = await service.new_units(session, user.id, since, limit)
+    feed = await service.new_units(session, user.id, since, limit, scope)
     return FeedOut(
         groups=[
             FeedGroupOut(

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Modules groundwork (no change in behaviour yet): a registry of the Watch, Read and Games sub-applications on the backend (`lumtracker.modules`) and frontend (`src/modules`, `useModules()`), `GET /api/modules` (id, label, media types, enabled for you) and a `hidden_modules` preference on `/api/me/preferences` to hide modules per user. See `docs/modules.md` and the Modules section of `docs/architecture.md`.
+- Module-scoped APIs: `GET /api/library` (and `/library/franchises`, `/groups/library`), `/api/library/stats`, `/api/home`, `/api/search`, `/api/discover`, `/api/calendar`, `/api/feed/new` and `/api/stats` take an optional `module` (`watch`, `read`, `games`) that narrows them to the module's media types (status and type counts, stats `categories` and the `media_types` counts included). An unknown module is a 422; a `type` outside the module, or `games` (no media types yet), gives an empty result. Without `module` nothing changes. See the Module-scoped APIs section of `docs/modules.md`.
 
 ## [0.2.0] - 2026-12-15
 

@@ -8,6 +8,7 @@ authentication like every other route.
 Fans the query out to every **enabled** provider in parallel (`lumtracker.search`). With
 `type` (`anime`, `manga`, ...) only providers serving that type are asked; without it each
 provider is asked once per type it serves. `limit` is 1-50 (default 20).
+`module` (`watch`, `read`, `games`) restricts the search to that module's types (providers that serve none of them are not asked or listed; `games` returns an empty result); combined with `type`, a type outside the module is empty. See [Module-scoped APIs](modules.md#module-scoped-apis).
 
 * Each provider call is bounded by `aggregation.provider_timeout`. A provider that fails or
   is slow only changes its own entry in `providers`; the search itself still returns 200.

@@ -19,6 +19,7 @@ from lumtracker.library.released import units_out_for
 from lumtracker.library.router import EntryOut, attach_derived
 from lumtracker.library.service import LibraryFilter, SortKey
 from lumtracker.models import LibraryEntry, LibraryGroup, LibraryStatus, Media, MediaType, User
+from lumtracker.modules import ModuleScope, narrow
 from lumtracker.preferences.deps import TitlePreference
 from lumtracker.titles import TitleLanguage
 
@@ -241,6 +242,7 @@ async def grouped_library(
     session: DbSession,
     user: CurrentUser,
     language: TitlePreference,
+    scope: ModuleScope,
     media_type: MediaType | None = None,
     status: LibraryStatus | None = None,
     hide_completed: Annotated[
@@ -263,7 +265,18 @@ async def grouped_library(
     entries, _ = await library_service.list_entries(
         session,
         user.id,
-        LibraryFilter(media_type, status, genre, q, sort, desc, None, 0, language, hide_completed),
+        LibraryFilter(
+            narrow(scope, media_type),
+            status,
+            genre,
+            q,
+            sort,
+            desc,
+            None,
+            0,
+            language,
+            hide_completed,
+        ),
     )
     member_of = await service.membership(session, user.id)
     groups = {g.id: g for g in await service.list_groups(session, user.id)}

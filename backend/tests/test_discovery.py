@@ -322,6 +322,33 @@ def test_all_media_types_and_seasonal_only_for_anime(setup: TestClient, world: W
     assert called == {("anilist", "anime"), ("jikan", "anime")}
 
 
+def test_module_scopes_lists(setup: TestClient) -> None:
+    def get(**q: str) -> dict[str, Any]:
+        r = setup.get("/api/discover", params={"kind": "trending", **q})
+        assert r.status_code == 200, r.text
+        return dict(r.json())
+
+    assert "A Manga" not in titles(get(module="watch"))
+    assert "Demon Slayer" in titles(get(module="watch"))
+    assert titles(get(module="read")) == ["A Manga"]
+    assert titles(get(module="watch", type="anime")) == ["Demon Slayer", "Brand New Show"]
+    outside = get(module="read", type="anime")  # a type outside the module: empty, not an error
+    assert outside["results"] == [] and outside["providers"] == []
+    games = get(module="games")
+    assert games["results"] == [] and games["providers"] == []
+
+
+def test_module_scopes_because(setup: TestClient) -> None:
+    ok = setup.get("/api/discover", params={"kind": "because", "media_id": 1, "module": "watch"})
+    assert titles(ok.json()) == ["Demon Slayer", "Brand New Show"]
+    # Frieren is anime: outside Read, nothing is asked, but the source is still reported.
+    body = setup.get(
+        "/api/discover", params={"kind": "because", "media_id": 1, "module": "read"}
+    ).json()
+    assert body["results"] == [] and body["providers"] == []
+    assert body["because"]["title"] == "Frieren"
+
+
 def test_seasonal_defaults_to_current_season_and_passes_explicit_one(
     setup: TestClient, world: World
 ) -> None:

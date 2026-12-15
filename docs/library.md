@@ -17,6 +17,8 @@ another user's entry answers `404`, never `403`, so ids do not leak.
 | `POST` | `/api/library/{id}/relink` | Fix a wrong match: point the entry at another work |
 | `GET` | `/api/library/stats` | Counts, mean score, consumption totals |
 
+`GET /api/library`, `/api/library/franchises`, `/api/groups/library` and `/api/library/stats` take an optional `module` (`watch`, `read`, `games`) that narrows them (and the stats counts) to that module's media types; a `media_type` outside the module gives an empty result and an unknown module a 422. See [Module-scoped APIs](modules.md#module-scoped-apis).
+
 Adding media that LumTracker has never seen is the search API's job (#14); this API works
 on media already in the database.
 

@@ -28,6 +28,7 @@ from lumtracker.models import (
     UnitKind,
     User,
 )
+from lumtracker.modules import ModuleScope, narrow
 from lumtracker.preferences.deps import TitlePreference
 from lumtracker.providers import NotFound, ProviderConfigError, ProviderError, UnsupportedMediaType
 from lumtracker.titles import TitleLanguage, display_title
@@ -421,6 +422,7 @@ async def list_library(
     session: DbSession,
     user: CurrentUser,
     language: TitlePreference,
+    scope: ModuleScope,
     media_type: MediaType | None = None,
     status: LibraryStatus | None = None,
     hide_completed: Annotated[
@@ -443,7 +445,7 @@ async def list_library(
         session,
         user.id,
         LibraryFilter(
-            media_type,
+            narrow(scope, media_type),
             status,
             genre,
             q,
@@ -464,6 +466,7 @@ async def list_library(
 async def library_stats(
     session: DbSession,
     user: CurrentUser,
+    scope: ModuleScope,
     media_type: Annotated[
         MediaType | None,
         Query(alias="type", description="Count the statuses (and total) of this type only."),
@@ -474,7 +477,7 @@ async def library_stats(
     ] = None,
 ) -> StatsOut:
     """Counts per status and type, mean score and consumption totals."""
-    s = await service.stats(session, user.id, media_type, status)
+    s = await service.stats(session, user.id, media_type, status, scope)
     return StatsOut(
         total=s.total,
         by_status=s.by_status,

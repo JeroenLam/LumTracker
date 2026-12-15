@@ -22,6 +22,7 @@ pointer to search and add something instead of the sections.
 
 * `limit` (1-50, default 12): most entries in `continue` **per media type**, so a long manga backlog cannot push anime out. The list keeps the `updated_at` order across types; the client groups it.
 * `since` (default: 7 days ago): units announced after this instant feed `new_since`.
+* `module` (`watch`, `read`, `games`; optional): only that module's media types in every section, `entry_count` included. See [Module-scoped APIs](modules.md#module-scoped-apis).
 * `planned_limit` (1-20, default 6).
 
 Response:

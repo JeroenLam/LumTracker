@@ -7132,6 +7132,29 @@
               "title": "End",
               "type": "string"
             }
+          },
+          {
+            "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+            "in": "query",
+            "name": "module",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+              "enum": [
+                "watch",
+                "read",
+                "games"
+              ],
+              "title": "Module"
+            }
           }
         ],
         "responses": {
@@ -7396,6 +7419,29 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+            "in": "query",
+            "name": "module",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+              "enum": [
+                "watch",
+                "read",
+                "games"
+              ],
+              "title": "Module"
+            }
           }
         ],
         "responses": {
@@ -7475,6 +7521,29 @@
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+            "in": "query",
+            "name": "module",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+              "enum": [
+                "watch",
+                "read",
+                "games"
+              ],
+              "title": "Module"
             }
           }
         ],
@@ -7699,6 +7768,29 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+            "in": "query",
+            "name": "module",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+              "enum": [
+                "watch",
+                "read",
+                "games"
+              ],
+              "title": "Module"
             }
           }
         ],
@@ -8146,7 +8238,7 @@
     },
     "/api/home": {
       "get": {
-        "description": "The signed-in user's home page: continue, new since last visit, coming up, planned.",
+        "description": "The signed-in user's home page: continue, new since last visit, coming up, planned.\n\nWith ``module`` every section (and ``entry_count``) only covers that module's media types.",
         "operationId": "get_home_api_home_get",
         "parameters": [
           {
@@ -8192,6 +8284,29 @@
               "minimum": 1,
               "title": "Planned Limit",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+            "in": "query",
+            "name": "module",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+              "enum": [
+                "watch",
+                "read",
+                "games"
+              ],
+              "title": "Module"
             }
           }
         ],
@@ -9140,6 +9255,29 @@
               "title": "Offset",
               "type": "integer"
             }
+          },
+          {
+            "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+            "in": "query",
+            "name": "module",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+              "enum": [
+                "watch",
+                "read",
+                "games"
+              ],
+              "title": "Module"
+            }
           }
         ],
         "responses": {
@@ -9342,6 +9480,29 @@
               "title": "Offset",
               "type": "integer"
             }
+          },
+          {
+            "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+            "in": "query",
+            "name": "module",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+              "enum": [
+                "watch",
+                "read",
+                "games"
+              ],
+              "title": "Module"
+            }
           }
         ],
         "responses": {
@@ -9473,6 +9634,29 @@
               ],
               "description": "Count the per-type numbers (`by_type`) of this status only.",
               "title": "Status"
+            }
+          },
+          {
+            "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+            "in": "query",
+            "name": "module",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+              "enum": [
+                "watch",
+                "read",
+                "games"
+              ],
+              "title": "Module"
             }
           }
         ],
@@ -10397,7 +10581,7 @@
     },
     "/api/search": {
       "get": {
-        "description": "Search the user's enabled providers in parallel; one failing provider never fails it.\n\nProviders the user turned off (Settings, Sources) are skipped and listed with status\n``disabled``. ``providers`` narrows a single request further (unknown names: 422); it\ncan never re-enable a source the user turned off.",
+        "description": "Search the user's enabled providers in parallel; one failing provider never fails it.\n\nProviders the user turned off (Settings, Sources) are skipped and listed with status\n``disabled``. ``providers`` narrows a single request further (unknown names: 422); it\ncan never re-enable a source the user turned off. ``module`` restricts the search to that\nmodule's media types; a ``type`` outside it gives no results (and no provider is asked).",
         "operationId": "search_api_search_get",
         "parameters": [
           {
@@ -10459,6 +10643,29 @@
               ],
               "description": "Comma-separated provider names to restrict this request to",
               "title": "Providers"
+            }
+          },
+          {
+            "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+            "in": "query",
+            "name": "module",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+              "enum": [
+                "watch",
+                "read",
+                "games"
+              ],
+              "title": "Module"
             }
           }
         ],
@@ -10671,6 +10878,29 @@
               ],
               "description": "Limit every figure to this media type",
               "title": "Type"
+            }
+          },
+          {
+            "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+            "in": "query",
+            "name": "module",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422.",
+              "enum": [
+                "watch",
+                "read",
+                "games"
+              ],
+              "title": "Module"
             }
           }
         ],
