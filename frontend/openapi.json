@@ -317,6 +317,16 @@
             "title": "Format",
             "type": "string"
           },
+          "games": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BackupGames"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "groups": {
             "items": {
               "$ref": "#/components/schemas/BackupGroup"
@@ -325,7 +335,7 @@
             "type": "array"
           },
           "version": {
-            "default": 1,
+            "default": 2,
             "minimum": 1.0,
             "title": "Version",
             "type": "integer"
@@ -468,6 +478,185 @@
         "title": "BackupExternalId",
         "type": "object"
       },
+      "BackupGame": {
+        "description": "A board game. ``key`` is local to the document (never a database id).",
+        "properties": {
+          "archived": {
+            "default": false,
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "bgg_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bgg Id"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Categories",
+            "type": "array"
+          },
+          "designers": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Designers",
+            "type": "array"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "max_players": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Players"
+          },
+          "min_players": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Players"
+          },
+          "name": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "playing_time_minutes": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Playing Time Minutes"
+          },
+          "source": {
+            "default": "manual",
+            "maxLength": 16,
+            "title": "Source",
+            "type": "string"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "maximum": 3000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "BackupGame",
+        "type": "object"
+      },
+      "BackupGames": {
+        "description": "The Games module's data (see ``docs/games.md``); absent in backups before version 2.",
+        "properties": {
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/BackupGame"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/BackupPlayer"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "plays": {
+            "items": {
+              "$ref": "#/components/schemas/BackupPlay"
+            },
+            "title": "Plays",
+            "type": "array"
+          }
+        },
+        "title": "BackupGames",
+        "type": "object"
+      },
       "BackupGroup": {
         "description": "A user-defined library group (see ``docs/groups.md``); members are in group order.",
         "properties": {
@@ -564,6 +753,178 @@
           "title"
         ],
         "title": "BackupMedia",
+        "type": "object"
+      },
+      "BackupPlay": {
+        "description": "A logged play of a game, with its results.",
+        "properties": {
+          "cooperative": {
+            "default": false,
+            "title": "Cooperative",
+            "type": "boolean"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "game_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Game Key",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "played_at": {
+            "format": "date-time",
+            "title": "Played At",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/BackupPlayResult"
+            },
+            "maxItems": 200,
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "game_key",
+          "played_at"
+        ],
+        "title": "BackupPlay",
+        "type": "object"
+      },
+      "BackupPlayResult": {
+        "description": "One player's outcome; ``is_winner`` is the stored value (also for co-op plays).",
+        "properties": {
+          "is_winner": {
+            "default": false,
+            "title": "Is Winner",
+            "type": "boolean"
+          },
+          "player_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Player Key",
+            "type": "string"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          }
+        },
+        "required": [
+          "player_key"
+        ],
+        "title": "BackupPlayResult",
+        "type": "object"
+      },
+      "BackupPlayer": {
+        "description": "A player. The ``is_me`` player maps to the importing user's own player.",
+        "properties": {
+          "archived": {
+            "default": false,
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "colour": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colour"
+          },
+          "is_me": {
+            "default": false,
+            "title": "Is Me",
+            "type": "boolean"
+          },
+          "key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "BackupPlayer",
         "type": "object"
       },
       "BackupSeasonScore": {
@@ -967,6 +1328,16 @@
           "failed": {
             "title": "Failed",
             "type": "integer"
+          },
+          "games": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GamesRestored"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "groups_restored": {
             "default": 0,
@@ -2674,6 +3045,105 @@
         "title": "GameUpdate",
         "type": "object"
       },
+      "GamesPreview": {
+        "description": "What restoring the Games section would do, per kind; ``existing`` rows are matched.",
+        "properties": {
+          "games_existing": {
+            "default": 0,
+            "title": "Games Existing",
+            "type": "integer"
+          },
+          "games_to_create": {
+            "default": 0,
+            "title": "Games To Create",
+            "type": "integer"
+          },
+          "players_existing": {
+            "default": 0,
+            "title": "Players Existing",
+            "type": "integer"
+          },
+          "players_to_create": {
+            "default": 0,
+            "title": "Players To Create",
+            "type": "integer"
+          },
+          "plays_existing": {
+            "default": 0,
+            "title": "Plays Existing",
+            "type": "integer"
+          },
+          "plays_invalid": {
+            "default": 0,
+            "title": "Plays Invalid",
+            "type": "integer"
+          },
+          "plays_to_create": {
+            "default": 0,
+            "title": "Plays To Create",
+            "type": "integer"
+          }
+        },
+        "title": "GamesPreview",
+        "type": "object"
+      },
+      "GamesRestored": {
+        "description": "The outcome of restoring the Games section.",
+        "properties": {
+          "games_created": {
+            "default": 0,
+            "title": "Games Created",
+            "type": "integer"
+          },
+          "games_skipped": {
+            "default": 0,
+            "title": "Games Skipped",
+            "type": "integer"
+          },
+          "games_updated": {
+            "default": 0,
+            "title": "Games Updated",
+            "type": "integer"
+          },
+          "players_created": {
+            "default": 0,
+            "title": "Players Created",
+            "type": "integer"
+          },
+          "players_skipped": {
+            "default": 0,
+            "title": "Players Skipped",
+            "type": "integer"
+          },
+          "players_updated": {
+            "default": 0,
+            "title": "Players Updated",
+            "type": "integer"
+          },
+          "plays_created": {
+            "default": 0,
+            "title": "Plays Created",
+            "type": "integer"
+          },
+          "plays_invalid": {
+            "default": 0,
+            "title": "Plays Invalid",
+            "type": "integer"
+          },
+          "plays_skipped": {
+            "default": 0,
+            "title": "Plays Skipped",
+            "type": "integer"
+          },
+          "plays_updated": {
+            "default": 0,
+            "title": "Plays Updated",
+            "type": "integer"
+          }
+        },
+        "title": "GamesRestored",
+        "type": "object"
+      },
       "GroupCreate": {
         "description": "A new group, optionally with its first members in order.",
         "properties": {
@@ -3148,6 +3618,16 @@
             },
             "title": "Conflicts",
             "type": "array"
+          },
+          "games": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GamesPreview"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "matched": {
             "items": {

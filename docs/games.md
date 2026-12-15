@@ -120,8 +120,9 @@ team}], winners: [{player_id, player_name}]}`, results ordered by rank. A rule v
 results, a player twice, rank below 1, a co-op without or with mixed outcome, ranks in a co-op) is
 a 422 with a message; an unknown or foreign `game_id` or `player_id` in a body is a 422 too.
 
-## Future work
+## Backup
 
-The JSON backup (`GET /api/export`, see [import-export.md](import-export.md)) does not include
-games, players or plays yet. The backup is versioned, so adding them is a follow-up change that
-bumps its version.
+The JSON backup (`GET /api/export`, `POST /api/import/backup`) includes games, players, plays and
+results in its `games` section (backup version 2); restoring matches games by BGG id or name,
+players by name and plays by game, time and players. See
+[import-export.md](import-export.md#native-backup).

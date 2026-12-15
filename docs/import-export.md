@@ -55,7 +55,7 @@ used for matching. Partial dates are ignored.
 ### Native backup
 
 ```json
-{"format": "lumtracker-backup", "version": 1, "exported_at": "...",
+{"format": "lumtracker-backup", "version": 2, "exported_at": "...",
  "entries": [{"media": {"media_type": "anime", "title": "...", "format": "tv",
                         "external_ids": [{"provider": "anilist", "media_type": "anime", "external_id": "154587"}]},
               "status": "current", "score": 90, "progress": 7, "progress_volumes": null,
@@ -66,12 +66,59 @@ used for matching. Partial dates are ignored.
 ```
 
 Backups also carry a `groups` array (see [groups.md](groups.md#backup-and-restore)).
-Documents with a newer `version` are refused. Restoring is exact: values that are `null` in
+Backups of `version` 2 and later also carry a `games` section (see below). Documents with a newer `version` are refused. Restoring is exact: values that are `null` in
 the backup clear the field. Consumed units are matched by `(kind, season, number)`; units the
 local media does not have are skipped with a warning. `season_scores` (optional, absent in
 older backups, which still import) holds the per-season scores: a restore with `overwrite`
 makes the entry's season scores exactly the backup's, `merge-newer-progress` only adds seasons
 that have no score yet, and `skip` leaves existing entries alone.
+
+#### Versioning
+
+`version` is 1 for backups made before the Games module and 2 since. A reader accepts every
+version up to its own, so version 1 files (no `games` key) still import and leave Games data
+untouched; a version 2 file restores everything on a build that knows version 2. A newer file
+on an older build is refused with `422`. The export endpoint has no module filter: everything
+the user has is exported, and `games` is `null` when there is no Games data.
+
+#### Games section
+
+```json
+"games": {
+  "games":   [{"key": "g1", "name": "Azul", "bgg_id": 230802, "year": 2017, "image_url": "...",
+               "min_players": 2, "max_players": 4, "playing_time_minutes": 45, "weight": 1.8,
+               "designers": [], "categories": [], "source": "bgg", "notes": null, "archived": false}],
+  "players": [{"key": "p1", "name": "alice", "colour": null, "archived": false, "is_me": true}],
+  "plays":   [{"game_key": "g1", "played_at": "2026-12-01T20:00:00Z", "duration_minutes": 50,
+               "location": null, "notes": null, "cooperative": false,
+               "results": [{"player_key": "p1", "score": 80, "rank": 1, "is_winner": true, "team": null}]}]
+}
+```
+
+Keys (`g1`, `p1`, ...) are local to the document, never database ids; keys of games and of
+players must be unique (a duplicate makes the file invalid, `422`). Winners are stored as they
+are (also for cooperative plays: every result carries the shared outcome) and are not
+re-derived on restore. The restore reports `games` counts in the commit report
+(`games_created/updated/skipped`, the same for `players_` and `plays_`, and `plays_invalid`);
+the preview has `games_to_create`, `games_existing`, and so on.
+
+Matching on restore:
+
+* Games by `bgg_id`; without a match by name ignoring case (a game with a different BGG id
+  is a different game, even with the same name).
+* Players by name ignoring case. The `is_me` player becomes the importing user's own player
+  (created if needed; a player already named like the user is promoted), whatever its name.
+* Plays by game, `played_at` and the set of players, so restoring the same backup again
+  creates nothing.
+
+Conflict policies (the same `on_conflict` as the library): `skip` creates what is missing and
+changes nothing that exists; `overwrite` sets games, player colour/archived flag and plays
+(fields, scores, ranks, winners) to the backup's values; `merge-newer-progress` only fills
+blanks (never flips archived flags or winners). Plays that refer to a missing game or player,
+repeat a player, or break the play rules (see [games.md](games.md#rules)) are skipped with a
+warning and counted as `plays_invalid`; they never abort the restore. The Games section is
+restored in one transaction after the library. The upload limits below apply, and each of the
+three lists counts against the 20 000 entry limit.
 
 ### Limits
 

@@ -31,8 +31,10 @@ from lumtracker.models import (
     ProgressSource,
     UnitKind,
     UnitProgress,
+    User,
 )
 from lumtracker.models.types import utcnow
+from lumtracker.portability.games_backup import export_games, restore_games, to_preview
 from lumtracker.portability.matching import (
     MediaFacts,
     Resolution,
@@ -50,6 +52,7 @@ from lumtracker.portability.schemas import (
     BackupDocument,
     BackupEntry,
     BackupExternalId,
+    BackupGames,
     BackupGroup,
     BackupGroupMember,
     BackupMedia,
@@ -60,6 +63,8 @@ from lumtracker.portability.schemas import (
     ConflictPolicy,
     Counters,
     ExternalRef,
+    GamesPreview,
+    GamesRestored,
     ImportItem,
     ImportOptions,
     ImportReport,
@@ -176,6 +181,7 @@ async def export_backup(session: AsyncSession, user_id: int) -> BackupDocument:
         version=BACKUP_VERSION,
         exported_at=utcnow(),
         groups=backup_groups,
+        games=await export_games(session, user_id),
         entries=[
             BackupEntry(
                 media=BackupMedia(
@@ -417,6 +423,20 @@ class PortabilityService:
             for r in parsed.rejected
         )
         unmatched.sort(key=lambda u: u.index)
+        games_preview: GamesPreview | None = None
+        if parsed.games is not None:
+            user = await session.get(User, user_id)
+            if user is not None:
+                games_preview = to_preview(
+                    await restore_games(
+                        session,
+                        user,
+                        parsed.games,
+                        ConflictPolicy.SKIP,
+                        warnings,
+                        apply=False,
+                    )
+                )
         return ImportReport(
             source=parsed.source,
             total=parsed.total,
@@ -426,6 +446,7 @@ class PortabilityService:
             conflicts=conflicts,
             unchanged=unchanged,
             warnings=_cap(warnings),
+            games=games_preview,
         )
 
     async def count_unmatched(self, parsed: ParsedImport) -> int:
@@ -515,6 +536,11 @@ class PortabilityService:
                     session, user_id, parsed.groups, media_by_index, warnings
                 )
                 await session.commit()
+        games_restored: GamesRestored | None = None
+        if parsed.games is not None:
+            games_restored = await self._restore_games(
+                user_id, parsed.games, options.on_conflict, warnings
+            )
         return CommitReport(
             source=parsed.source,
             total=parsed.total,
@@ -526,7 +552,25 @@ class PortabilityService:
             problems=problems,
             warnings=_cap(warnings),
             groups_restored=restored,
+            games=games_restored,
         )
+
+    async def _restore_games(
+        self, user_id: int, games: BackupGames, policy: ConflictPolicy, warnings: list[str]
+    ) -> GamesRestored | None:
+        """Restore the Games section in one transaction; a failure is reported, not raised."""
+        try:
+            async with self._factory() as session:
+                user = await session.get(User, user_id)
+                if user is None:
+                    return None
+                restored = await restore_games(session, user, games, policy, warnings)
+                await session.commit()
+                return restored
+        except (IntegrityError, DBAPIError) as exc:
+            logger.exception("Restoring games failed")
+            warnings.append(f"games were not restored: database error ({exc.__class__.__name__})")
+            return None
 
     async def _process(
         self, user_id: int, item: ImportItem, res: Resolution, policy: ConflictPolicy
