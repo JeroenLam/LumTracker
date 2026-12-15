@@ -102,3 +102,25 @@ export const BackIcon = (p: IconProps) => (
     <path d="m15 5-7 7 7 7" />
   </Icon>
 );
+
+export const WatchIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="5" width="18" height="12" rx="2" />
+    <path d="M8 21h8" />
+    <path d="m10.5 8.5 4 2.5-4 2.5z" />
+  </Icon>
+);
+export const ReadIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z" />
+    <path d="M12 6.5v13" />
+  </Icon>
+);
+export const GamesIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="4" y="4" width="16" height="16" rx="3" />
+    <circle cx="9" cy="9" r="1" />
+    <circle cx="15" cy="15" r="1" />
+    <circle cx="12" cy="12" r="1" />
+  </Icon>
+);

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.models import User
+from lumtracker.modules.registry import parse_module
 from lumtracker.preferences import service
 from lumtracker.preferences.service import UiMode
 from lumtracker.titles import TitleLanguage
@@ -33,6 +34,8 @@ class PreferencesOut(BaseModel):
     watch_region: str | None = None
     #: Frontend layout: ``auto`` (by viewport and input type), ``mobile`` or ``desktop``.
     ui_mode: UiMode = UiMode.AUTO
+    #: Module ids (``watch``, ``read``, ``games``) the user hid; empty means all enabled.
+    hidden_modules: list[str] = Field(default_factory=list)
 
 
 class PreferencesPatch(BaseModel):
@@ -42,6 +45,18 @@ class PreferencesPatch(BaseModel):
     #: A known region code (any case); ``null`` clears the choice, omit to keep it.
     watch_region: str | None = Field(default=None)
     ui_mode: UiMode | None = Field(default=None)
+    #: Replaces the hidden set; unknown module ids are rejected (422). Omit to keep it.
+    hidden_modules: list[str] | None = Field(default=None)
+
+    @field_validator("hidden_modules")
+    @classmethod
+    def _known_modules(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        try:
+            return [parse_module(v).value for v in value]
+        except HTTPException as exc:
+            raise ValueError(exc.detail) from None
 
     @field_validator("watch_region")
     @classmethod
@@ -59,6 +74,7 @@ async def _out(session: AsyncSession, user: User) -> PreferencesOut:
         title_language=await service.get_title_language(session, user.id),
         watch_region=await service.get_watch_region(session, user.id),
         ui_mode=await service.get_ui_mode(session, user.id),
+        hidden_modules=await service.get_hidden_modules(session, user.id),
     )
 
 
@@ -79,5 +95,7 @@ async def patch_preferences(
         await service.set_watch_region(session, user.id, body.watch_region)
     if body.ui_mode is not None:
         await service.set_ui_mode(session, user.id, body.ui_mode)
+    if body.hidden_modules is not None:
+        await service.set_hidden_modules(session, user.id, body.hidden_modules)
     await session.commit()
     return await _out(session, user)

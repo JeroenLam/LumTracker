@@ -3921,6 +3921,38 @@
         "title": "MemberUpdate",
         "type": "object"
       },
+      "ModuleOut": {
+        "description": "A module as the API shows it.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "media_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Media Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "media_types",
+          "enabled"
+        ],
+        "title": "ModuleOut",
+        "type": "object"
+      },
       "NewMember": {
         "properties": {
           "entry_id": {
@@ -4148,6 +4180,13 @@
       "PreferencesOut": {
         "description": "The signed-in user's settings.",
         "properties": {
+          "hidden_modules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hidden Modules",
+            "type": "array"
+          },
           "title_language": {
             "$ref": "#/components/schemas/TitleLanguage"
           },
@@ -4176,6 +4215,20 @@
       "PreferencesPatch": {
         "description": "Fields to change; omitted fields keep their value. Unknown values are rejected (422).",
         "properties": {
+          "hidden_modules": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden Modules"
+          },
           "title_language": {
             "anyOf": [
               {
@@ -10151,6 +10204,32 @@
         "summary": "Get Watch",
         "tags": [
           "streaming"
+        ]
+      }
+    },
+    "/api/modules": {
+      "get": {
+        "description": "Every module in display order, with the caller's enabled flag.",
+        "operationId": "list_modules_api_modules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModuleOut"
+                  },
+                  "title": "Response List Modules Api Modules Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Modules",
+        "tags": [
+          "modules"
         ]
       }
     },

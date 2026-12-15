@@ -67,3 +67,16 @@ export function useSetUiMode() {
     },
   });
 }
+
+/** Hide or show modules (the full list of hidden module ids); refreshes `/api/modules`. */
+export function useSetHiddenModules() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (hidden_modules: string[]) =>
+      unwrap(await api.PATCH("/api/me/preferences", { body: { hidden_modules } })),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: KEY });
+      void client.invalidateQueries({ queryKey: ["modules"] });
+    },
+  });
+}

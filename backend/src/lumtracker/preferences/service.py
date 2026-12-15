@@ -9,12 +9,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumtracker.models import Media, MediaTitle, UserPreference
+from lumtracker.modules.registry import MODULES
 from lumtracker.titles import DEFAULT_TITLE_LANGUAGE, TitleLanguage, display_title
 from lumtracker.watch.regions import REGIONS
 
 TITLE_LANGUAGE_KEY = "title_language"
 WATCH_REGION_KEY = "watch_region"
 UI_MODE_KEY = "ui_mode"
+HIDDEN_MODULES_KEY = "hidden_modules"
 _CHUNK = 500
 
 
@@ -100,6 +102,35 @@ async def set_ui_mode(session: AsyncSession, user_id: int, mode: UiMode) -> UiMo
         row.value = mode.value
     await session.flush()
     return mode
+
+
+async def get_hidden_modules(session: AsyncSession, user_id: int) -> list[str]:
+    """Ids of the modules the user hid, in registry order; none by default.
+
+    Stored as a comma-separated string; ids that are no longer registered are dropped.
+    """
+    value = await session.scalar(
+        select(UserPreference.value).where(
+            UserPreference.user_id == user_id, UserPreference.key == HIDDEN_MODULES_KEY
+        )
+    )
+    stored = set(value.split(",")) if value else set()
+    return [m.id.value for m in MODULES if m.id.value in stored]
+
+
+async def set_hidden_modules(session: AsyncSession, user_id: int, hidden: Iterable[str]) -> None:
+    """Store the hidden module ids (already validated; the caller commits)."""
+    ids = set(hidden)
+    value = ",".join(m.id.value for m in MODULES if m.id.value in ids)
+    row = await session.get(UserPreference, (user_id, HIDDEN_MODULES_KEY))
+    if not value:
+        if row is not None:
+            await session.delete(row)
+    elif row is None:
+        session.add(UserPreference(user_id=user_id, key=HIDDEN_MODULES_KEY, value=value))
+    else:
+        row.value = value
+    await session.flush()
 
 
 async def localized_titles(

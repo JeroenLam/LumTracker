@@ -1167,6 +1167,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Modules
+         * @description Every module in display order, with the caller's enabled flag.
+         */
+        get: operations["list_modules_api_modules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/channels": {
         parameters: {
             query?: never;
@@ -2808,6 +2828,20 @@ export interface components {
             /** Label */
             label?: string | null;
         };
+        /**
+         * ModuleOut
+         * @description A module as the API shows it.
+         */
+        ModuleOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Media Types */
+            media_types: string[];
+        };
         /** NewMember */
         NewMember: {
             /** Entry Id */
@@ -2906,6 +2940,8 @@ export interface components {
          * @description The signed-in user's settings.
          */
         PreferencesOut: {
+            /** Hidden Modules */
+            hidden_modules?: string[];
             title_language: components["schemas"]["TitleLanguage"];
             /** @default auto */
             ui_mode: components["schemas"]["UiMode"];
@@ -2917,6 +2953,8 @@ export interface components {
          * @description Fields to change; omitted fields keep their value. Unknown values are rejected (422).
          */
         PreferencesPatch: {
+            /** Hidden Modules */
+            hidden_modules?: string[] | null;
             title_language?: components["schemas"]["TitleLanguage"] | null;
             ui_mode?: components["schemas"]["UiMode"] | null;
             /** Watch Region */
@@ -5984,6 +6022,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_modules_api_modules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModuleOut"][];
                 };
             };
         };
