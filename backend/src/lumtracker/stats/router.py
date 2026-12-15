@@ -40,6 +40,8 @@ class StatTotalsOut(BaseModel):
     entries: int
     episodes_watched: int
     chapters_read: int
+    #: Pages read (books: the progress counter of the entries).
+    pages_read: int
     minutes_watched: int
     #: Mean of the scored entries, canonical 0-100 scale.
     mean_score: float | None
@@ -63,7 +65,7 @@ class StatCategoryOut(BaseModel):
 
     media_type: MediaType
     entries: int
-    #: Episodes, films and chapters consumed.
+    #: Episodes, films, chapters and pages consumed.
     units: int
     minutes: int
     #: Canonical 0-100 scale.
@@ -127,6 +129,7 @@ async def get_stats(
             entries=s.totals.entries,
             episodes_watched=s.totals.episodes_watched,
             chapters_read=s.totals.chapters_read,
+            pages_read=s.totals.pages_read,
             minutes_watched=s.totals.minutes_watched,
             mean_score=s.totals.mean_score,
         ),

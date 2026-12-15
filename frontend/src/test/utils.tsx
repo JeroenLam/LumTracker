@@ -18,7 +18,7 @@ function parseBody(text: string): unknown {
 /** What `GET /api/modules` answers when nothing is hidden. */
 export const ALL_MODULES = [
   { id: "watch", label: "Watch", media_types: ["anime", "movie", "series"], enabled: true },
-  { id: "read", label: "Read", media_types: ["manga"], enabled: true },
+  { id: "read", label: "Read", media_types: ["manga", "book"], enabled: true },
   { id: "games", label: "Games", media_types: [], enabled: true },
 ];
 

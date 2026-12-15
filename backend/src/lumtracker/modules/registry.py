@@ -45,7 +45,7 @@ class Module:
 #: Registration order is the display order.
 MODULES: tuple[Module, ...] = (
     Module(ModuleId.WATCH, "Watch", ("anime", "movie", "series")),
-    Module(ModuleId.READ, "Read", ("manga",)),  # `book` joins with the books issues
+    Module(ModuleId.READ, "Read", ("manga", "book")),
     Module(ModuleId.GAMES, "Games"),  # not Media: its own tables and routers
 )
 

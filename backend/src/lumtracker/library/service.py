@@ -658,7 +658,7 @@ async def stats(
         .join(Media, Media.id == LibraryEntry.media_id)
         .where(
             LibraryEntry.user_id == user_id,
-            Media.media_type != MediaType.MANGA,
+            Media.media_type.not_in((MediaType.MANGA, MediaType.BOOK)),
             in_scope(Media.media_type, scope),
         )
     )
@@ -704,6 +704,8 @@ async def reopen_completed(
     moved = 0
     for entry in entries:
         media = entry.media
+        if media.media_type is MediaType.BOOK:  # always fully released, nothing to reopen
+            continue
         counted = rows.get(media.id)
         out = compute_units_out(
             media.release_status, media.unit_count, counted, latest_chapter_of(media)

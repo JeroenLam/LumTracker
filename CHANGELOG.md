@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Books as a media type (`book`, page-based): progress is a page counter on the library entry (`progress` = current page, `unit_count` = page count, no per-page rows), a book is always fully released, and completing it (or reaching the last page) sets it to completed. New `media` columns `subtitle`, `publisher`, `language` and `edition` (migration `0018_books`), `translator` and `illustrator` credit roles, ISBNs as `isbn10` / `isbn13` external ids and `GET /api/stats` totals `pages_read`. Books belong to the Read module; the dedicated UI and providers follow. See `docs/books.md`.
 - Module switcher in the desktop sidebar and the mobile More sheet (it opens the same screen in the other module); the last used module is remembered per browser.
 - Settings > General > Modules: hide the modules you do not use. A hidden module leaves the switcher and its URLs open the first module that is left.
 - The debug panel shows the active and enabled modules.

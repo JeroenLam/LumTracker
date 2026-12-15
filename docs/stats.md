@@ -59,3 +59,10 @@ Watch time is shown as days, hours and minutes (`3d 4h 12m`, 1440 minutes per da
 omitted, `0m` for nothing) everywhere on the page.
 
 See [ui-stats.md](ui-stats.md) for the page.
+
+## Books
+
+Book entries count **pages**, not chapters: `totals.pages_read` is the sum of the page counters
+(`progress`) of the books in the period and `categories[].units` includes them. Books add nothing
+to `chapters_read`, `episodes_watched` or `minutes_watched`. The stats page shows a "Pages read"
+tile for the book type (and in the all-types view once a page has been read). See [books.md](books.md).

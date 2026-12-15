@@ -199,7 +199,7 @@ See [calendar.md](calendar.md).
 
 ## Stats
 
-Per-user statistics and yearly recap; see [stats.md](stats.md).
+Per-user statistics and yearly recap; see [stats.md](stats.md). Books (page-based media): [books.md](books.md).
 
 ## Discovery
 

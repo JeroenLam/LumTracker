@@ -162,7 +162,13 @@ def seed_media(
             media = Media(
                 media_type=media_type,
                 title=title,
-                format=MediaFormat.TV if media_type is MediaType.ANIME else MediaFormat.MANGA,
+                format=(
+                    MediaFormat.TV
+                    if media_type is MediaType.ANIME
+                    else MediaFormat.NOVEL
+                    if media_type is MediaType.BOOK
+                    else MediaFormat.MANGA
+                ),
                 unit_count=unit_count,
                 volume_count=volume_count,
             )
@@ -170,7 +176,8 @@ def seed_media(
                 ExternalId(media_type=media_type, provider=p, external_id=i) for p, i in ids.items()
             ]
             kind = UnitKind.EPISODE if media_type is MediaType.ANIME else UnitKind.CHAPTER
-            media.units = [MediaUnit(kind=kind, number=float(n)) for n in range(1, units + 1)]
+            rows = 0 if media_type is MediaType.BOOK else units  # a page counter, no unit rows
+            media.units = [MediaUnit(kind=kind, number=float(n)) for n in range(1, rows + 1)]
             s.add(media)
             await s.commit()
             return media.id

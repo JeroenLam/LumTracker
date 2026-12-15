@@ -16,6 +16,7 @@ class MediaType(StrEnum):
     MANGA = "manga"
     MOVIE = "movie"
     SERIES = "series"
+    BOOK = "book"  # read in pages; progress is a page counter on the library entry
 
 
 class MediaFormat(StrEnum):
@@ -54,6 +55,7 @@ class UnitKind(StrEnum):
     CHAPTER = "chapter"
     VOLUME = "volume"
     MOVIE = "movie"
+    PAGE = "page"  # books only; never stored as rows (progress is a page counter)
 
 
 class TitleKind(StrEnum):
@@ -93,6 +95,8 @@ class CreditRole(StrEnum):
     WRITER = "writer"
     ACTOR = "actor"
     CREATOR = "creator"  # the person who created a series
+    TRANSLATOR = "translator"  # books
+    ILLUSTRATOR = "illustrator"  # books
 
 
 class RelationType(StrEnum):

@@ -20,10 +20,14 @@ function Tile({ label, value }: { label: string; value: string }) {
 const toData = (items: CountItem[], label: (k: string) => string = (k) => k) =>
   items.map((i) => ({ label: label(i.key), value: i.count }));
 
-/** Which consumption figures make sense: manga is chapters only, everything else is watched. */
-function figures(type: string | undefined) {
+/**
+ * Which consumption figures make sense: manga is chapters only, books pages only, everything
+ * else is watched.
+ */
+function figures(type: string | undefined, pagesRead = 0) {
   const chapters = type ? mediaType(type).unit.plural === "chapters" : true;
-  return { chapters, watched: type ? !chapters : true };
+  const pages = type ? mediaType(type).unit.plural === "pages" : pagesRead > 0;
+  return { chapters, pages, watched: type ? !chapters && !pages : true };
 }
 
 function Breakdown({
@@ -107,13 +111,14 @@ function Breakdown({
 function Recap({ stats, type }: { stats: Stats; type?: string }) {
   const r = stats.recap;
   if (!r) return null;
-  const f = figures(type);
+  const f = figures(type, stats.totals.pages_read);
   const lines = [
     `You completed ${r.completed_titles} title${r.completed_titles === 1 ? "" : "s"} in ${stats.year}.`,
     f.watched
       ? `You watched ${stats.totals.episodes_watched} ${type === "movie" ? "movies" : "episodes/films"} (${formatMinutes(stats.totals.minutes_watched)}).`
       : null,
     f.chapters ? `You read ${stats.totals.chapters_read} chapters.` : null,
+    f.pages ? `You read ${stats.totals.pages_read} pages.` : null,
     r.top_genre ? `Your top genre was ${r.top_genre}.` : null,
     r.highest_rated
       ? `Your highest rated title was ${r.highest_rated.title} (${r.highest_rated.score}/100).`
@@ -236,8 +241,8 @@ export function StatsView() {
   }
 
   const t = stats.totals;
-  const f = figures(type);
-  const tileCount = 2 + (f.watched ? 2 : 0) + (f.chapters ? 1 : 0);
+  const f = figures(type, t.pages_read);
+  const tileCount = 2 + (f.watched ? 2 : 0) + (f.chapters ? 1 : 0) + (f.pages ? 1 : 0);
   return (
     <div className="mt-4 space-y-4">
       {picker}
@@ -250,7 +255,7 @@ export function StatsView() {
         />
       )}
       <dl
-        className={`grid grid-cols-2 gap-3 ${tileCount === 5 ? "lg:grid-cols-5" : tileCount === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
+        className={`grid grid-cols-2 gap-3 ${tileCount === 6 ? "lg:grid-cols-6" : tileCount === 5 ? "lg:grid-cols-5" : tileCount === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
       >
         <Tile label="Library entries" value={String(t.entries)} />
         {f.watched && (
@@ -267,6 +272,7 @@ export function StatsView() {
         {f.chapters && (
           <Tile label="Chapters read" value={String(t.chapters_read)} />
         )}
+        {f.pages && <Tile label="Pages read" value={String(t.pages_read)} />}
         <Tile
           label="Mean score"
           value={t.mean_score === null ? "n/a" : `${t.mean_score}/100`}

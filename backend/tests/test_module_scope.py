@@ -79,7 +79,7 @@ def titles(items: list[dict[str, Any]]) -> set[str]:
 def test_scope_helpers() -> None:
     assert scope_of(None) is None
     assert scope_of(ModuleId.WATCH) == (MediaType.ANIME, MediaType.MOVIE, MediaType.SERIES)
-    assert scope_of("read") == (MediaType.MANGA,)
+    assert scope_of("read") == (MediaType.MANGA, MediaType.BOOK)
     assert scope_of("games") == ()
     assert narrow(None, None) is None
     assert narrow((MediaType.MANGA,), None) == (MediaType.MANGA,)
@@ -290,10 +290,10 @@ def test_stats_follow_the_module_including_categories(world: TestClient) -> None
     assert watch["totals"]["mean_score"] == 80
 
     read = user_stats(world, module="read")
-    assert [c["media_type"] for c in read["categories"]] == ["manga"]
+    assert [c["media_type"] for c in read["categories"]] == ["manga", "book"]
     assert read["totals"]["entries"] == 2 and read["totals"]["chapters_read"] == 1
     assert read["totals"]["episodes_watched"] == 0
-    assert [c["key"] for c in read["media_types"]] == ["manga"]
+    assert [c["key"] for c in read["media_types"]] == ["manga", "book"]
 
 
 def test_stats_module_with_type_and_games(world: TestClient) -> None:

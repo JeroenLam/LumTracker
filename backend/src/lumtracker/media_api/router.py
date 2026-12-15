@@ -108,6 +108,11 @@ class MediaDetailOut(BaseModel):
     latest_chapter_at: datetime | None
     volume_count: int | None
     unit_duration_minutes: int | None
+    #: Book fields (``null`` for other media): see ``docs/books.md``.
+    subtitle: str | None
+    publisher: str | None
+    language: str | None
+    edition: str | None
     country_of_origin: str | None
     is_adult: bool
     average_score: float | None
@@ -146,6 +151,10 @@ class MediaDetailOut(BaseModel):
             latest_chapter_at=m.latest_chapter_at if m.media_type is MediaType.MANGA else None,
             volume_count=m.volume_count,
             unit_duration_minutes=m.unit_duration_minutes,
+            subtitle=m.subtitle,
+            publisher=m.publisher,
+            language=m.language,
+            edition=m.edition,
             country_of_origin=m.country_of_origin,
             is_adult=m.is_adult,
             average_score=m.average_score,

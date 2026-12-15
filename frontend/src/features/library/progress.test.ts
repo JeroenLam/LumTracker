@@ -36,3 +36,14 @@ describe("progress totals", () => {
     expect(progressValue(entry(3, {}))).toEqual({ now: 3, max: null });
   });
 });
+
+describe("book progress", () => {
+  it("is a page counter against the page count", () => {
+    const e = entry(212, { media_type: "book", unit_count: 480, units_out: 480 });
+    expect(formatProgress(e)).toBe("212 / 480 pages");
+    expect(progressValue(e)).toEqual({ now: 212, max: 480 });
+    expect(atMax(e)).toBe(false);
+    expect(atMax(entry(480, { media_type: "book", unit_count: 480, units_out: 480 }))).toBe(true);
+    expect(formatProgress(entry(50, { media_type: "book" }))).toBe("50 pages");
+  });
+});
