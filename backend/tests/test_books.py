@@ -241,7 +241,7 @@ def test_migration_adds_book_columns_to_a_populated_database(tmp_path: Path) -> 
 
     db = tmp_path / "old.db"
     url = f"sqlite+aiosqlite:///{db}"
-    command.upgrade(alembic_config(url), "0016")
+    command.upgrade(alembic_config(url), "0017")
     with closing(sqlite3.connect(db)) as con:
         con.execute(
             "insert into media (media_type, title, release_status, is_adult, created_at, "
@@ -257,7 +257,7 @@ def test_migration_adds_book_columns_to_a_populated_database(tmp_path: Path) -> 
             "insert into media (media_type, title, release_status, is_adult, created_at, "
             "updated_at, subtitle) values ('book','B','finished',0,'2026-01-01','2026-01-01','s')"
         )
-    command.downgrade(alembic_config(url), "0016")
+    command.downgrade(alembic_config(url), "0017")
 
 
 @pytest.mark.parametrize("path", ["/api/modules"])
