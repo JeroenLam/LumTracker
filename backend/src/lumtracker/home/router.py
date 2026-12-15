@@ -73,7 +73,9 @@ async def get_home(
     session: DbSession,
     user: CurrentUser,
     language: TitlePreference,
-    limit: Annotated[int, Query(ge=1, le=50, description="Most entries in `continue`")] = 12,
+    limit: Annotated[
+        int, Query(ge=1, le=50, description="Most entries in `continue`, per media type")
+    ] = 12,
     since: Annotated[
         datetime | None, Query(description="Units announced after this instant (default 7 days)")
     ] = None,

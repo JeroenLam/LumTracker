@@ -205,12 +205,43 @@ def test_planned_new_since_and_upcoming(auth_client: TestClient) -> None:
     )
     h = home(auth_client, planned_limit=2)
     assert [e["id"] for e in h["planned"]] == [p1["id"], p2["id"]]
-    # Only current entries feed "coming up" (the planned show's airing episode is left out).
-    assert [(i["media"]["title"], i["number"]) for i in h["upcoming"]] == [("Airing", 3.0)]
+    # Every status but dropped feeds "coming up" (the planned show's airing episode included).
+    assert [(i["media"]["title"], i["number"]) for i in h["upcoming"]] == [
+        ("Airing", 3.0),
+        ("Later", 2.0),
+    ]
     assert planned_airing["id"] != airing["id"]
     # New since: units announced after `since` and first seen after tracking began.
     since = (NOW - timedelta(days=1)).isoformat()
     assert isinstance(home(auth_client, since=since)["new_since"]["groups"], list)
+
+
+def test_upcoming_lists_every_status_except_dropped(auth_client: TestClient) -> None:
+    for status in ("planning", "current", "paused", "completed", "repeating", "dropped"):
+        add(auth_client, seed(auth_client, status.title(), {1: 2}, future=(2,)), status=status)
+    titles = {i["media"]["title"] for i in home(auth_client)["upcoming"]}
+    assert titles == {"Planning", "Current", "Paused", "Completed", "Repeating"}
+
+
+def test_limit_is_per_media_type(auth_client: TestClient) -> None:
+    for i in range(3):
+        add(auth_client, seed(auth_client, f"M{i}", {0: 3}, media_type=MediaType.MANGA))
+    for i in range(2):
+        add(auth_client, seed(auth_client, f"A{i}", {1: 3}, media_type=MediaType.ANIME))
+    add(auth_client, seed(auth_client, "S", {1: 3}))
+    items = home(auth_client, limit=2)["continue"]
+    by_type: dict[str, int] = {}
+    for it in items:
+        t = it["entry"]["media"]["media_type"]
+        by_type[t] = by_type.get(t, 0) + 1
+    assert by_type == {"manga": 2, "anime": 2, "series": 1}
+    # The manga added last are the most recently updated: they are the ones kept.
+    manga = [
+        it["entry"]["media"]["title"]
+        for it in items
+        if it["entry"]["media"]["media_type"] == "manga"
+    ]
+    assert manga == ["M2", "M1"]
 
 
 def test_user_isolation(auth_client: TestClient) -> None:

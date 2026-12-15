@@ -56,6 +56,8 @@ from lumtracker.models.types import utcnow
 
 #: Days ahead covered by the "coming up" section.
 UPCOMING_DAYS = 7
+#: Statuses whose releases are listed in "coming up": everything but dropped.
+UPCOMING_STATUSES = tuple(s for s in LibraryStatus if s is not LibraryStatus.DROPPED)
 
 
 @dataclass(frozen=True, slots=True)
@@ -213,7 +215,10 @@ def _fallback_behind(entry: LibraryEntry) -> int | None:
 async def continue_watching(
     session: AsyncSession, user_id: int, limit: int, *, now: datetime | None = None
 ) -> list[ContinueRow]:
-    """Current entries with something released left to consume, most recently progressed first."""
+    """Current entries with something released left to consume, most recently progressed first.
+
+    ``limit`` applies per media type, so a long manga backlog cannot push anime out of the list.
+    """
     now = now or utcnow()
     entries = (
         (
@@ -232,14 +237,16 @@ async def continue_watching(
         return []
     stats = await _unit_stats(session, user_id, now)
     chosen: list[tuple[LibraryEntry, int, bool]] = []  # entry, behind, has unit rows
+    per_type: dict[MediaType, int] = {}
     for entry in entries:
+        if per_type.get(entry.media.media_type, 0) >= limit:
+            continue
         s = stats.get(entry.id)
         if s is None:
             left = _fallback_behind(entry)
-            if left is None:  # nothing known about the total: still worth continuing
-                chosen.append((entry, 0, False))
-            elif left > 0:
-                chosen.append((entry, left, False))
+            if left is None or left > 0:  # unknown total: still worth continuing
+                chosen.append((entry, left or 0, False))
+                per_type[entry.media.media_type] = per_type.get(entry.media.media_type, 0) + 1
             continue
         done = s.marked_out + max(0, entry.progress - s.marked)
         out = s.out
@@ -248,9 +255,7 @@ async def continue_watching(
             out = max(out, latest)  # the highest chapter number seen, see library/released.py
         if out - done > 0:
             chosen.append((entry, out - done, True))
-        if len(chosen) >= limit:
-            break
-    chosen = chosen[:limit]
+            per_type[entry.media.media_type] = per_type.get(entry.media.media_type, 0) + 1
     nexts = await _next_units(session, user_id, [e.id for e, _, rows in chosen if rows], now)
     return [
         ContinueRow(
@@ -287,13 +292,17 @@ async def entry_total(session: AsyncSession, user_id: int) -> int:
 async def upcoming(
     session: AsyncSession, user_id: int, limit: int, *, now: datetime | None = None
 ) -> list[calendar_service.CalendarRow]:
-    """Releases in the next :data:`UPCOMING_DAYS` days for the user's current entries."""
+    """Releases in the next :data:`UPCOMING_DAYS` days for everything the user still tracks.
+
+    Every status except *dropped* counts (planning, current, paused, completed, repeating):
+    a planned show premiering or a finished one's new season is still worth seeing coming.
+    """
     now = now or utcnow()
     rows = await calendar_service.releases_between(
         session,
         user_id,
         now,
         now + timedelta(days=UPCOMING_DAYS),
-        statuses=(LibraryStatus.CURRENT,),
+        statuses=UPCOMING_STATUSES,
     )
     return rows[:limit]
