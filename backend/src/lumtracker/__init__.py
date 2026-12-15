@@ -1,3 +1,3 @@
-"""LumTracker: a self-hosted anime & manga tracker."""
+"""LumTracker: a self-hosted tracker for anime, manga, books, movies, series and board games."""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
