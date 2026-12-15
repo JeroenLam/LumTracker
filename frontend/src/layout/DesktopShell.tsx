@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { GlobalSearch } from "@/features/search/GlobalSearch";
 import { ModuleSwitcher } from "@/modules/ModuleSwitcher";
 import { useCurrentModule } from "@/modules/useCurrentModule";
 import { NAV_ITEMS, type NavItem } from "@/navigation";
@@ -127,13 +128,14 @@ export function DesktopShell() {
           >
             <MenuIcon />
           </button>
-          <p className="truncate text-sm font-semibold text-slate-700 dark:text-slate-200">{current?.label ?? ""}</p>
-          <div className="ml-auto flex items-center gap-2">
+          <p className="hidden max-w-40 truncate text-sm font-semibold text-slate-700 sm:block dark:text-slate-200">{current?.label ?? ""}</p>
+          <div className="ml-auto flex min-w-0 items-center gap-2">
+            <GlobalSearch variant="header" />
             <button
               type="button"
               onClick={toggle}
               aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-              className="rounded-md px-2 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="shrink-0 rounded-md px-2 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               {theme === "dark" ? "☀️" : "🌙"}
             </button>
@@ -144,7 +146,7 @@ export function DesktopShell() {
                   <button
                     type="button"
                     onClick={() => logout.mutate()}
-                    className="rounded-md px-3 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="shrink-0 rounded-md px-3 py-1.5 text-sm whitespace-nowrap hover:bg-slate-100 dark:hover:bg-slate-800"
                   >
                     Sign out
                   </button>

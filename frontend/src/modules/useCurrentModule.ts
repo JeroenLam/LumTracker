@@ -29,6 +29,11 @@ export function useDefaultModule(): ModuleState {
   return pool.find((m) => m.id === last) ?? pool[0] ?? { ...MODULES[0]!, enabled: true };
 }
 
+/** The home of module `target` (`/read/home`): what the module switcher and the hub open. */
+export function moduleHome(target: ModuleDef): string {
+  return `${target.basePath}/home`;
+}
+
 /**
  * The path in module `target` closest to the page at `pathname`: the same top-level screen when
  * the target has it (`/watch/library` -> `/read/library`), else its home.
@@ -39,5 +44,5 @@ export function switchTarget(target: ModuleDef, pathname: string): string {
     const screen = `/${pathname.slice(current.basePath.length).split("/")[1] ?? ""}`;
     if (target.navItems.some((i) => i.to === screen)) return `${target.basePath}${screen}`;
   }
-  return `${target.basePath}/home`;
+  return moduleHome(target);
 }

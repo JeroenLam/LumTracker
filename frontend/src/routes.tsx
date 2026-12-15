@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import type { RouteObject } from "react-router-dom";
 import { Navigate } from "react-router-dom";
 import { RequireAuth } from "@/auth/RequireAuth";
@@ -19,6 +20,8 @@ import { PlayersPage } from "@/features/games/PlayersPage";
 import { PlayFormPage } from "@/features/games/PlayFormPage";
 import { DiscoverPage } from "@/pages/DiscoverPage";
 import { HomePage } from "@/pages/HomePage";
+import { ReadHomePage } from "@/pages/ReadHomePage";
+import { HubPage } from "@/features/hub/HubPage";
 import { ImportExportPage } from "@/pages/ImportExportPage";
 import { IntegrationsPage } from "@/pages/IntegrationsPage";
 import { LibraryPage } from "@/pages/LibraryPage";
@@ -30,10 +33,13 @@ import { SourcesPage } from "@/pages/SourcesPage";
 import { StatsPage } from "@/pages/StatsPage";
 import { UiModeRoot } from "@/ui/UiModeRoot";
 
-/** The screens of a media module (Watch, Read); paths are relative to the module's base path. */
-const mediaModuleRoutes: RouteObject[] = [
+/**
+ * The screens of a media module (Watch, Read); paths are relative to the module's base path.
+ * `home` is the module's own home page.
+ */
+const mediaModuleRoutes = (home: ReactElement): RouteObject[] => [
   { index: true, element: <Navigate to="home" replace /> },
-  { path: "home", element: <HomePage /> },
+  { path: "home", element: home },
   { path: "library", element: <LibraryPage /> },
   { path: "search", element: <SearchPage /> },
   { path: "discover", element: <DiscoverPage /> },
@@ -69,8 +75,9 @@ export const routes: RouteObject[] = [
           {
             element: <Shell />,
             children: [
-              { path: "watch", element: <ModuleRoute module="watch" />, children: mediaModuleRoutes },
-              { path: "read", element: <ModuleRoute module="read" />, children: mediaModuleRoutes },
+              { path: "hub", element: <HubPage /> },
+              { path: "watch", element: <ModuleRoute module="watch" />, children: mediaModuleRoutes(<HomePage />) },
+              { path: "read", element: <ModuleRoute module="read" />, children: mediaModuleRoutes(<ReadHomePage />) },
               { path: "games", element: <ModuleRoute module="games" />, children: gamesRoutes },
               // Pre-module URLs: same page inside the last used (else first enabled) module.
               { index: true, element: <LegacyRedirect /> },

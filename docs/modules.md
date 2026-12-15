@@ -80,20 +80,60 @@ offer) and `useModules()` returning `{ modules, enabledModules, isPending, isErr
 
 Routing helpers: `useCurrentModule()` (module of the URL, else the last used one),
 `useModulePath()` (prefix a module-relative path), `useDefaultModule()` (where an old URL lands),
-`switchTarget(module, pathname)`, `ModuleRoute`, `ModuleSwitcher`, `LegacyRedirect`,
-`MediaRedirect` and the remembered module (`lumtracker_module` in `localStorage`).
+`moduleHome(module)` (`/read/home`, what the switcher opens), `switchTarget(module, pathname)`
+(the same screen in the target, used by hidden-module redirects), `ModuleRoute`, `ModuleSwitcher`,
+`LegacyRedirect`, `MediaRedirect`, the remembered module (`lumtracker_module` in `localStorage`)
+and the start page (`lumtracker_start_page`, `useStartPage()`; see below).
 
 URL map:
 
-| URL | Result |
-|---|---|
-| `/watch/{home,library,search,discover,calendar,stats,groups,groups/:id,media/:id}` | Watch screens |
-| `/read/...` | the same screens for Read (manga and books; see [books.md](books.md)) |
-| `/games`, `/games/home` | placeholder landing page |
-| `/`, `/home`, `/library`, `/search`, `/discover`, `/calendar`, `/stats`, `/groups`, `/groups/:id` | redirect to the same path in the last used (else first enabled) module, query and hash kept |
+| `/watch/{home,library,search,discover,calendar,stats,groups,groups/:id,media/:id}` | Watch screens (`home` is the Watch home) |
+| `/read/...` | the same screens for Read (manga and books; see [books.md](books.md)); `/read/home` is the Read home |
+| `/games/{home,library,players,stats,plays/new,plays/:id/edit,:id}` | the Games screens; `/games/home` is the Games home |
+| `/hub` | the hub: one card per enabled module (with fewer than two enabled, the one left) |
+| `/`, `/home`, `/library`, `/search`, `/discover`, `/calendar`, `/stats`, `/groups`, `/groups/:id` | redirect to the same path in the last used (else first enabled) module, query and hash kept; `/` is the hub when that is the start page and more than one module is enabled, and `/home` the last module's home |
 | `/media/:id` | redirect to the module that owns the media's type |
 | `/settings/*`, `/login`, `/setup` | global, unchanged |
 | a hidden module's URL | redirect to the first enabled module (same screen) |
+
+## Module homes, hub and global search
+
+Every module opens on its own home (its first navigation entry):
+
+- **Watch home** (`/watch/home`): continue, new since your last visit, coming up this week and
+  planned, all restricted to Watch's types (`GET /api/home?module=watch`).
+- **Read home** (`/read/home`): *Reading now* (books and manga with their page or chapter
+  progress, the next unit and a +1), *Want to read* (planned books and manga, a short list) and
+  *Recently finished* (the last completed entries, `GET /api/library?module=read&status=completed`).
+  Only Read's types are counted.
+- **Games home** (`/games/home`): the counts of games, players and plays, *Log a play* and the
+  recent plays with their winners. It has the same page title and layout as the other homes.
+
+**Hub** (`/hub`) shows one card per enabled module, each with a short summary and a link to the
+module's home: Watch and Read show their title count, how many are in progress and what is in
+progress now (from `GET /api/library/stats` and `GET /api/home`); Games shows the game, player and
+play counts and the last play. The data model has no scheduled game nights, so the card shows the
+last play rather than a next one. A user with fewer than two enabled modules is sent to the module
+that is left.
+
+**Start page.** Settings > General > *Start page* chooses where `/` opens: *Last module* (the
+default, the previous behaviour) or *Hub*. The choice is kept in the browser (`localStorage`,
+`lumtracker_start_page`), the same way as the last module, so it is not a server preference. It is
+only offered when more than one module is visible.
+
+**Global search.** The search box in the shell (header on desktop, top bar on mobile) searches
+every enabled module at once and groups the hits by module. Per module, one request is made:
+Watch and Read ask their library (`GET /api/library?module=…&q=`) and the providers
+(`GET /api/search?module=…`); Games asks the games list (`GET /api/games?q=`) and matches the
+players by name. A library title opens its page; a provider title opens its media page when
+LumTracker has the work, else the module's search for it. A failing module shows its own error.
+Hidden modules are not searched. Keys: `/` focuses the box, Enter opens the first hit, arrow keys
+move between results, Escape closes. The search needs two characters and starts after a short
+pause in typing.
+
+Backend: none of this needed a new endpoint. The hub and the homes reuse `GET /api/home`,
+`GET /api/library` (with `module`), `GET /api/library/stats`, `GET /api/games`,
+`GET /api/games/players` and `GET /api/games/plays`.
 
 ## Adding a module
 

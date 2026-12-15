@@ -1,9 +1,9 @@
-import { Link, useLocation } from "react-router-dom";
-import { switchTarget, useCurrentModule } from "./useCurrentModule";
+import { Link } from "react-router-dom";
+import { moduleHome, useCurrentModule } from "./useCurrentModule";
 import { useModules } from "./useModules";
 
 /**
- * Switches between the enabled modules, landing on the same screen in the target when it has one.
+ * Switches between the enabled modules: each entry opens that module's home.
  * Hidden modules are not listed, and with a single enabled module there is nothing to switch.
  * `sidebar` is the dark desktop sidebar header; `sheet` is the touch-sized list of the mobile
  * "More" sheet.
@@ -11,7 +11,6 @@ import { useModules } from "./useModules";
 export function ModuleSwitcher({ variant }: { variant: "sidebar" | "sheet" }) {
   const { enabledModules } = useModules();
   const current = useCurrentModule();
-  const { pathname } = useLocation();
   if (enabledModules.length < 2) return null;
 
   const sheet = variant === "sheet";
@@ -27,7 +26,7 @@ export function ModuleSwitcher({ variant }: { variant: "sidebar" | "sheet" }) {
           return (
             <li key={m.id} className="min-w-0 flex-1">
               <Link
-                to={switchTarget(m, pathname)}
+                to={moduleHome(m)}
                 aria-current={active ? "true" : undefined}
                 className={
                   sheet
