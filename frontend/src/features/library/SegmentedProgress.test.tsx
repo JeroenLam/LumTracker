@@ -5,7 +5,7 @@ import { entryMeta } from "./meta";
 import { MIN_SEGMENT_SHARE, segmentShares } from "./seasons";
 import { EntryProgress, SegmentedProgress } from "./SegmentedProgress";
 import type { Entry, SeasonSummary } from "./api";
-import { GroupCard } from "@/features/groups/GroupCard";
+import { GroupSection } from "@/features/groups/GroupSection";
 import { MemberControls } from "@/features/groups/MemberControls";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -180,7 +180,7 @@ describe("release year", () => {
     expect(screen.getAllByTestId("season-segment")).toHaveLength(4);
   });
 
-  it("shows the earliest member year on the group card", () => {
+  it("shows the earliest member year in the group section", () => {
     const group = {
       id: 3,
       name: "Frieren saga",
@@ -194,11 +194,11 @@ describe("release year", () => {
         { label: null, entry: entry({}, { year: 2026 }) },
         { label: null, entry: entry({ id: 2 }, { year: 2023 }) },
       ],
-    } as unknown as Parameters<typeof GroupCard>[0]["group"];
+    } as unknown as Parameters<typeof GroupSection>[0]["group"];
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <GroupCard group={group} view="grid" onUpdate={() => {}} />
+          <GroupSection group={group} view="grid" onUpdate={() => {}} />
         </MemoryRouter>
       </QueryClientProvider>,
     );

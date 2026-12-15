@@ -29,16 +29,18 @@ signed-in user's entries from `GET /api/library`.
   `GET /api/library/franchises` ([franchise.md](franchise.md)). Entries are shown in one
   section per franchise, in watch/read order, with "N of M in your library"; pagination counts
   franchises. Filters, sort and view mode still apply.
-* **My groups** (the default view): your own [groups](groups.md) are shown as collapsed cards
-  with an aggregate progress bar, expandable to the members; entries in no group look as usual
+* **My groups** (the default view): your own [groups](groups.md) are shown as sections like
+  franchises: a header (name linking to the group page, year, "N entries" or "N of M entries
+  match" when filters hide members, aggregate progress bar) and every matching member as a
+  normal entry card below it, in grid and list view and on mobile; entries in no group look as usual
   (a user without groups sees the plain library, counted in entries). Backed by
   `GET /api/groups/library`. The grouping is `group=custom|franchise|none` in the URL; without
   a `group` param the saved choice applies (the library cookie, default
   `custom`). The *My groups* and *Group by franchise* toggles are exclusive; clicking an active
   one switches grouping off (`none`). Choosing a mode saves it and removes `group=` from the
   URL, an explicit `group=` in a bookmark wins without changing the saved choice.
-  Each expanded member row has its own progress bar and edits the entry in place (-1/+1, status,
-  score, open, remove); see [groups.md](groups.md#ui).
+  Members keep the card's own controls (+1, status, score, season rows); label, order and removal
+  stay on the group page; see [groups.md](groups.md#ui).
 
 ## Saved library settings
 
@@ -62,7 +64,7 @@ account, and is not synced between devices.
 ## Status tints
 
 Entry cards are tinted by the entry's status so the state shows at a glance, in the grid, the
-list and the mobile layout (and for the entries inside an expanded group), in light and dark
+list and the mobile layout (and for the entries inside a group section), in light and dark
 mode (`features/library/statusTint.ts`, a pure status -> Tailwind classes mapping):
 
 | Status | Card |

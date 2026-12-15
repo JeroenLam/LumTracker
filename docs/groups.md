@@ -86,13 +86,17 @@ the plain listing. With filters, the group's `members` lists only the members th
 
 ## UI
 
-* **Library**: grouped is the **default view**. Without a `group` URL param each group is one
-  card (cover, name, "N entries", aggregate progress bar) that expands to its members; entries
-  in no group look as usual, and a user without groups sees a plain library. *My groups* turns it
+* **Library**: grouped is the **default view**. Without a `group` URL param each group is a
+  section laid out like a franchise: a header (name linking to the group page, earliest year,
+  "N entries", aggregate progress bar) with all members below it as normal entry cards (status
+  tints, behind/airing badges, season rows, per-entry controls; `GroupSection`). With filters
+  (status, type, hide completed, search) only matching members are listed and the header reads
+  "N of M entries match"; a group with no matching member is not listed. Pagination counts
+  items (a group is one item, whatever its size). Entries in no group look as usual, and a user without groups sees a plain library. *My groups* turns it
   off (`group=none`), *Group by franchise* selects franchise grouping (`group=franchise`); the
   choice is remembered in the `lumtracker_library` cookie and an explicit `group=`
   in the URL (e.g. an old `group=custom` bookmark) wins for that visit.
-* **Member rows** (expanded library card and group page): label, title, a progress bar
+* **Member rows** (group page and manager): label, title, a progress bar
   (`ProgressBar` of the library), the progress text and score, and in-place editing through the
   same entry mutation as the library cards: -1/+1, status, score, *Open* (media page) and
   *Remove* from the group. The mutation updates every cached group optimistically (member row
