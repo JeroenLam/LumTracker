@@ -34,7 +34,7 @@ import { useGroupMode } from "./useGroupMode";
 import { useHideCompleted } from "./useHideCompleted";
 import { usePageSize } from "./usePageSize";
 import { useSortPref } from "./useSortPref";
-import { useViewMode, type ViewMode } from "./useViewMode";
+import { listClass, useViewMode, type ViewMode } from "./useViewMode";
 
 const field =
   "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900";
@@ -85,11 +85,6 @@ function useDelayed(value: boolean, ms: number): boolean {
   }, [value, ms]);
   return value && shown;
 }
-
-const listClass = (view: ViewMode) =>
-  view === "grid"
-    ? "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
-    : "flex flex-col gap-2";
 
 /** "Per page" choice: how many entries one library page holds. */
 function PageSizeSelect({

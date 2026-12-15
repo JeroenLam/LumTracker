@@ -116,49 +116,87 @@ describe("library with groups", () => {
     },
   };
 
-  it("shows a group as one collapsed card with aggregate progress, expandable to labelled members", async () => {
+  it("shows a group as a section like a franchise: header with aggregate progress, members as entry cards", async () => {
     const { calls } = mockApi({
       ...auth,
       "GET /api/library/stats": stats,
       "GET /api/groups/library": page,
     });
     renderApp("/library?group=custom");
-    const card = await screen.findByRole("listitem", {
+    const section = await screen.findByRole("region", {
       name: "Group Show Saga",
     });
-    expect(card).toHaveTextContent("3 entries");
-    const bar = within(card).getByRole("progressbar", {
+    const heading = within(section).getByRole("heading", {
+      name: /Show Saga/,
+    });
+    expect(heading).toHaveTextContent("3 entries");
+    expect(
+      within(heading).getByRole("link", { name: "Show Saga" }),
+    ).toHaveAttribute("href", "/groups/7");
+    const bar = within(section).getByRole("progressbar", {
       name: "Progress of Show Saga",
     });
     expect(bar).toHaveAttribute("aria-valuenow", "15");
     expect(bar).toHaveAttribute("aria-valuemax", "36");
-    expect(
-      within(card).queryByRole("list", { name: "Members of Show Saga" }),
-    ).toBeNull();
-    // Entries in no group show as usual.
-    expect(screen.getByText("Loose Show")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Add one episode to Loose Show" }),
-    ).toBeInTheDocument();
-
-    await userEvent.click(
-      within(card).getByRole("button", { name: "Show members" }),
-    );
-    const members = within(card).getByRole("list", {
+    // Members are normal entry cards, in group order, with their per-entry controls.
+    const members = within(section).getByRole("list", {
       name: "Members of Show Saga",
     });
     const rows = within(members).getAllByRole("listitem");
     expect(rows).toHaveLength(3);
-    expect(rows[0]).toHaveTextContent("Season 1");
-    expect(rows[2]).toHaveTextContent("Movie");
+    expect(rows[0]).toHaveTextContent("Show");
+    expect(rows[2]).toHaveTextContent("Show: The Movie");
     expect(
       within(rows[1]!).getByRole("link", { name: "Show 2" }),
     ).toHaveAttribute("href", "/media/12");
+    expect(
+      within(rows[1]!).getByRole("button", {
+        name: "Add one episode to Show 2",
+      }),
+    ).toBeInTheDocument();
+    // Entries in no group show as usual, outside any section.
+    const loose = screen.getByText("Loose Show");
+    expect(section).not.toContainElement(loose);
+    expect(
+      screen.getByRole("button", { name: "Add one episode to Loose Show" }),
+    ).toBeInTheDocument();
     expect(calls.some((c) => c.key === "GET /api/library")).toBe(false);
     expect(screen.getByText(/2 items$/)).toBeInTheDocument();
   });
 
-  it("summarises N behind on the collapsed group card and badges each member", async () => {
+  it("reads 'N of M entries match' when filters hide some members", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/library/stats": stats,
+      "GET /api/groups/library": () => ({
+        status: 200,
+        body: {
+          items: [
+            {
+              kind: "group",
+              group: group({
+                member_count: 5,
+                members: [member(0, entry(1, 11, "Show", 12, "completed"))],
+              }),
+            },
+          ],
+          total: 1,
+          limit: 24,
+          offset: 0,
+        },
+      }),
+    });
+    renderApp("/library?group=custom&status=completed");
+    const section = await screen.findByRole("region", {
+      name: "Group Show Saga",
+    });
+    expect(
+      within(section).getByRole("heading", { name: /1 of 5 entries match/ }),
+    ).toBeInTheDocument();
+    expect(within(section).getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("badges each member with its own behind count", async () => {
     const withBehind = (e: ReturnType<typeof entry>, behind: number) => ({
       ...e,
       behind,
@@ -182,22 +220,14 @@ describe("library with groups", () => {
       }),
     });
     renderApp("/library?group=custom");
-    const card = await screen.findByRole("listitem", {
+    const section = await screen.findByRole("region", {
       name: "Group Show Saga",
     });
     expect(
-      within(card)
+      within(section)
         .getAllByTestId("behind-badge")
         .map((b) => b.textContent),
-    ).toEqual(["5 behind"]);
-    await userEvent.click(
-      within(card).getByRole("button", { name: "Show members" }),
-    );
-    expect(
-      within(card)
-        .getAllByTestId("behind-badge")
-        .map((b) => b.textContent),
-    ).toEqual(["5 behind", "2 behind", "3 behind"]);
+    ).toEqual(["2 behind", "3 behind"]);
   });
 
   it("is the default view: groups collapse with no group param, and users without groups see a plain library", async () => {
@@ -208,7 +238,7 @@ describe("library with groups", () => {
       "GET /api/groups/library": page,
     });
     const { router, unmount } = renderApp("/library");
-    await screen.findByRole("listitem", { name: "Group Show Saga" });
+    await screen.findByRole("region", { name: "Group Show Saga" });
     expect(calls.some((c) => c.key === "GET /api/library")).toBe(false);
     expect(router.state.location.search).toBe("");
     expect(screen.getByRole("button", { name: "My groups" })).toHaveAttribute(
@@ -259,7 +289,7 @@ describe("library with groups", () => {
     );
     await screen.findByRole("list", { name: "Library entries" });
     expect(
-      screen.queryByRole("listitem", { name: "Group Show Saga" }),
+      screen.queryByRole("region", { name: "Group Show Saga" }),
     ).toBeNull();
     expect(router.state.location.search).toBe("");
     expect(readPrefs().group).toBe("none");
@@ -285,7 +315,7 @@ describe("library with groups", () => {
       "GET /api/groups/library": page,
     });
     const { router } = renderApp("/library?group=custom");
-    await screen.findByRole("listitem", { name: "Group Show Saga" });
+    await screen.findByRole("region", { name: "Group Show Saga" });
     expect(screen.getByRole("button", { name: "My groups" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -338,7 +368,7 @@ describe("group member editing", () => {
     },
   });
 
-  it("shows a progress bar per member on the library card and edits entries in place", async () => {
+  it("shows a progress bar per member in the group section and edits entries in place", async () => {
     let g = group();
     const { calls } = mockApi({
       ...auth,
@@ -358,12 +388,9 @@ describe("group member editing", () => {
       },
     });
     renderApp("/library?group=custom");
-    const card = await screen.findByRole("listitem", {
+    const card = await screen.findByRole("region", {
       name: "Group Show Saga",
     });
-    await userEvent.click(
-      within(card).getByRole("button", { name: "Show members" }),
-    );
     for (const t of ["Show", "Show 2", "Show: The Movie"]) {
       expect(
         within(card).getByRole("progressbar", { name: `Progress for ${t}` }),
@@ -393,11 +420,11 @@ describe("group member editing", () => {
       within(card).getByRole("progressbar", { name: "Progress for Show 2" }),
     ).toHaveAttribute("aria-valuenow", "4");
     expect(
-      within(card).getByRole("link", { name: "Open Show 2" }),
+      within(card).getByRole("link", { name: "Show 2" }),
     ).toHaveAttribute("href", "/media/12");
   });
 
-  it("changes status, score and progress down from a member row", async () => {
+  it("changes status, score and progress from a member card", async () => {
     const { calls } = mockApi({
       ...auth,
       "GET /api/library/stats": stats,
@@ -405,12 +432,9 @@ describe("group member editing", () => {
       "PATCH /api/library/2": { status: 200, body: entry(2, 12, "Show 2") },
     });
     renderApp("/library?group=custom");
-    const card = await screen.findByRole("listitem", {
+    const card = await screen.findByRole("region", {
       name: "Group Show Saga",
     });
-    await userEvent.click(
-      within(card).getByRole("button", { name: "Show members" }),
-    );
     await userEvent.selectOptions(
       within(card).getByLabelText("Status for Show 2"),
       "completed",
@@ -420,9 +444,7 @@ describe("group member editing", () => {
       "7.5",
     );
     await userEvent.click(
-      within(card).getByRole("button", {
-        name: "Remove one episode from Show 2",
-      }),
+      within(card).getByRole("button", { name: "Add one episode to Show 2" }),
     );
     const bodies = calls
       .filter((c) => c.key === "PATCH /api/library/2")
@@ -430,40 +452,8 @@ describe("group member editing", () => {
     expect(bodies).toEqual([
       { status: "completed" },
       { score: 75 },
-      { progress: 2 },
+      { progress: 4 },
     ]);
-    expect(
-      within(card).getByRole("button", {
-        name: "Remove one episode from Show",
-      }),
-    ).toBeEnabled();
-    expect(
-      within(card).getByRole("button", { name: "Add one episode to Show" }),
-    ).toBeDisabled();
-  });
-
-  it("removes a member from the card", async () => {
-    const { calls } = mockApi({
-      ...auth,
-      "GET /api/library/stats": stats,
-      "GET /api/groups/library": pageOf(group()),
-      "DELETE /api/groups/7/members/3": { status: 200, body: group() },
-    });
-    renderApp("/library?group=custom");
-    const card = await screen.findByRole("listitem", {
-      name: "Group Show Saga",
-    });
-    await userEvent.click(
-      within(card).getByRole("button", { name: "Show members" }),
-    );
-    await userEvent.click(
-      within(card).getByRole("button", {
-        name: "Remove Show: The Movie from the group",
-      }),
-    );
-    expect(calls.some((c) => c.key === "DELETE /api/groups/7/members/3")).toBe(
-      true,
-    );
   });
 
   it("shows progress bars and edits entries on the group page", async () => {
