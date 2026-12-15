@@ -72,8 +72,8 @@ mode (`features/library/statusTint.ts`, a pure status -> Tailwind classes mappin
 | current, repeating | unchanged |
 | planning | slightly lighter (more transparent in light mode, a lighter slate in dark mode) |
 | completed | slight green tint |
-| paused | slight red tint |
-| dropped | darker red tint than paused |
+| paused | slight orange tint |
+| dropped | slight red tint |
 
 The tints are low-alpha backgrounds with a matching border, so text keeps at least WCAG AA
 contrast; colour is only a hint, the status is still shown as text in the card's status select.

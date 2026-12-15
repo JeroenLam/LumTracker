@@ -156,7 +156,7 @@ describe("library page", () => {
     const card = async (n: number) =>
       (await screen.findByRole("link", { name: `Title ${n}` })).closest("li");
     expect(await card(1)).toHaveClass("bg-emerald-500/10");
-    expect(await card(2)).toHaveClass("bg-rose-500/20");
+    expect(await card(2)).toHaveClass("bg-rose-500/10");
     expect(await card(3)).toHaveClass("bg-white");
   });
 

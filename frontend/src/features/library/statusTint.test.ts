@@ -9,10 +9,10 @@ describe("statusTint", () => {
     expect(statusTint("repeating")).toBe(statusTint("current"));
   });
 
-  it("tints completed green, paused and dropped red, dropped darker", () => {
+  it("tints completed green, paused orange and dropped red", () => {
     expect(statusTint("completed")).toContain("emerald");
-    expect(statusTint("paused")).toContain("rose-500/10");
-    expect(statusTint("dropped")).toContain("rose-500/20");
+    expect(statusTint("paused")).toContain("orange-500/10");
+    expect(statusTint("dropped")).toContain("rose-500/10");
     expect(statusTint("paused")).not.toBe(statusTint("dropped"));
   });
 
