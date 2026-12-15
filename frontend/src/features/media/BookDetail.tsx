@@ -82,6 +82,8 @@ export function BookDetail({ media }: { media: MediaDetail }) {
   const isbn10 = media.external_ids.find((x) => x.provider === "isbn10")?.external_id;
   const sources = media.external_ids.filter((x) => x.provider in BOOK_SOURCES);
   const year = media.start_date ? media.start_date.slice(0, 4) : null;
+  // A book added by hand has no provider to refresh from (the server answers 409).
+  const manual = media.source === "manual";
 
   const facts: [string, React.ReactNode][] = [];
   if (authors.length > 0) facts.push(["Authors", authors.join(", ")]);
@@ -90,6 +92,7 @@ export function BookDetail({ media }: { media: MediaDetail }) {
   if (media.language) facts.push(["Language", languageName(media.language)]);
   if (media.edition) facts.push(["Edition", media.edition]);
   if (media.unit_count) facts.push(["Pages", String(media.unit_count)]);
+  if (manual) facts.push(["Source", "Added by hand"]);
 
   const titleBlock = (
     <div className="min-w-0 space-y-3">
@@ -120,7 +123,7 @@ export function BookDetail({ media }: { media: MediaDetail }) {
           </div>
         )}
       </dl>
-      <RefreshNowButton mediaId={media.id} />
+      {!manual && <RefreshNowButton mediaId={media.id} />}
     </div>
   );
 

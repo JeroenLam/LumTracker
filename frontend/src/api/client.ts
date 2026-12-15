@@ -29,10 +29,13 @@ export function errorMessage(error: unknown, fallback = "Something went wrong"):
 /** Thrown by query/mutation functions so TanStack Query surfaces a readable message. */
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** The parsed error envelope (`{"error": {"details": ...}}`), when the server sent one. */
+  readonly body: unknown;
+  constructor(status: number, message: string, body?: unknown) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.body = body;
   }
 }
 
@@ -40,7 +43,7 @@ export class ApiError extends Error {
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
   if (result.error !== undefined || result.data === undefined) {
     if (result.response.status === 204) return undefined as T;
-    throw new ApiError(result.response.status, errorMessage(result.error));
+    throw new ApiError(result.response.status, errorMessage(result.error), result.error);
   }
   return result.data;
 }

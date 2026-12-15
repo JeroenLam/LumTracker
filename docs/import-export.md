@@ -176,6 +176,15 @@ repeat a player, or break the play rules (see [games.md](games.md#rules)) are sk
 warning and counted as `plays_invalid`; they never abort the restore. The Games section is
 restored in one transaction after the library. The upload limits below apply, and each of the
 three lists counts against the 20 000 entry limit.
+### Manual books
+
+A book added by hand (see [books.md](books.md#manual-books)) is exported with `media.source = "manual"`
+and a `book` block (subtitle, authors, publisher, year, language, edition, page count and
+description); its ISBNs are the usual external ids. On restore a manual book is matched by its ISBN
+first. When nothing matches it is **created** from the `book` block (no provider lookup, no cover),
+and the preview lists it under `to_create` rather than `unmatched`. Older backups have no `source`
+and import as before.
+
 ### BoardGameGeek (games and plays)
 
 Imports a BGG user's **owned games** and **logged plays** into Games (not the media library).

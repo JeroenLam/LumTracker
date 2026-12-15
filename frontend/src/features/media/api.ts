@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, unwrap, type Schema } from "@/api/client";
+import { api, ApiError, unwrap, type Schema } from "@/api/client";
 import { prefetchNow, useIntentPrefetch } from "@/api/prefetch";
 
 export type MediaDetail = Schema["MediaDetailOut"];
@@ -172,4 +172,20 @@ export function useRelink(mediaId: number, entryId: number) {
       qc.removeQueries({ queryKey: ["media", mediaId] });
     },
   });
+}
+
+export type ManualBookBody = Schema["ManualBookIn"];
+
+/** Create a book no provider knows (`POST /api/media/manual`); add it to a library afterwards. */
+export function useCreateManualBook() {
+  return useMutation({
+    mutationFn: async (body: ManualBookBody) => unwrap(await api.POST("/api/media/manual", { body })),
+  });
+}
+
+/** The existing book's id when the server refused a duplicate ISBN (`409`), else `null`. */
+export function duplicateMediaId(error: unknown): number | null {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  const details = (error.body as { error?: { details?: { media_id?: unknown } } } | undefined)?.error?.details;
+  return typeof details?.media_id === "number" ? details.media_id : null;
 }

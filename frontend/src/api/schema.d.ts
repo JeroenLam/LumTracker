@@ -1421,6 +1421,30 @@ export interface paths {
         patch: operations["patch_preferences_api_me_preferences_patch"];
         trace?: never;
     };
+    "/api/media/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Manual
+         * @description Create a book no provider knows (``source = manual``); add it to a library separately.
+         *
+         *     ``409`` with ``error.details.media_id`` when one of the ISBNs already belongs to a book. A cover
+         *     that cannot be downloaded is a warning in the response, not an error. Other media types
+         *     answer ``422`` for now. Add the book with ``POST /api/library`` and its ``id``.
+         */
+        post: operations["create_manual_api_media_manual_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/media/{media_id}": {
         parameters: {
             query?: never;
@@ -1501,6 +1525,8 @@ export interface paths {
         /**
          * Refresh Media
          * @description Force-refresh one media item from its sources (no TTLs, no caches) and return it.
+         *
+         *     Books added by hand have no provider to ask, so they answer ``409``.
          */
         post: operations["refresh_media_api_media__media_id__refresh_post"];
         delete?: never;
@@ -1971,6 +1997,28 @@ export interface components {
             prefix: string;
         };
         /**
+         * BackupBook
+         * @description The facts of a book added by hand (issue #88); its ISBNs are the external ids.
+         */
+        BackupBook: {
+            /** Authors */
+            authors?: string[];
+            /** Description */
+            description?: string | null;
+            /** Edition */
+            edition?: string | null;
+            /** Language */
+            language?: string | null;
+            /** Page Count */
+            page_count?: number | null;
+            /** Publisher */
+            publisher?: string | null;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Year */
+            year?: number | null;
+        };
+        /**
          * BackupDocument
          * @description The native, versioned backup document.
          */
@@ -2119,11 +2167,14 @@ export interface components {
          * @description Enough of the media to find (or re-fetch) it on another installation.
          */
         BackupMedia: {
+            book?: components["schemas"]["BackupBook"] | null;
             /** External Ids */
             external_ids?: components["schemas"]["BackupExternalId"][];
             /** Format */
             format?: string | null;
             media_type: components["schemas"]["MediaType"];
+            /** Source */
+            source?: string | null;
             /** Title */
             title: string;
         };
@@ -3476,6 +3527,8 @@ export interface components {
             /** Matched */
             matched: components["schemas"]["MatchedOut"][];
             source: components["schemas"]["ImportSource"];
+            /** To Create */
+            to_create?: components["schemas"]["ToCreateOut"][];
             /** To Fetch */
             to_fetch: components["schemas"]["ToFetchOut"][];
             /** Total */
@@ -3648,6 +3701,51 @@ export interface components {
          */
         LibraryStatus: "planning" | "current" | "completed" | "paused" | "dropped" | "repeating";
         /**
+         * ManualBookIn
+         * @description What the user typed for a book. Blank strings are treated as not given.
+         */
+        ManualBookIn: {
+            /** Authors */
+            authors?: string[];
+            /** Cover Url */
+            cover_url?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Edition */
+            edition?: string | null;
+            /** Isbn10 */
+            isbn10?: string | null;
+            /** Isbn13 */
+            isbn13?: string | null;
+            /** Language */
+            language?: string | null;
+            /** @default book */
+            media_type: components["schemas"]["MediaType"];
+            /** Page Count */
+            page_count?: number | null;
+            /** Publisher */
+            publisher?: string | null;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Title */
+            title: string;
+            /** Year */
+            year?: number | null;
+        };
+        /**
+         * ManualMediaOut
+         * @description The created book. ``warnings`` lists what was not saved (for example the cover).
+         */
+        ManualMediaOut: {
+            /** Id */
+            id: number;
+            media_type: components["schemas"]["MediaType"];
+            /** Title */
+            title: string;
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
          * MarkResult
          * @description Outcome of a bulk unit marking.
          */
@@ -3754,6 +3852,7 @@ export interface components {
             season: string | null;
             /** Season Year */
             season_year: number | null;
+            source: components["schemas"]["MediaSource"] | null;
             /** Start Date */
             start_date: string | null;
             /** Subtitle */
@@ -3815,6 +3914,12 @@ export interface components {
             /** Url */
             url: string;
         };
+        /**
+         * MediaSource
+         * @description Where a ``Media`` row came from when it did not come from a provider.
+         * @enum {string}
+         */
+        MediaSource: "manual";
         /**
          * MediaSummary
          * @description The slice of a media item shown in library listings.
@@ -5004,6 +5109,19 @@ export interface components {
             kind: components["schemas"]["TitleKind"];
             /** Language */
             language: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * ToCreateOut
+         * @description A book added by hand that is not on this installation: created from the backup on commit.
+         */
+        ToCreateOut: {
+            /** Index */
+            index: number;
+            media_type: components["schemas"]["MediaType"] | null;
+            /** Refs */
+            refs: components["schemas"]["RefOut"][];
             /** Title */
             title: string;
         };
@@ -8099,6 +8217,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreferencesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_manual_api_media_manual_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualBookIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualMediaOut"];
                 };
             };
             /** @description Validation Error */

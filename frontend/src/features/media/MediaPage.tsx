@@ -18,6 +18,8 @@ import { LibraryPanel } from "./LibraryPanel";
 import { RefreshNowButton } from "./RefreshNowButton";
 import { UnitList } from "./UnitList";
 import { BookDetail } from "./BookDetail";
+import { BookFlashToast } from "./BookFlashToast";
+import type { BookFlash } from "./CantFindBook";
 import { moduleOfMediaType } from "@/modules/registry";
 import { useCurrentModule, useModulePath } from "@/modules/useCurrentModule";
 
@@ -28,7 +30,7 @@ export function MediaPage() {
   const id = Number(useParams().id);
   const media = useMedia(id);
   const module = useCurrentModule();
-  const { search, hash } = useLocation();
+  const { search, hash, state } = useLocation();
 
   const notFound = (
     <div className="space-y-2 p-6 text-center">
@@ -47,7 +49,15 @@ export function MediaPage() {
   // A manga opened under /watch (or an anime under /read) belongs to the other module.
   const owner = moduleOfMediaType(media.data.media_type);
   if (owner && owner.id !== module.id) return <Navigate to={`${owner.basePath}/media/${id}${search}${hash}`} replace />;
-  if (media.data.media_type === "book") return <BookDetail media={media.data} />;
+  if (media.data.media_type === "book") {
+    const flash = (state as { flash?: BookFlash } | null)?.flash;
+    return (
+      <>
+        {flash && <BookFlashToast flash={flash} />}
+        <BookDetail media={media.data} />
+      </>
+    );
+  }
   return <Detail media={media.data} />;
 }
 

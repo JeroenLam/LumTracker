@@ -363,6 +363,97 @@
         "title": "ApiKeyOut",
         "type": "object"
       },
+      "BackupBook": {
+        "description": "The facts of a book added by hand (issue #88); its ISBNs are the external ids.",
+        "properties": {
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Authors",
+            "type": "array"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "edition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "title": "BackupBook",
+        "type": "object"
+      },
       "BackupDocument": {
         "description": "The native, versioned backup document.",
         "properties": {
@@ -789,6 +880,16 @@
       "BackupMedia": {
         "description": "Enough of the media to find (or re-fetch) it on another installation.",
         "properties": {
+          "book": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BackupBook"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "external_ids": {
             "items": {
               "$ref": "#/components/schemas/BackupExternalId"
@@ -809,6 +910,17 @@
           },
           "media_type": {
             "$ref": "#/components/schemas/MediaType"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
           },
           "title": {
             "title": "Title",
@@ -4428,6 +4540,13 @@
           "source": {
             "$ref": "#/components/schemas/ImportSource"
           },
+          "to_create": {
+            "items": {
+              "$ref": "#/components/schemas/ToCreateOut"
+            },
+            "title": "To Create",
+            "type": "array"
+          },
           "to_fetch": {
             "items": {
               "$ref": "#/components/schemas/ToFetchOut"
@@ -4961,6 +5080,184 @@
         "title": "LibraryStatus",
         "type": "string"
       },
+      "ManualBookIn": {
+        "description": "What the user typed for a book. Blank strings are treated as not given.",
+        "properties": {
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Authors",
+            "type": "array"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "edition": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition"
+          },
+          "isbn10": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isbn10"
+          },
+          "isbn13": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isbn13"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "media_type": {
+            "$ref": "#/components/schemas/MediaType",
+            "default": "book"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          },
+          "title": {
+            "maxLength": 512,
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "ManualBookIn",
+        "type": "object"
+      },
+      "ManualMediaOut": {
+        "description": "The created book. ``warnings`` lists what was not saved (for example the cover).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "media_type": {
+            "$ref": "#/components/schemas/MediaType"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "media_type",
+          "title",
+          "warnings"
+        ],
+        "title": "ManualMediaOut",
+        "type": "object"
+      },
       "MarkResult": {
         "description": "Outcome of a bulk unit marking.",
         "properties": {
@@ -5323,6 +5620,16 @@
             ],
             "title": "Season Year"
           },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "start_date": {
             "anyOf": [
               {
@@ -5439,6 +5746,7 @@
           "publisher",
           "language",
           "edition",
+          "source",
           "country_of_origin",
           "is_adult",
           "average_score",
@@ -5577,6 +5885,14 @@
         ],
         "title": "MediaLinkOut",
         "type": "object"
+      },
+      "MediaSource": {
+        "description": "Where a ``Media`` row came from when it did not come from a provider.",
+        "enum": [
+          "manual"
+        ],
+        "title": "MediaSource",
+        "type": "string"
       },
       "MediaSummary": {
         "description": "The slice of a media item shown in library listings.",
@@ -8980,6 +9296,44 @@
           "language"
         ],
         "title": "TitleOut",
+        "type": "object"
+      },
+      "ToCreateOut": {
+        "description": "A book added by hand that is not on this installation: created from the backup on commit.",
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "media_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refs": {
+            "items": {
+              "$ref": "#/components/schemas/RefOut"
+            },
+            "title": "Refs",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "title",
+          "media_type",
+          "refs"
+        ],
+        "title": "ToCreateOut",
         "type": "object"
       },
       "ToFetchOut": {
@@ -14501,6 +14855,48 @@
         ]
       }
     },
+    "/api/media/manual": {
+      "post": {
+        "description": "Create a book no provider knows (``source = manual``); add it to a library separately.\n\n``409`` with ``error.details.media_id`` when one of the ISBNs already belongs to a book. A cover\nthat cannot be downloaded is a warning in the response, not an error. Other media types\nanswer ``422`` for now. Add the book with ``POST /api/library`` and its ``id``.",
+        "operationId": "create_manual_api_media_manual_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualBookIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualMediaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Manual",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/media/{media_id}": {
       "get": {
         "description": "Titles, genres, images, external ids, units and relations of one media item.\n\n``title`` follows the caller's title language; ``titles`` lists every stored title with its\nkind so the UI can show the alternates.",
@@ -14636,7 +15032,7 @@
     },
     "/api/media/{media_id}/refresh": {
       "post": {
-        "description": "Force-refresh one media item from its sources (no TTLs, no caches) and return it.",
+        "description": "Force-refresh one media item from its sources (no TTLs, no caches) and return it.\n\nBooks added by hand have no provider to ask, so they answer ``409``.",
         "operationId": "refresh_media_api_media__media_id__refresh_post",
         "parameters": [
           {
