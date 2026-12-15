@@ -104,3 +104,5 @@ URL map:
    `mediaTypes` and to `MEDIA_TYPES`; chips and prefetching follow.
 3. Register its routers and scheduler jobs on the `Module`, and mount them from `main.py`.
 4. Run `make openapi` if an API changed and document the module here.
+
+The Games module's screens (`/games/home`, `library`, `players`, `plays/new`, `:id`) are described in [games.md](games.md#ui); its nav entries are Home, Games, Players and Log play.

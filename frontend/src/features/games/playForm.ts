@@ -1,0 +1,138 @@
+import type { Play, PlayCreate, PlayResultIn } from "./api";
+import { toLocalInput } from "./format";
+
+/** One player's line in the play form; numbers stay strings until they are validated. */
+export interface Row {
+  playerId: number;
+  name: string;
+  score: string;
+  rank: string;
+  winner: boolean;
+}
+
+export interface PlayForm {
+  gameId: number | null;
+  playedAt: string;
+  duration: string;
+  location: string;
+  notes: string;
+  cooperative: boolean;
+  /** The shared outcome of a cooperative play. */
+  won: boolean;
+  rows: Row[];
+}
+
+export const emptyForm = (): PlayForm => ({
+  gameId: null,
+  playedAt: toLocalInput(new Date()),
+  duration: "",
+  location: "",
+  notes: "",
+  cooperative: false,
+  won: true,
+  rows: [],
+});
+
+const num = (s: string): number | null => (s.trim() === "" ? null : Number(s));
+
+export type WinnerBasis = "marked" | "rank" | "score" | "none";
+
+/**
+ * Who wins a competitive play, by the same rules as the server (docs/games.md): explicit marks,
+ * else the best (lowest) rank, else the highest score, else nobody. Used for the live preview.
+ */
+export function deriveWinners(rows: readonly Row[]): { ids: number[]; basis: WinnerBasis } {
+  const marked = rows.filter((r) => r.winner);
+  if (marked.length > 0) return { ids: marked.map((r) => r.playerId), basis: "marked" };
+  const ranked = rows.filter((r) => num(r.rank) !== null && Number.isFinite(num(r.rank)));
+  if (ranked.length > 0) {
+    const best = Math.min(...ranked.map((r) => num(r.rank)!));
+    return { ids: ranked.filter((r) => num(r.rank) === best).map((r) => r.playerId), basis: "rank" };
+  }
+  const scored = rows.filter((r) => num(r.score) !== null && Number.isFinite(num(r.score)));
+  if (scored.length > 0) {
+    const best = Math.max(...scored.map((r) => num(r.score)!));
+    return { ids: scored.filter((r) => num(r.score) === best).map((r) => r.playerId), basis: "score" };
+  }
+  return { ids: [], basis: "none" };
+}
+
+/** Messages that mirror the server's rules, so most mistakes are caught before the request. */
+export function validatePlay(f: PlayForm): string[] {
+  const errors: string[] = [];
+  if (f.gameId === null) errors.push("Choose a game.");
+  if (!f.playedAt || Number.isNaN(new Date(f.playedAt).getTime())) errors.push("Enter when the game was played.");
+  if (f.duration.trim() !== "") {
+    const d = Number(f.duration);
+    if (!Number.isInteger(d) || d < 0) errors.push("Duration must be a whole number of minutes.");
+  }
+  if (f.rows.length === 0) {
+    errors.push("A play needs at least one player.");
+    return errors;
+  }
+  const ids = f.rows.map((r) => r.playerId);
+  if (new Set(ids).size !== ids.length) errors.push("A player can only appear once in a play.");
+  for (const r of f.rows) {
+    if (r.score.trim() !== "" && !Number.isFinite(Number(r.score))) {
+      errors.push(`The score of ${r.name} must be a number.`);
+    }
+    if (!f.cooperative && r.rank.trim() !== "") {
+      const k = Number(r.rank);
+      if (!Number.isInteger(k) || k < 1) errors.push(`The rank of ${r.name} must be 1 or higher.`);
+    }
+  }
+  return errors;
+}
+
+/** The request body for a valid form. */
+export function toPayload(f: PlayForm): PlayCreate {
+  const explicit = !f.cooperative && f.rows.some((r) => r.winner);
+  const results: PlayResultIn[] = f.rows.map((r) => ({
+    player_id: r.playerId,
+    score: num(r.score),
+    rank: f.cooperative ? null : num(r.rank),
+    // Cooperative: everyone shares the outcome. Competitive: marks are sent only when someone is
+    // marked (all others false); otherwise the server derives the winner from ranks or scores.
+    is_winner: f.cooperative ? f.won : explicit ? r.winner : null,
+  }));
+  return {
+    game_id: f.gameId!,
+    played_at: new Date(f.playedAt).toISOString(),
+    duration_minutes: num(f.duration),
+    location: f.location.trim() || null,
+    notes: f.notes.trim() || null,
+    cooperative: f.cooperative,
+    results,
+  };
+}
+
+/** Form state for editing a stored play. */
+export function fromPlay(p: Play): PlayForm {
+  const rows: Row[] = p.results.map((r) => ({
+    playerId: r.player_id,
+    name: r.player_name,
+    score: r.score === null ? "" : String(r.score),
+    rank: r.rank === null ? "" : String(r.rank),
+    winner: r.is_winner,
+  }));
+  // When ranks or scores alone explain the stored winners, leave the marks off so that editing a
+  // score or rank keeps deciding the winner; otherwise the stored winners are explicit marks.
+  let shown = rows;
+  if (!p.cooperative) {
+    const stored = rows.filter((r) => r.winner).map((r) => r.playerId).sort();
+    const derived = deriveWinners(rows.map((r) => ({ ...r, winner: false })));
+    if (stored.length > 0 && derived.basis !== "none" && JSON.stringify([...derived.ids].sort()) === JSON.stringify(stored)) {
+      shown = rows.map((r) => ({ ...r, winner: false }));
+    }
+  }
+  return {
+    gameId: p.game_id,
+    playedAt: toLocalInput(new Date(p.played_at)),
+    duration: p.duration_minutes === null ? "" : String(p.duration_minutes),
+    location: p.location ?? "",
+    notes: p.notes ?? "",
+    cooperative: p.cooperative,
+    won: p.cooperative ? rows.every((r) => r.winner) : true,
+    rows: shown,
+  };
+}
