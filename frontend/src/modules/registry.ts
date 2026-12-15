@@ -6,6 +6,7 @@ import {
   GroupsIcon,
   HomeIcon,
   LibraryIcon,
+  PlusIcon,
   ReadIcon,
   SearchIcon,
   StatsIcon,
@@ -69,7 +70,12 @@ export const MODULES: readonly ModuleDef[] = [
     icon: GamesIcon,
     basePath: "/games",
     mediaTypes: [],
-    navItems: [{ to: "/home", label: "Home", icon: HomeIcon, group: "primary", tab: true }],
+    navItems: [
+      { to: "/home", label: "Home", icon: HomeIcon, group: "primary", tab: true },
+      { to: "/library", label: "Games", icon: GamesIcon, group: "primary", tab: true },
+      { to: "/players", label: "Players", icon: GroupsIcon, group: "primary", tab: true },
+      { to: "/plays/new", label: "Log play", icon: PlusIcon, group: "primary", tab: true },
+    ],
   },
 ];
 

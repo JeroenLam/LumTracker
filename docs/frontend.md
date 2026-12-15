@@ -71,7 +71,7 @@ breaking. Set `single: true` for a one-unit type (films): progress renders as
 ## Modules (routes and switcher)
 
 The app is three sections, each with its own URL prefix: `/watch/*` (anime, movies, series),
-`/read/*` (manga, books later) and `/games/*` (a placeholder until the board game issues).
+`/read/*` (manga, books later) and `/games/*` (the board game screens, see [Games](#games)).
 Watch and Read share the same screens (`mediaModuleRoutes` in `src/routes.tsx`: `home`,
 `library`, `search`, `discover`, `calendar`, `stats`, `groups`, `groups/:id`, `media/:id`); the
 module comes from the URL, so the same page component serves both. Settings, `/login`
@@ -112,11 +112,19 @@ and nav entries a module has; see [modules.md](modules.md#frontend).
   A module without saved settings uses the defaults.
 * **Debug panel** shows the active module and the enabled ones.
 
+## Games
+
+`src/features/games/` holds the Games module screens (`GamesHomePage`, `GamesLibraryPage`,
+`GamePage`, `PlayersPage`, `PlayFormPage`), `api.ts` (TanStack Query hooks, all keys under
+`["games"]`, every mutation invalidates them) and `playForm.ts` (form state, validation, winner
+preview, payload). Controls use `ui.ts` classes with a 2.75rem minimum height; the add-game flow is
+a `FormSheet` (inline on desktop, full-screen on mobile). Routes and behaviour: [games.md](games.md#ui).
+
 ## Navigation
 
 `src/layout/Shell.tsx` picks the chrome from the [UI mode](#mobile-mode): `DesktopShell` (below) or `MobileShell`. `DesktopShell` is a Sonarr-style layout: a fixed dark sidebar (220px, dark in both
 themes) with the logo, the primary entries (Home, Library, Groups, Search, Discover, Calendar,
-Stats; Games has only Home) from the current module's `navItems`, a [module switcher](#modules-routes-and-switcher) under the logo and Settings pinned at the bottom, and a slim header above the content with the section
+Stats; Games has Home, Games, Players, Log play) from the current module's `navItems`, a [module switcher](#modules-routes-and-switcher) under the logo and Settings pinned at the bottom, and a slim header above the content with the section
 name, theme toggle, user name and *Sign out* (local mode). The active entry has a coloured left
 accent bar and a highlighted background (`aria-current="page"`). A module's entries come from its
 `navItems` in `src/modules/registry.ts` (relative `to`, `label`, `icon`, `group` of `primary` or

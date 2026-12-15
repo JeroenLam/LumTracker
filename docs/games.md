@@ -2,8 +2,7 @@
 
 Board games are **not** `Media`. They have their own tables, all per user (see
 [modules.md](modules.md) and [architecture.md](architecture.md#modules)). This page describes the
-data model, the rules for plays and the REST API. There is no UI yet; it comes in a later issue of
-the modules epic.
+data model, the rules for plays, the REST API and the [UI](#ui). Statistics screens come in a later issue.
 
 Code: models in `lumtracker/models/games.py`, rules in `lumtracker/games/service.py`, the API in
 `lumtracker/games/router.py` and `schemas.py`, migration `0017_games`.
@@ -119,6 +118,33 @@ cooperative, created_at, updated_at, results: [{player_id, player_name, score, r
 team}], winners: [{player_id, player_name}]}`, results ordered by rank. A rule violation (no
 results, a player twice, rank below 1, a co-op without or with mixed outcome, ranks in a co-op) is
 a 422 with a message; an unknown or foreign `game_id` or `player_id` in a body is a 422 too.
+
+## UI
+
+Code: `frontend/src/features/games/`. Routes under `/games` (nav entries in `modules/registry.ts`;
+Home, Games, Players and Log play are mobile tabs):
+
+| Route | Screen |
+|---|---|
+| `/games/home` | Counts, "Log a play", the ten latest plays with winners |
+| `/games/library` | Games grid: search, sort (name, last played, most played, year), archived toggle, pagination (24), play count, last played, my wins; *Add game* |
+| `/games/:id` | Details, BGG link, play history, Log a play (game preselected), edit, archive/unarchive, refresh from BGG, delete (disabled with an explanation once the game has plays) |
+| `/games/players` | "Me" first; add, rename, colour, archive/unarchive, merge dialog, delete (only without plays). "Me" has no archive, merge or delete controls |
+| `/games/plays/new`, `/games/plays/:id/edit` | The play form (`?game=` and `?player=` preselect) |
+
+*Add game* offers a BoardGameGeek search (results flag expansions and "Already added") and a manual
+form. A 503 from BGG (no token, token rejected) shows the server's message and a button to the
+manual form. "Powered by BoardGameGeek" with a link is shown in the BGG search, on games with a
+`bgg_id` and on the games list when it shows such a game (required by BGG's terms, see
+[providers/bgg.md](providers/bgg.md)).
+
+The play form defaults to now and to the "me" player; players are added from the list or created
+inline. Each competitive row has score, rank and a *Winner* mark; a live line shows who wins by the
+rules above (marks, else best rank, else highest score). Marks are sent only when someone is marked;
+otherwise the server derives the winner. When editing, winners that ranks or scores already explain
+are not pinned as marks. Cooperative plays hide ranks and marks and show one *Won / Lost* choice.
+`playForm.ts` mirrors the server rules (a player, a game, no duplicates, rank 1 or higher, numeric
+scores); the server's 422 text is shown too.
 
 ## Future work
 

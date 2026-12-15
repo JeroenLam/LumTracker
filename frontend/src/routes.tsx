@@ -11,7 +11,11 @@ import { LegacyRedirect, MediaRedirect } from "@/modules/redirects";
 import { Shell } from "@/layout/Shell";
 import { AutomationPage } from "@/pages/AutomationPage";
 import { CalendarPage } from "@/pages/CalendarPage";
-import { GamesHomePage } from "@/pages/GamesHomePage";
+import { GamePage } from "@/features/games/GamePage";
+import { GamesHomePage } from "@/features/games/GamesHomePage";
+import { GamesLibraryPage } from "@/features/games/GamesLibraryPage";
+import { PlayersPage } from "@/features/games/PlayersPage";
+import { PlayFormPage } from "@/features/games/PlayFormPage";
 import { DiscoverPage } from "@/pages/DiscoverPage";
 import { HomePage } from "@/pages/HomePage";
 import { ImportExportPage } from "@/pages/ImportExportPage";
@@ -42,6 +46,11 @@ const mediaModuleRoutes: RouteObject[] = [
 const gamesRoutes: RouteObject[] = [
   { index: true, element: <Navigate to="home" replace /> },
   { path: "home", element: <GamesHomePage /> },
+  { path: "library", element: <GamesLibraryPage /> },
+  { path: "players", element: <PlayersPage /> },
+  { path: "plays/new", element: <PlayFormPage /> },
+  { path: "plays/:id/edit", element: <PlayFormPage /> },
+  { path: ":id", element: <GamePage /> },
   { path: "*", element: <NotFoundPage /> },
 ];
 

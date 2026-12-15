@@ -16,6 +16,12 @@ const home = {
     },
   },
 };
+const page = { items: [], total: 0, limit: 50, offset: 0 };
+const gamesEmpty = {
+  "GET /api/games": { status: 200, body: page },
+  "GET /api/games/plays": { status: 200, body: page },
+  "GET /api/games/players": { status: 200, body: { items: [] } },
+};
 const library = {
   "GET /api/library": { status: 200, body: { items: [], total: 0, limit: 24, offset: 0 } },
   "GET /api/library/stats": {
@@ -154,13 +160,19 @@ describe("old URLs redirect into a module", () => {
 });
 
 describe("module routes", () => {
-  it("shows the Games placeholder", async () => {
-    mockApi({ ...auth });
+  it("opens the Games home with its own navigation", async () => {
+    mockApi({ ...auth, ...gamesEmpty });
     renderApp("/games");
     expect(await screen.findByRole("heading", { name: "Games" })).toBeInTheDocument();
-    expect(screen.getByText(/coming soon/i)).toBeInTheDocument();
+    expect(await screen.findByText(/No plays yet/)).toBeInTheDocument();
     const nav = await sidebar();
-    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "Settings"]);
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual([
+      "Home",
+      "Games",
+      "Players",
+      "Log play",
+      "Settings",
+    ]);
   });
 
   it("gives Read the same screens as Watch, with its own links", async () => {
@@ -223,6 +235,7 @@ describe("module requests", () => {
     expect(urlsOf(fetchMock, "/api/calendar").at(-1)?.searchParams.get("module")).toBe("read");
     expect(urlsOf(fetchMock, "/api/feed/new").at(-1)?.searchParams.get("module")).toBe("read");
     second.unmount();
+    mockApi({ ...auth, ...library, ...gamesEmpty });
     renderApp("/games/home");
     await screen.findByRole("heading", { name: "Games" });
   });
@@ -259,7 +272,7 @@ describe("module switcher", () => {
     await waitFor(() => expect(readLastModule()).toBe("read"));
     expect(within(await sidebar()).getByRole("link", { name: "Library" })).toHaveAttribute("href", "/read/library");
     await userEvent.click(within(nav).getByRole("link", { name: "Games" }));
-    expect(router.state.location.pathname).toBe("/games/home");
+    expect(router.state.location.pathname).toBe("/games/library");
   });
 
   it("is also on global pages, opening the module's home or the same screen", async () => {
