@@ -41,6 +41,7 @@ from lumtracker.library.router import router as library_router
 from lumtracker.logging import configure_logging
 from lumtracker.media_api.router import router as media_router
 from lumtracker.middleware import RequestIdMiddleware
+from lumtracker.modules.router import router as modules_router
 from lumtracker.notifications import NotificationService
 from lumtracker.notifications.router import router as notifications_router
 from lumtracker.portability.jobs import ImportJobManager
@@ -154,6 +155,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(search_router)
     app.include_router(sources_router)
     app.include_router(preferences_router)
+    app.include_router(modules_router)
     app.include_router(discovery_router)
     app.include_router(media_router)
     app.include_router(watch_router)
