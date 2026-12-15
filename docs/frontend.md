@@ -118,13 +118,13 @@ and nav entries a module has; see [modules.md](modules.md#frontend).
 `GamePage`, `PlayersPage`, `PlayFormPage`), `api.ts` (TanStack Query hooks, all keys under
 `["games"]`, every mutation invalidates them) and `playForm.ts` (form state, validation, winner
 preview, payload). Controls use `ui.ts` classes with a 2.75rem minimum height; the add-game flow is
-a `FormSheet` (inline on desktop, full-screen on mobile). Routes and behaviour: [games.md](games.md#ui).
+a `FormSheet` (inline on desktop, full-screen on mobile). Routes and behaviour: [games.md](games.md#ui). The stats page (`GamesStatsPage`, `HeadToHead`, `StatsTables`) uses a shared `DataTable` that renders a sortable table on desktop and stacked cards with a *Sort by* select in mobile mode.
 
 ## Navigation
 
 `src/layout/Shell.tsx` picks the chrome from the [UI mode](#mobile-mode): `DesktopShell` (below) or `MobileShell`. `DesktopShell` is a Sonarr-style layout: a fixed dark sidebar (220px, dark in both
 themes) with the logo, the primary entries (Home, Library, Groups, Search, Discover, Calendar,
-Stats; Games has Home, Games, Players, Log play) from the current module's `navItems`, a [module switcher](#modules-routes-and-switcher) under the logo and Settings pinned at the bottom, and a slim header above the content with the section
+Stats; Games has Home, Games, Players, Log play, Stats) from the current module's `navItems`, a [module switcher](#modules-routes-and-switcher) under the logo and Settings pinned at the bottom, and a slim header above the content with the section
 name, theme toggle, user name and *Sign out* (local mode). The active entry has a coloured left
 accent bar and a highlighted background (`aria-current="page"`). A module's entries come from its
 `navItems` in `src/modules/registry.ts` (relative `to`, `label`, `icon`, `group` of `primary` or

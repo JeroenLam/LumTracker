@@ -1,0 +1,99 @@
+import { DataTable, type Column } from "./DataTable";
+import { formatDate } from "./format";
+import type { GameRow, PlayerRow } from "./statsApi";
+import { num, pct } from "./statsFormat";
+
+const date = (iso: string | null) => (iso ? formatDate(iso) : "–");
+const coop = (won: number, lost: number) => (won + lost === 0 ? "–" : `${won} won - ${lost} lost`);
+
+export function GamesTable({ rows, onPick }: { rows: GameRow[]; onPick: (id: number) => void }) {
+  const columns: Column<GameRow>[] = [
+    {
+      id: "name",
+      header: "Game",
+      primary: true,
+      sort: (g) => g.name.toLowerCase(),
+      render: (g) => (
+        <button
+          type="button"
+          onClick={() => onPick(g.game_id)}
+          aria-label={`Show stats for ${g.name} only`}
+          className="text-left text-brand-700 underline-offset-2 hover:underline dark:text-brand-500"
+        >
+          {g.name}
+          {g.archived && <span className="font-normal text-slate-500"> (archived)</span>}
+        </button>
+      ),
+    },
+    { id: "plays", header: "Plays", numeric: true, sort: (g) => g.plays, render: (g) => g.plays },
+    { id: "my", header: "My plays", numeric: true, sort: (g) => g.my_plays, render: (g) => g.my_plays },
+    { id: "wins", header: "Wins", numeric: true, sort: (g) => g.my_wins, render: (g) => g.my_wins },
+    { id: "losses", header: "Losses", numeric: true, sort: (g) => g.my_losses, render: (g) => g.my_losses },
+    { id: "draws", header: "Draws", numeric: true, sort: (g) => g.my_draws, render: (g) => g.my_draws },
+    { id: "rate", header: "Win rate", numeric: true, sort: (g) => g.my_win_rate, render: (g) => pct(g.my_win_rate) },
+    {
+      id: "score",
+      header: "Avg score (mine / all)",
+      numeric: true,
+      sort: (g) => g.my_average_score,
+      render: (g) =>
+        g.average_score === null && g.my_average_score === null
+          ? "–"
+          : `${num(g.my_average_score)} / ${num(g.average_score)}`,
+    },
+    { id: "coop", header: "Co-op", render: (g) => coop(g.cooperative_won, g.cooperative_lost) },
+    { id: "last", header: "Last played", sort: (g) => g.last_played_at, render: (g) => date(g.last_played_at) },
+    {
+      id: "opp",
+      header: "Top opponents",
+      render: (g) =>
+        g.opponents.length === 0
+          ? "–"
+          : g.opponents.map((o) => `${o.name} (${o.wins} ${o.wins === 1 ? "win" : "wins"})`).join(", "),
+    },
+  ];
+  return (
+    <DataTable
+      label="Stats per game"
+      columns={columns}
+      rows={rows}
+      rowKey={(g) => g.game_id}
+      defaultSort={{ id: "plays", dir: "desc" }}
+    />
+  );
+}
+
+export function PlayersTable({ rows }: { rows: PlayerRow[] }) {
+  const columns: Column<PlayerRow>[] = [
+    {
+      id: "name",
+      header: "Player",
+      primary: true,
+      sort: (p) => p.name.toLowerCase(),
+      render: (p) => (
+        <>
+          {p.name}
+          {p.is_me && <span className="font-normal text-slate-500"> (me)</span>}
+          {p.archived && <span className="font-normal text-slate-500"> (archived)</span>}
+        </>
+      ),
+    },
+    { id: "plays", header: "Plays", numeric: true, sort: (p) => p.plays, render: (p) => p.plays },
+    { id: "wins", header: "Wins", numeric: true, sort: (p) => p.wins, render: (p) => p.wins },
+    { id: "losses", header: "Losses", numeric: true, sort: (p) => p.losses, render: (p) => p.losses },
+    { id: "draws", header: "Draws", numeric: true, sort: (p) => p.draws, render: (p) => p.draws },
+    { id: "rate", header: "Win rate", numeric: true, sort: (p) => p.win_rate, render: (p) => pct(p.win_rate) },
+    { id: "rank", header: "Avg rank", numeric: true, sort: (p) => p.average_rank, render: (p) => num(p.average_rank) },
+    { id: "score", header: "Avg score", numeric: true, sort: (p) => p.average_score, render: (p) => num(p.average_score) },
+    { id: "coop", header: "Co-op", render: (p) => coop(p.cooperative_won, p.cooperative_lost) },
+  ];
+  return (
+    <DataTable
+      label="Stats per player"
+      columns={columns}
+      rows={rows}
+      rowKey={(p) => p.player_id}
+      defaultSort={{ id: "plays", dir: "desc" }}
+    />
+  );
+}

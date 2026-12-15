@@ -135,7 +135,24 @@ Home, Games, Players and Log play are mobile tabs):
 | `/games/library` | Games grid: search, sort (name, last played, most played, year), archived toggle, pagination (24), play count, last played, my wins; *Add game* |
 | `/games/:id` | Details, BGG link, play history, Log a play (game preselected), edit, archive/unarchive, refresh from BGG, delete (disabled with an explanation once the game has plays) |
 | `/games/players` | "Me" first; add, rename, colour, archive/unarchive, merge dialog, delete (only without plays). "Me" has no archive, merge or delete controls |
+| `/games/stats` | [Stats page](#stats-page): win/loss figures against you, per game and player, activity |
 | `/games/plays/new`, `/games/plays/:id/edit` | The play form (`?game=` and `?player=` preselect) |
+
+### Stats page
+
+`/games/stats` (`features/games/GamesStatsPage.tsx`, nav entry *Stats*, under *More* on mobile) shows
+`GET /api/games/stats` with `include_archived=true`. Filters live in the URL: `?year=` (Period, the
+API's `available_years` plus *All time*), `?game=` and `?player=` (opponent); *Clear filters* resets
+them. Sections: overview cards (plays, hours as `3h 15m`, my W-L-D with the win rate or a dash,
+cooperative record, most played game, undecided plays with an explanation); **Head to head** (one row
+per opponent: plays together, me - them - draws with "neither" in a tooltip, my and their win rate, a
+two-sided rate bar with text alternative, signed current streak in words and best streaks,
+cooperative record kept apart, last played; sortable by plays, win rates and last played, default
+plays descending; a row expands to the per-game split `games[]`); **By game** (sortable, a game name
+sets `?game=`); **Players**; **Activity** (plays per month with a year, per year otherwise, most
+played games, frequent opponents). With no plays the page invites you to log the first one; without a
+"me" player it says so and hides the personal figures. In mobile mode tables become stacked cards
+with a *Sort by* select and 2.75rem controls.
 
 *Add game* offers a BoardGameGeek search (results flag expansions and "Already added") and a manual
 form. A 503 from BGG (no token, token rejected) shows the server's message and a button to the

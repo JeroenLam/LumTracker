@@ -150,6 +150,35 @@ def test_head_to_head_bob_and_ordering(w: World) -> None:
     assert s["activity"]["frequent_opponents"][0]["plays"] == 10
 
 
+def test_head_to_head_per_game(w: World) -> None:
+    s = w.stats()
+    ann = h2h(s, "Ann")["games"]
+    # Azul holds the 8 competitive plays (4 mine, 1 hers, 2 draws, 1 neither); the 2 co-op plays
+    # are Pandemic (one won, one lost). Ordered by plays together.
+    assert [g["name"] for g in ann] == ["Azul", "Pandemic"]
+    az, pa = ann
+    assert (az["plays_together"], az["my_wins"], az["their_wins"], az["draws"], az["neither"]) == (
+        8,
+        4,
+        1,
+        2,
+        1,
+    )
+    assert (az["my_win_rate"], az["their_win_rate"]) == (0.5, 0.125)
+    assert (pa["plays_together"], pa["cooperative_won"], pa["cooperative_lost"]) == (2, 1, 1)
+    assert pa["my_win_rate"] is None
+    bob_games = {g["name"]: g for g in h2h(s, "Bob")["games"]}
+    # Azul: P9 me, P4 him, P11 draw; Brass: P6 undecided; Pandemic: P7 co-op won.
+    assert (bob_games["Azul"]["my_wins"], bob_games["Azul"]["their_wins"]) == (1, 1)
+    assert bob_games["Azul"]["draws"] == 1
+    assert bob_games["Brass"]["undecided"] == 1 and bob_games["Brass"]["my_win_rate"] is None
+    assert bob_games["Pandemic"]["cooperative_won"] == 1
+    # The per-game rows add up to the head-to-head totals.
+    for h in s["head_to_head"]:
+        assert sum(g["plays_together"] for g in h["games"]) == h["plays_together"]
+        assert sum(g["my_wins"] for g in h["games"]) == h["my_wins"]
+
+
 def test_by_game(w: World) -> None:
     s = w.stats()
     assert [g["name"] for g in s["by_game"]] == ["Azul", "Pandemic", "Brass"]

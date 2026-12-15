@@ -22,6 +22,7 @@ from lumtracker.games.stats_schemas import (
     GamesStatsOut,
     GameStats,
     HeadToHead,
+    HeadToHeadGame,
     MostPlayedGame,
     PlayerStats,
     StatsFilters,
@@ -202,7 +203,7 @@ async def games_stats(
         for opp, ps in together.items():
             if player_id is not None and player_id != me_id and opp != player_id:
                 continue
-            h2h.append(_head_to_head(me_id, opp, players[opp], ps))
+            h2h.append(_head_to_head(me_id, opp, players[opp], ps, games))
         h2h.sort(key=lambda h: (-h.plays_together, h.name.lower(), h.player_id))
 
     # --- by game ---------------------------------------------------------------------------
@@ -293,34 +294,63 @@ def _in(p: _Play, pid: int) -> bool:
     return any(r.player_id == pid for r in p.results)
 
 
-def _head_to_head(me: int, opp: int, pl: Player, plays: list[_Play]) -> HeadToHead:
+def _pair_outcome(p: _Play, me: int, opp: int) -> str:
+    """How one play split between me and ``opp`` (both took part): a ``counts`` key."""
+    if p.cooperative:
+        return "coop_won" if p.outcome(me) == COOP_WON else "coop_lost"
+    mine, theirs = p.outcome(me), p.outcome(opp)
+    if mine == UNDECIDED:
+        return "undecided"
+    i_won = mine in (WIN, DRAW)
+    they_won = theirs in (WIN, DRAW)
+    if i_won and they_won:
+        return "draws"
+    if i_won:
+        return "my_wins"
+    return "their_wins" if they_won else "neither"
+
+
+def _head_to_head(
+    me: int, opp: int, pl: Player, plays: list[_Play], games: dict[int, Game]
+) -> HeadToHead:
     """Head to head over ``plays`` (chronological, all with both players)."""
     counts: dict[str, int] = defaultdict(int)
     streak = best_me = best_them = 0  # streak > 0: I won the last n, < 0: they did
     for p in plays:
-        if p.cooperative:
-            counts["coop_won" if p.outcome(me) == COOP_WON else "coop_lost"] += 1
-            continue
-        mine, theirs = p.outcome(me), p.outcome(opp)
-        if mine == UNDECIDED:
-            counts["undecided"] += 1
-            continue  # skipped by streaks
-        i_won = mine in (WIN, DRAW)
-        they_won = theirs in (WIN, DRAW)
-        if i_won and they_won:
-            counts["draws"] += 1
-            streak = 0
-        elif i_won:
-            counts["my_wins"] += 1
+        outcome = _pair_outcome(p, me, opp)
+        counts[outcome] += 1
+        if outcome == "my_wins":
             streak = streak + 1 if streak > 0 else 1
             best_me = max(best_me, streak)
-        elif they_won:
-            counts["their_wins"] += 1
+        elif outcome == "their_wins":
             streak = streak - 1 if streak < 0 else -1
             best_them = max(best_them, -streak)
-        else:
-            counts["neither"] += 1
-            streak = 0
+        elif outcome in ("draws", "neither"):
+            streak = 0  # undecided and cooperative plays are skipped
+    by_game: dict[int, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    for p in plays:
+        by_game[p.game_id]["plays"] += 1
+        by_game[p.game_id][_pair_outcome(p, me, opp)] += 1
+    game_rows = []
+    for gid, c in by_game.items():
+        decided = c["my_wins"] + c["their_wins"] + c["draws"] + c["neither"]
+        game_rows.append(
+            HeadToHeadGame(
+                game_id=gid,
+                name=games[gid].name,
+                plays_together=c["plays"],
+                my_wins=c["my_wins"],
+                their_wins=c["their_wins"],
+                draws=c["draws"],
+                neither=c["neither"],
+                undecided=c["undecided"],
+                my_win_rate=_rate(c["my_wins"], decided),
+                their_win_rate=_rate(c["their_wins"], decided),
+                cooperative_won=c["coop_won"],
+                cooperative_lost=c["coop_lost"],
+            )
+        )
+    game_rows.sort(key=lambda g: (-g.plays_together, g.name.lower(), g.game_id))
     decided = counts["my_wins"] + counts["their_wins"] + counts["draws"] + counts["neither"]
     competitive = decided + counts["undecided"]
     coop = counts["coop_won"] + counts["coop_lost"]
@@ -345,6 +375,7 @@ def _head_to_head(me: int, opp: int, pl: Player, plays: list[_Play]) -> HeadToHe
         best_streak_me=best_me,
         best_streak_them=best_them,
         last_played_at=max(plays, key=lambda p: p.key).played_at if plays else None,
+        games=game_rows,
     )
 
 

@@ -6,6 +6,8 @@ Code: `lumtracker/games/stats.py` (logic) and `stats_schemas.py` (response). Oth
 never included. One query loads the (play, result) rows; the figures are computed in Python, so
 the number of SQL statements does not grow with the history.
 
+The UI is described in [games.md](games.md#stats-page).
+
 ## Query
 
 | Parameter | Meaning |
@@ -57,6 +59,9 @@ For each non-me player that shared at least one play with me (in the filtered se
   nor break it). `current_streak` is signed: `+n` = I won the last n in a row, `-n` = they did,
   `0` = the last decided play was a draw / "neither" or there is none. `best_streak_me` and
   `best_streak_them` are the longest runs.
+- `games`: the same split per game (`plays_together`, `my_wins`, `their_wins`, `draws`, `neither`,
+  `undecided`, both win rates, `cooperative_won` / `cooperative_lost`), ordered by plays together;
+  it adds up to the totals above and drives the expanded row of the stats page.
 - `last_played_at`: latest play together. Sorted by `plays_together` desc, then name.
 
 ### Other sections

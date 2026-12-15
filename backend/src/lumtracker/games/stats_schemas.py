@@ -41,6 +41,23 @@ class StatsTotals(BaseModel):
     cooperative_lost: int
 
 
+class HeadToHeadGame(BaseModel):
+    """Head to head in one game: the plays together split like :class:`HeadToHead`."""
+
+    game_id: int
+    name: str
+    plays_together: int
+    my_wins: int
+    their_wins: int
+    draws: int
+    neither: int
+    undecided: int
+    my_win_rate: float | None
+    their_win_rate: float | None
+    cooperative_won: int
+    cooperative_lost: int
+
+
 class HeadToHead(BaseModel):
     player_id: int
     name: str
@@ -62,6 +79,7 @@ class HeadToHead(BaseModel):
     best_streak_me: int
     best_streak_them: int
     last_played_at: datetime | None
+    games: list[HeadToHeadGame]
 
 
 class GameOpponent(BaseModel):
