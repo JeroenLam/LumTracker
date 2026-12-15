@@ -15,6 +15,7 @@ from lumtracker.models.enums import (
     TitleKind,
     UnitKind,
 )
+from lumtracker.models.games import Game, Play, Player, PlayResult
 from lumtracker.models.groups import LibraryGroup, LibraryGroupMember
 from lumtracker.models.integrations import (
     ConflictPolicy,
@@ -53,6 +54,7 @@ __all__ = [
     "CreatorKind",
     "CreditRole",
     "ExternalId",
+    "Game",
     "Genre",
     "ImageKind",
     "IntegrationInstance",
@@ -71,6 +73,9 @@ __all__ = [
     "MediaTitle",
     "MediaType",
     "MediaUnit",
+    "Play",
+    "PlayResult",
+    "Player",
     "ProgressSource",
     "RelationType",
     "ReleaseStatus",
