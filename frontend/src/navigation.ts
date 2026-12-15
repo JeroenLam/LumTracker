@@ -35,6 +35,7 @@ export interface SettingsTab {
 
 export const SETTINGS_TABS: readonly SettingsTab[] = [
   { to: "/settings/general", label: "General" },
+  { to: "/settings/sources", label: "Sources" },
   { to: "/settings/automation", label: "Automation" },
   { to: "/settings/import-export", label: "Import / export" },
   { to: "/settings/integrations", label: "Integrations", adminOnly: true },

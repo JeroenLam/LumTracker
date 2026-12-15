@@ -33,7 +33,7 @@ function job(over: Partial<RefreshJob> = {}): RefreshJob {
 const ok = (body: unknown): Mocked => ({ status: 200, body });
 
 async function openCard() {
-  renderApp("/settings/general");
+  renderApp("/settings/sources");
   return within(
     (await screen.findByRole("heading", { name: "Refresh source data" })).closest(
       "section",

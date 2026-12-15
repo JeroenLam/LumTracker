@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The app is now split into three sections with their own URLs: Watch (`/watch/*`: anime, movies, series), Read (`/read/*`: manga, books later) and Games (`/games`, a placeholder for now). Each has its own navigation, home, library, search, discover, calendar, stats and groups and only offers its own media types (Read shows only manga), and every request sends the module, so lists, counts, caches and prefetching are per module. The old URLs (`/library`, `/search`, `/groups/3`, ...) redirect to the last used module with query string and hash kept, and `/media/:id` to the module that owns the media's type. Settings, import / export, automation, integrations, login and setup stay global. See `docs/modules.md`.
+- Settings has a Sources tab (`/settings/sources`) between General and Automation. The provider on/off switches and the Test buttons moved there from General, grouped under Anime, Movies, Series, Manga and Books; a source that serves several types appears under each, with one switch. The "Refresh source data" card moved there too. General keeps Display, Modules and Streaming. The old `#sources` anchor on General redirects to the new tab, and `/settings/general` still works.
 - The library cookie (`lumtracker_library`) is now kept per module: Watch keeps the existing top-level fields (an old cookie keeps working), Read has its own sort, view, grouping, page size and hide-completed choices.
 
 ### Added
