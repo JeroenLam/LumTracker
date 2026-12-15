@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lumtracker.models import LibraryEntry, LibraryStatus, Media, MediaUnit, UnitKind, UnitProgress
+from lumtracker.modules import MediaScope, in_scope
 
 MAX_RANGE_DAYS = 62
 
@@ -60,11 +61,11 @@ def range_bounds(start: date, end: date) -> tuple[datetime, datetime]:
 
 
 async def releases(
-    session: AsyncSession, user_id: int, start: date, end: date
+    session: AsyncSession, user_id: int, start: date, end: date, scope: MediaScope = None
 ) -> list[CalendarRow]:
     """Units with a ``released_at`` in the range for media in the user's library."""
     lo, hi = range_bounds(start, end)
-    return await releases_between(session, user_id, lo, hi)
+    return await releases_between(session, user_id, lo, hi, scope=scope)
 
 
 async def releases_between(
@@ -74,10 +75,12 @@ async def releases_between(
     hi: datetime,
     *,
     statuses: Collection[LibraryStatus] | None = None,
+    scope: MediaScope = None,
 ) -> list[CalendarRow]:
     """Units released in ``[lo, hi)`` for media in the user's library (no span limit).
 
-    ``statuses`` restricts the entries considered (default: every status).
+    ``statuses`` restricts the entries considered (default: every status); ``scope`` (a module's
+    media types) leaves out media of other types.
     """
     stmt = (
         select(MediaUnit, Media, UnitProgress.unit_id.is_not(None))
@@ -87,7 +90,11 @@ async def releases_between(
             UnitProgress,
             (UnitProgress.entry_id == LibraryEntry.id) & (UnitProgress.unit_id == MediaUnit.id),
         )
-        .where(MediaUnit.released_at >= lo, MediaUnit.released_at < hi)
+        .where(
+            MediaUnit.released_at >= lo,
+            MediaUnit.released_at < hi,
+            in_scope(Media.media_type, scope),
+        )
         .order_by(MediaUnit.released_at, Media.title, MediaUnit.season_number, MediaUnit.number)
     )
     if statuses is not None:
@@ -95,7 +102,9 @@ async def releases_between(
     return [CalendarRow(u, m, bool(c)) for u, m, c in (await session.execute(stmt)).all()]
 
 
-async def new_units(session: AsyncSession, user_id: int, since: datetime, limit: int) -> Feed:
+async def new_units(
+    session: AsyncSession, user_id: int, since: datetime, limit: int, scope: MediaScope = None
+) -> Feed:
     """Units announced after ``since`` that appeared after the user began tracking the media.
 
     Back catalogue (stamped as announced when an item is first imported or later added) is
@@ -108,6 +117,7 @@ async def new_units(session: AsyncSession, user_id: int, since: datetime, limit:
         .where(
             MediaUnit.announced_at > as_utc(since),
             MediaUnit.first_seen_at >= LibraryEntry.created_at,
+            in_scope(Media.media_type, scope),
         )
         .order_by(MediaUnit.announced_at.desc(), MediaUnit.number)
     )

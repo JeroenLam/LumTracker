@@ -149,6 +149,11 @@ def test_plain_library_and_home_query_count_is_flat(auth_client: TestClient) -> 
         "/api/home",
         "/api/stats",
         "/api/stats?type=anime&year=2001",
+        "/api/library?limit=50&module=watch",
+        "/api/library/stats?module=read&type=manga",
+        "/api/home?module=watch",
+        "/api/stats?module=watch",
+        "/api/library?module=games",
     ]
     populate(auth_client, groups=3)
     few = [statements_for(auth_client, p) for p in paths]

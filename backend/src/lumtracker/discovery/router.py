@@ -20,6 +20,7 @@ from lumtracker.discovery.service import (
     SourceNotFound,
 )
 from lumtracker.models import MediaType, User
+from lumtracker.modules import ModuleScope, narrow
 from lumtracker.preferences.deps import TitlePreference
 from lumtracker.preferences.service import localized_titles
 from lumtracker.providers import DiscoveryKind, Season, season_of
@@ -98,6 +99,7 @@ async def discover(
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(current_user)],
     language: TitlePreference,
+    scope: ModuleScope,
     kind: Annotated[DiscoverKind, Query(description="Which list to build")],
     type: Annotated[MediaType | None, Query(description="Restrict to one media type")] = None,  # noqa: A002
     season: Annotated[Season | None, Query(description="Seasonal only; default: current")] = None,
@@ -123,7 +125,13 @@ async def discover(
             raise HTTPException(422, "Give exactly one of entry_id or media_id for kind=because")
         try:
             report = await service.because(
-                session, user.id, entry_id=entry_id, media_id=media_id, limit=limit, disabled=off
+                session,
+                user.id,
+                entry_id=entry_id,
+                media_id=media_id,
+                limit=limit,
+                disabled=off,
+                scope=scope,
             )
         except SourceNotFound:
             raise HTTPException(404, "No such library entry or media") from None
@@ -139,6 +147,13 @@ async def discover(
     elif season is not None or year is not None:
         raise HTTPException(422, "season and year are only used with kind=seasonal")
     report = await service.discover(
-        session, user.id, list_kind, type, season=season, year=year, limit=limit, disabled=off
+        session,
+        user.id,
+        list_kind,
+        narrow(scope, type),
+        season=season,
+        year=year,
+        limit=limit,
+        disabled=off,
     )
     return await DiscoverOut.build(session, language, kind, report, season, year)

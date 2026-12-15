@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.models import MediaType, User
+from lumtracker.modules import ModuleScope
 from lumtracker.preferences.deps import TitlePreference
 from lumtracker.stats import service
 
@@ -98,6 +99,7 @@ async def get_stats(
     session: DbSession,
     user: CurrentUser,
     language: TitlePreference,
+    scope: ModuleScope,
     year: Annotated[
         int | None, Query(ge=1900, le=2200, description="Limit to this calendar year (UTC)")
     ] = None,
@@ -106,7 +108,7 @@ async def get_stats(
     ] = None,
 ) -> UserStatsOut:
     """Statistics of the signed-in user's library, all time or for one ``year`` (with a recap)."""
-    s = await service.compute(session, user.id, year, language, type)
+    s = await service.compute(session, user.id, year, language, type, scope)
     return UserStatsOut(
         year=s.year,
         media_type=MediaType(s.media_type) if s.media_type else None,

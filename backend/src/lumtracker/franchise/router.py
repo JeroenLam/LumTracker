@@ -17,6 +17,7 @@ from lumtracker.library.released import units_out_for
 from lumtracker.library.router import EntryOut, MediaSummary, attach_derived
 from lumtracker.library.service import LibraryFilter, SortKey
 from lumtracker.models import LibraryStatus, Media, MediaType, User
+from lumtracker.modules import ModuleScope, narrow
 from lumtracker.preferences.deps import TitlePreference
 from lumtracker.preferences.service import localized_titles
 
@@ -136,6 +137,7 @@ async def list_library_franchises(
     session: DbSession,
     user: CurrentUser,
     language: TitlePreference,
+    scope: ModuleScope,
     media_type: MediaType | None = None,
     status: LibraryStatus | None = None,
     hide_completed: Annotated[
@@ -159,7 +161,18 @@ async def list_library_franchises(
     entries, _ = await library_service.list_entries(
         session,
         user.id,
-        LibraryFilter(media_type, status, genre, q, sort, desc, None, 0, language, hide_completed),
+        LibraryFilter(
+            narrow(scope, media_type),
+            status,
+            genre,
+            q,
+            sort,
+            desc,
+            None,
+            0,
+            language,
+            hide_completed,
+        ),
     )
     groups = await service.group_entries(session, entries)
     page = groups[offset : offset + limit]

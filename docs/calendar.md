@@ -5,6 +5,8 @@ Times are always UTC ISO 8601; the client converts to its own time zone.
 
 ## `GET /api/calendar?start=YYYY-MM-DD&end=YYYY-MM-DD`
 
+Both `GET /api/calendar` and `GET /api/feed/new` take an optional `module` (`watch`, `read`, `games`) that leaves out media of other modules; see [Module-scoped APIs](modules.md#module-scoped-apis).
+
 Units whose `MediaUnit.released_at` lies in `[start 00:00Z, end+1 day 00:00Z)` for media in
 the user's library, ordered by release time. `start` and `end` are inclusive UTC dates; the
 range may span at most 62 days (`422` beyond, or when `end < start`). Because the client groups

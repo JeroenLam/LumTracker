@@ -9,6 +9,7 @@
 |-----------|---------|
 | `year`    | Optional calendar year (UTC, 1900-2200). Omit for all time. |
 | `type`    | Optional media type (`anime`, `manga`, `movie`, `series`). Scopes every figure below (totals, activity, statuses, media types, genres, studios, authors, scores, years, recap) to that type. Omit for the whole library. |
+| `module`  | Optional (`watch`, `read`, `games`). Scopes **everything**, `categories` and the `media_types` counts included, to the module's media types (see [Module-scoped APIs](modules.md#module-scoped-apis)). A `type` outside the module gives an empty result. |
 
 ## Response
 

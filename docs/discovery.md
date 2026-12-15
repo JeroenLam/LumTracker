@@ -32,6 +32,7 @@ A provider without the capability keeps working for search and details; it is no
 |---|---|
 | `kind` (required) | `seasonal`, `trending`, `popular` or `because` |
 | `type` | Restrict to one media type (not used by `because`, which follows the source work) |
+| `module` | `watch`, `read` or `games`: only that module's media types (for `because`: nothing is asked when the source work is outside it). See [Module-scoped APIs](modules.md#module-scoped-apis) |
 | `season`, `year` | `seasonal` only; default: the current season and year |
 | `entry_id` or `media_id` | `because` only; exactly one of them. `entry_id` is one of *your* library entries. |
 | `limit` | 1-50 (default 20) |

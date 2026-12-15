@@ -206,6 +206,30 @@ def test_search_all_types(setup: TestClient) -> None:
     assert set(names(body)) == {"anilist", "jikan", "mangadex"}
 
 
+def test_search_module_scopes_types_and_providers(setup: TestClient) -> None:
+    def get(**q: str) -> dict[str, Any]:
+        r = setup.get("/api/search", params={"q": "frieren", **q})
+        assert r.status_code == 200, r.text
+        return dict(r.json())
+
+    watch = get(module="watch")
+    assert {(x["media_type"], x["title"]) for x in watch["results"]} == {
+        ("anime", "Frieren"),
+        ("anime", "Cowboy Bebop"),
+    }
+    assert set(names(watch)) == {"anilist", "jikan"}  # MangaDex serves nothing of Watch
+    read = get(module="read")
+    assert [(x["media_type"], x["title"]) for x in read["results"]] == [("manga", "Frieren")]
+    assert set(names(read)) == {"anilist", "jikan", "mangadex"}
+    # `type` inside the module narrows further; outside it nothing is asked.
+    assert {x["media_type"] for x in get(module="watch", type="anime")["results"]} == {"anime"}
+    outside = get(module="watch", type="manga")
+    assert outside["results"] == [] and outside["providers"] == []
+    # Games has no media types: an empty, successful search.
+    games = get(module="games")
+    assert games["results"] == [] and games["providers"] == [] and games["message"] is None
+
+
 def test_partial_failure(setup: TestClient, world: World) -> None:
     world.broken.add("jikan")
     world.crash.add("mangadex")

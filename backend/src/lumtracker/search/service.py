@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from lumtracker.aggregation.matching import canonical_namespace, group_search_results
 from lumtracker.config import AggregationSettings
 from lumtracker.models import ExternalId, LibraryEntry, MediaType
+from lumtracker.modules import MediaScope, types_in_scope
 from lumtracker.providers import MetadataProvider, ProviderError, ProviderRegistry, SearchResult
 from lumtracker.titles import TitleLanguage, display_title
 
@@ -88,9 +89,10 @@ def disabled_report(provider: MetadataProvider) -> ProviderReport:
     return ProviderReport(provider.name, provider.display_name, ProviderStatus.DISABLED)
 
 
-def all_disabled_message(media_type: MediaType | None) -> str:
+def all_disabled_message(media_types: MediaScope) -> str:
     """Explain an empty result caused by the user's own source choices."""
-    scope = f"for {media_type.value}" if media_type else "for this search"
+    one = media_types[0] if media_types is not None and len(media_types) == 1 else None
+    scope = f"for {one.value}" if one else "for this search"
     return f"All sources {scope} are turned off. Turn one on in Settings to search."
 
 
@@ -125,18 +127,24 @@ class SearchService:
         session: AsyncSession,
         user_id: int,
         query: str,
-        media_type: MediaType | None = None,
+        media_types: MediaScope = None,
         *,
         limit: int = 20,
         disabled: frozenset[str] = frozenset(),
         only: frozenset[str] | None = None,
     ) -> SearchReport:
-        """Search all enabled providers (for ``media_type``, or every type they serve).
+        """Search all enabled providers (for ``media_types``, or every type they serve).
+
+        ``media_types=()`` (a module without media types) asks no provider.
 
         ``disabled`` are the user's turned-off sources: skipped and reported as ``disabled``.
         ``only`` restricts this one request to the named providers (those not turned off).
         """
-        candidates = self._registry.enabled(media_type)
+        candidates = [
+            p
+            for p in self._registry.enabled()
+            if media_types is None or types_in_scope(p.capabilities.media_types, media_types)
+        ]
         priority = {p.name: i for i, p in enumerate(candidates)}
         if only is not None:
             candidates = [p for p in candidates if p.name in only]
@@ -145,9 +153,7 @@ class SearchService:
         calls = [
             (p, t)
             for p in providers
-            for t in sorted(
-                [media_type] if media_type else p.capabilities.media_types, key=lambda m: m.value
-            )
+            for t in types_in_scope(p.capabilities.media_types, media_types)
         ]
         results = await asyncio.gather(*(self._call(p, query, t, limit) for p, t in calls))
 
@@ -162,7 +168,7 @@ class SearchService:
             report.providers.append(summarise(p, per_provider[p.name]))
         report.providers.extend(skipped)
         if skipped and not providers:
-            report.message = all_disabled_message(media_type)
+            report.message = all_disabled_message(media_types)
 
         for t in sorted(by_type, key=lambda m: m.value):
             ranked = [h for _, _, h in sorted(by_type[t], key=lambda x: (x[0], x[1]))]

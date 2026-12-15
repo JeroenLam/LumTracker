@@ -545,6 +545,8 @@ export interface paths {
         /**
          * Get Home
          * @description The signed-in user's home page: continue, new since last visit, coming up, planned.
+         *
+         *     With ``module`` every section (and ``entry_count``) only covers that module's media types.
          */
         get: operations["get_home_api_home_get"];
         put?: never;
@@ -1300,7 +1302,8 @@ export interface paths {
          *
          *     Providers the user turned off (Settings, Sources) are skipped and listed with status
          *     ``disabled``. ``providers`` narrows a single request further (unknown names: 422); it
-         *     can never re-enable a source the user turned off.
+         *     can never re-enable a source the user turned off. ``module`` restricts the search to that
+         *     module's media types; a ``type`` outside it gives no results (and no provider is asked).
          */
         get: operations["search_api_search_get"];
         put?: never;
@@ -4222,6 +4225,8 @@ export interface operations {
                 start: string;
                 /** @description Last day (UTC), inclusive */
                 end: string;
+                /** @description Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422. */
+                module?: "watch" | "read" | "games";
             };
             header?: never;
             path?: never;
@@ -4355,6 +4360,8 @@ export interface operations {
                 /** @description Because: a media id */
                 media_id?: number | null;
                 limit?: number;
+                /** @description Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422. */
+                module?: "watch" | "read" | "games";
             };
             header?: never;
             path?: never;
@@ -4408,6 +4415,8 @@ export interface operations {
                 /** @description Only units announced after this instant */
                 since: string;
                 limit?: number;
+                /** @description Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422. */
+                module?: "watch" | "read" | "games";
             };
             header?: never;
             path?: never;
@@ -4502,6 +4511,8 @@ export interface operations {
                 descending?: boolean | null;
                 limit?: number;
                 offset?: number;
+                /** @description Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422. */
+                module?: "watch" | "read" | "games";
             };
             header?: never;
             path?: never;
@@ -4824,6 +4835,8 @@ export interface operations {
                 /** @description Units announced after this instant (default 7 days) */
                 since?: string | null;
                 planned_limit?: number;
+                /** @description Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422. */
+                module?: "watch" | "read" | "games";
             };
             header?: never;
             path?: never;
@@ -5360,6 +5373,8 @@ export interface operations {
                 descending?: boolean | null;
                 limit?: number;
                 offset?: number;
+                /** @description Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422. */
+                module?: "watch" | "read" | "games";
             };
             header?: never;
             path?: never;
@@ -5434,6 +5449,8 @@ export interface operations {
                 descending?: boolean | null;
                 limit?: number;
                 offset?: number;
+                /** @description Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422. */
+                module?: "watch" | "read" | "games";
             };
             header?: never;
             path?: never;
@@ -5521,6 +5538,8 @@ export interface operations {
                 type?: components["schemas"]["MediaType"] | null;
                 /** @description Count the per-type numbers (`by_type`) of this status only. */
                 status?: components["schemas"]["LibraryStatus"] | null;
+                /** @description Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422. */
+                module?: "watch" | "read" | "games";
             };
             header?: never;
             path?: never;
@@ -6180,6 +6199,8 @@ export interface operations {
                 limit?: number;
                 /** @description Comma-separated provider names to restrict this request to */
                 providers?: string | null;
+                /** @description Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422. */
+                module?: "watch" | "read" | "games";
             };
             header?: never;
             path?: never;
@@ -6303,6 +6324,8 @@ export interface operations {
                 year?: number | null;
                 /** @description Limit every figure to this media type */
                 type?: components["schemas"]["MediaType"] | null;
+                /** @description Only this module's media types (`watch`, `read` or `games`). Combined with `type`, a type outside the module gives an empty result. Unknown: 422. */
+                module?: "watch" | "read" | "games";
             };
             header?: never;
             path?: never;

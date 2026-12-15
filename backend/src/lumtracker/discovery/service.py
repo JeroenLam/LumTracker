@@ -31,6 +31,7 @@ from lumtracker.aggregation.matching import (
 from lumtracker.config import AggregationSettings
 from lumtracker.franchise.service import franchise_members
 from lumtracker.models import ExternalId, LibraryEntry, Media, MediaTitle, MediaType
+from lumtracker.modules import MediaScope, types_in_scope
 from lumtracker.providers import (
     DiscoveryKind,
     MetadataProvider,
@@ -127,7 +128,7 @@ class DiscoveryService:
         session: AsyncSession,
         user_id: int,
         kind: DiscoveryKind,
-        media_type: MediaType | None = None,
+        media_types: MediaScope = None,
         *,
         season: Season | None = None,
         year: int | None = None,
@@ -141,8 +142,8 @@ class DiscoveryService:
         fetch_limit = _fetch_limit(limit)
         calls: list[tuple[MetadataProvider, MediaType, Fetch, tuple[object, ...]]] = []
         skipped: dict[str, MetadataProvider] = {}
-        for provider in self._registry.enabled(media_type):
-            for mtype in _types(provider, media_type):
+        for provider in self._registry.enabled():
+            for mtype in types_in_scope(provider.capabilities.media_types, media_types):
                 if not provider.can_discover(kind, mtype):
                     continue
                 if provider.name in disabled:
@@ -167,17 +168,20 @@ class DiscoveryService:
         media_id: int | None = None,
         limit: int = 20,
         disabled: frozenset[str] = frozenset(),
+        scope: MediaScope = None,
     ) -> DiscoverReport:
         """Recommendations similar to one work, given a library entry id or a media id.
 
         Raises :class:`SourceNotFound` when the entry (of this user) or media does not exist.
+        With a ``scope`` that does not contain the work's type nothing is asked (an empty list).
         """
         source = await self._source(session, user_id, entry_id, media_id)
         refs = await self._external_ids(session, source)
         fetch_limit = _fetch_limit(limit)
         calls: list[tuple[MetadataProvider, MediaType, Fetch, tuple[object, ...]]] = []
         skipped: list[MetadataProvider] = []
-        for provider in self._registry.enabled(source.media_type):
+        in_scope_ = scope is None or source.media_type in scope
+        for provider in self._registry.enabled(source.media_type) if in_scope_ else ():
             if not provider.capabilities.has_recommendations:
                 continue
             external_id = refs.get(canonical_namespace(provider.name))
@@ -343,9 +347,3 @@ async def _tracked_titles(session: AsyncSession, media_ids: set[int]) -> set[tup
 
 def _fetch_limit(limit: int) -> int:
     return min(MAX_FETCH, max(limit, limit * OVERFETCH))
-
-
-def _types(provider: MetadataProvider, media_type: MediaType | None) -> list[MediaType]:
-    if media_type is not None:
-        return [media_type]
-    return sorted(provider.capabilities.media_types, key=lambda m: m.value)
