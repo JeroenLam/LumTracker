@@ -6,5 +6,7 @@ export { moduleOfPath } from "./registry";
 export { ModuleRoute } from "./ModuleRoute";
 export { LegacyRedirect, MediaRedirect } from "./redirects";
 export { ModuleSwitcher } from "./ModuleSwitcher";
-export { useCurrentModule, useDefaultModule, useModulePath, switchTarget } from "./useCurrentModule";
+export { useCurrentModule, useDefaultModule, useModulePath, moduleHome, switchTarget } from "./useCurrentModule";
+export { START_PAGE_KEY, readStartPage, useStartPage, writeStartPage } from "./startPage";
+export type { StartPage } from "./startPage";
 export { LAST_MODULE_KEY, readLastModule, writeLastModule } from "./last";

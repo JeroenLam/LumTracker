@@ -163,7 +163,7 @@ describe("module routes", () => {
   it("opens the Games home with its own navigation", async () => {
     mockApi({ ...auth, ...gamesEmpty });
     renderApp("/games");
-    expect(await screen.findByRole("heading", { name: "Games" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
     expect(await screen.findByText(/No plays yet/)).toBeInTheDocument();
     const nav = await sidebar();
     expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual([
@@ -238,7 +238,7 @@ describe("module requests", () => {
     second.unmount();
     mockApi({ ...auth, ...library, ...gamesEmpty });
     renderApp("/games/home");
-    await screen.findByRole("heading", { name: "Games" });
+    await screen.findByRole("heading", { name: "Home" });
   });
 
   it("keeps the caches of two modules apart", async () => {
@@ -264,16 +264,16 @@ describe("module switcher", () => {
     expect(within(nav).getByRole("link", { name: "Read" })).not.toHaveAttribute("aria-current");
   });
 
-  it("switches to the same screen of the other module and remembers it", async () => {
+  it("opens the home of the other module and remembers it", async () => {
     mockApi({ ...auth, ...library });
     const { router } = renderApp("/watch/library");
     const nav = await switcher();
     await userEvent.click(within(nav).getByRole("link", { name: "Read" }));
-    expect(router.state.location.pathname).toBe("/read/library");
+    expect(router.state.location.pathname).toBe("/read/home");
     await waitFor(() => expect(readLastModule()).toBe("read"));
     expect(within(await sidebar()).getByRole("link", { name: "Library" })).toHaveAttribute("href", "/read/library");
     await userEvent.click(within(nav).getByRole("link", { name: "Games" }));
-    expect(router.state.location.pathname).toBe("/games/library");
+    expect(router.state.location.pathname).toBe("/games/home");
   });
 
   it("is also on global pages, opening the module's home or the same screen", async () => {
@@ -294,7 +294,7 @@ describe("module switcher", () => {
     await userEvent.click(within(tabs).getByRole("button", { name: "More" }));
     const sheet = screen.getByRole("dialog", { name: "More" });
     await userEvent.click(within(sheet).getByRole("link", { name: "Read" }));
-    expect(router.state.location.pathname).toBe("/read/library");
+    expect(router.state.location.pathname).toBe("/read/home");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(within(await sidebar()).getByRole("link", { name: "Library" })).toHaveAttribute("href", "/read/library");
   });

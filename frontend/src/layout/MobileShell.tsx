@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Sheet } from "@/components/Sheet";
+import { GlobalSearch } from "@/features/search/GlobalSearch";
 import { ModuleSwitcher } from "@/modules/ModuleSwitcher";
 import { useCurrentModule } from "@/modules/useCurrentModule";
 import { NAV_ITEMS } from "@/navigation";
@@ -69,9 +70,10 @@ export function MobileShell() {
               <BackIcon />
             </button>
           )}
-          <p className={`min-w-0 flex-1 truncate text-base font-semibold ${topLevel ? "pl-2" : ""}`}>
+          <p className={`max-w-[32%] min-w-0 shrink truncate text-base font-semibold ${topLevel ? "pl-2" : ""}`}>
             {current?.label ?? "LumTracker"}
           </p>
+          <GlobalSearch variant="topbar" />
           <button
             type="button"
             onClick={toggle}

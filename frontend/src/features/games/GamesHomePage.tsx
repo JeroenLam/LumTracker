@@ -7,7 +7,10 @@ import { useGames, usePlayers, usePlays } from "./api";
 import { PlayItem } from "./PlayItem";
 import { card, primary } from "./ui";
 
-/** The Games landing page: counts, a quick "Log a play" and the latest plays with their winners. */
+/**
+ * The Games module home (`/games/home`), laid out like the Watch and Read homes: the page title,
+ * the module's counts, the quick "Log a play" action and the latest plays with their winners.
+ */
 export function GamesHomePage() {
   const mp = useModulePath();
   const plays = usePlays({ limit: 10 });
@@ -31,7 +34,7 @@ export function GamesHomePage() {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <PageTitle>Games</PageTitle>
+        <PageTitle>Home</PageTitle>
         <Link to={mp("/plays/new")} className={`${primary} ml-auto`}>
           Log a play
         </Link>
@@ -41,7 +44,12 @@ export function GamesHomePage() {
         {count("Players", players.data?.length, "/players")}
         {count("Plays", plays.data?.total)}
       </div>
-      <h2 className="text-lg font-semibold">Recent plays</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">Recent plays</h2>
+        <Link to={mp("/stats")} className="text-sm text-brand-600 underline dark:text-brand-500">
+          Stats
+        </Link>
+      </div>
       {plays.isPending ? (
         <Spinner label="Loading plays" />
       ) : plays.isError ? (

@@ -387,6 +387,8 @@ describe("log a play", () => {
     expect(body(api.calls, "PATCH /api/games/plays/5")).toMatchObject({ location: "Park", game_id: 10 });
 
     await router.navigate("/games/plays/5/edit");
+    // Wait for the form to settle (its loading guard can swap it once more after a save).
+    await screen.findByRole("list", { name: "Players in this play" });
     await userEvent.click(await screen.findByRole("button", { name: "Delete play" }));
     await waitFor(() => expect(api.calls.some((c) => c.key === "DELETE /api/games/plays/5")).toBe(true));
   });

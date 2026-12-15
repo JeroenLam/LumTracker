@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, type Schema } from "@/api/client";
 import { useUpdateEntry } from "@/features/library/api";
 import { useCurrentModule } from "@/modules/useCurrentModule";
+import type { ModuleId } from "@/modules/registry";
 
 export type Home = Schema["HomeOut"];
 export type ContinueItem = Schema["ContinueItem"];
@@ -12,13 +13,17 @@ export type ContinueItem = Schema["ContinueItem"];
  */
 const KEY = ["library", "home"] as const;
 
-/** Everything on the home page; `since` is the "last visit" marker for the new-releases feed. */
-export function useHome(since: string) {
-  const module = useCurrentModule().id;
+/** The home data of one module (the hub asks for each module's own). */
+export function useModuleHome(module: ModuleId, since: string) {
   return useQuery({
     queryKey: [...KEY, module, since],
     queryFn: async () => unwrap(await api.GET("/api/home", { params: { query: { since, module } } })),
   });
+}
+
+/** Everything on the home page; `since` is the "last visit" marker for the new-releases feed. */
+export function useHome(since: string) {
+  return useModuleHome(useCurrentModule().id, since);
 }
 
 /**
