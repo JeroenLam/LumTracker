@@ -29,7 +29,8 @@ def snapshot(db: Path) -> dict[str, Any]:
     return {
         "play_fk": foreign_keys(db, "play"),
         "play_indexes": index_names(db, "play"),
-        "game_indexes": index_names(db, "game"),
+        # uq_game_user_steam is added by 0022 (issue #92), so it is not part of 0021's snapshot.
+        "game_indexes": index_names(db, "game") - {"uq_game_user_steam"},
         "play_group_indexes": index_names(db, "play_group"),
     }
 

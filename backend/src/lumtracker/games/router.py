@@ -50,6 +50,9 @@ from lumtracker.games.schemas import (
     PlayResultOut,
     PlayUpdate,
     PlayWinnerOut,
+    SteamAdd,
+    SteamSearchHit,
+    SteamSearchOut,
 )
 from lumtracker.games.service import GamesError, ResultInput
 from lumtracker.games.stats import games_stats
@@ -62,6 +65,9 @@ from lumtracker.providers import (
     ProviderUnavailable,
     RateLimited,
 )
+from lumtracker.providers.client import bypass_caches
+from lumtracker.providers.sources.steam import STEAM_PROVIDER, SteamAppDetails, SteamProvider
+from lumtracker.sources.service import disabled_providers
 
 router = APIRouter(prefix="/api/games", tags=["games"])
 
@@ -103,6 +109,35 @@ def _provider_http(exc: ProviderError) -> HTTPException:
     if isinstance(exc, ProviderUnavailable):
         return HTTPException(502, f"BoardGameGeek is unavailable: {exc}")
     return HTTPException(502, f"BoardGameGeek failed: {exc}")
+
+
+def _steam_http(exc: ProviderError) -> HTTPException:
+    """Steam failures: 404 unknown app, 503 switched off, 429 rate limit, 502 anything else."""
+    if isinstance(exc, NotFound):
+        return HTTPException(404, "Not found on Steam")
+    if isinstance(exc, ProviderConfigError):
+        return HTTPException(503, str(exc))
+    if isinstance(exc, RateLimited):
+        return HTTPException(429, "Steam is rate limiting requests; try again shortly")
+    if isinstance(exc, ProviderUnavailable):
+        return HTTPException(502, f"Steam is unavailable: {exc}")
+    return HTTPException(502, f"Steam failed: {exc}")
+
+
+async def _steam_source(request: Request, session: AsyncSession, user: User) -> SteamProvider:
+    """The Steam source, or 503 when the server or this user has it switched off."""
+    registry = request.app.state.providers
+    manual = "Adding games manually still works"
+    if not registry.is_enabled(STEAM_PROVIDER):
+        entry = next((e for e in registry.status() if e["name"] == STEAM_PROVIDER), None)
+        reason = (entry or {}).get("error") or "Steam is turned off in the server configuration"
+        raise HTTPException(503, f"{reason}. {manual}")
+    if STEAM_PROVIDER in await disabled_providers(session, user.id):
+        raise HTTPException(503, f"Steam is turned off for you under Settings > Sources. {manual}")
+    provider = registry.get(STEAM_PROVIDER)
+    if not isinstance(provider, SteamProvider):
+        raise HTTPException(503, f"Steam is not available. {manual}")
+    return provider
 
 
 async def _owned_game(session: AsyncSession, user: User, game_id: int) -> Game:
@@ -328,6 +363,101 @@ async def add_from_bgg(body: BggAdd, session: DbSession, user: CurrentUser, bgg:
         await session.rollback()
         existing = await session.scalar(
             select(Game.id).where(Game.user_id == user.id, Game.bgg_id == details.bgg_id)
+        )
+        if existing is None:
+            raise
+        return _exists(existing)
+    await session.refresh(game)
+    return await _game_out(session, user, game)
+
+
+# --- Steam (computer games; kind video; see docs/providers/steam.md) --------------------
+
+
+@router.get("/search-steam", response_model=SteamSearchOut)
+async def search_steam(
+    request: Request,
+    session: DbSession,
+    user: CurrentUser,
+    q: Annotated[str, Query(min_length=1, max_length=200)],
+) -> SteamSearchOut:
+    """Search the Steam store by name; apps already in the user's games are flagged."""
+    steam = await _steam_source(request, session, user)
+    try:
+        hits = await steam.search_store(q)
+    except ProviderError as exc:
+        raise _steam_http(exc) from exc
+    known = {
+        a: b
+        for a, b in await session.execute(
+            select(Game.steam_app_id, Game.id).where(
+                Game.user_id == user.id, Game.steam_app_id.in_([h.app_id for h in hits])
+            )
+        )
+    }
+    return SteamSearchOut(
+        items=[
+            SteamSearchHit(
+                app_id=h.app_id,
+                name=h.name,
+                already_added=h.app_id in known,
+                game_id=known.get(h.app_id),
+            )
+            for h in hits
+        ]
+    )
+
+
+def _from_steam(d: SteamAppDetails) -> dict[str, object]:
+    return {
+        "name": d.name,
+        "year": d.year,
+        "image_url": d.image_url,
+        "steam_app_id": d.app_id,
+        "designers": list(d.developers),
+        "categories": list(d.categories),
+        "source": "steam",
+    }
+
+
+@router.post(
+    "/from-steam",
+    response_model=GameOut,
+    status_code=201,
+    responses={
+        409: {"description": "Already added; the error details hold `game_id`."},
+        422: {"description": "The Steam app is not a game (DLC, demo, ...)."},
+    },
+)
+async def add_from_steam(
+    body: SteamAdd, request: Request, session: DbSession, user: CurrentUser
+) -> object:
+    """Add a computer game from the Steam store by its app id (kind ``video``)."""
+    existing = await session.scalar(
+        select(Game.id).where(Game.user_id == user.id, Game.steam_app_id == body.app_id)
+    )
+    if existing is not None:
+        return _exists(existing)
+    steam = await _steam_source(request, session, user)
+    try:
+        details = await steam.app_details(body.app_id)
+    except ProviderError as exc:
+        raise _steam_http(exc) from exc
+    if details.app_type not in (None, "game"):
+        raise HTTPException(
+            422,
+            f"Steam app {body.app_id} is a {details.app_type}, not a game; only games can be added",
+        )
+    # The store does not say whether a title is a computer game, so the kind is set here; the
+    # user can change it afterwards (a refresh never does).
+    game = Game(user_id=user.id, kind="video", **_from_steam(details))
+    session.add(game)
+    try:
+        await session.commit()
+    except IntegrityError:  # added concurrently
+        await session.rollback()
+        existing = await session.scalar(
+            select(Game.id).where(Game.user_id == user.id, Game.steam_app_id == body.app_id)
         )
         if existing is None:
             raise
@@ -852,6 +982,31 @@ async def refresh_from_bgg(
     except ProviderError as exc:
         raise _provider_http(exc) from exc
     for key, value in _from_details(details).items():
+        setattr(game, key, value)
+    await session.commit()
+    await session.refresh(game)
+    return await _game_out(session, user, game)
+
+
+@router.post("/{game_id}/refresh-steam", response_model=GameOut)
+async def refresh_from_steam(
+    game_id: int, request: Request, session: DbSession, user: CurrentUser
+) -> GameOut:
+    """Re-fetch a Steam game's details (name, year, header image, developers, categories).
+
+    The kind, notes, the archived flag and plays are kept. 422 for games not from Steam.
+    """
+    game = await _owned_game(session, user, game_id)
+    if game.steam_app_id is None:
+        raise HTTPException(422, "Only games added from Steam can be refreshed from Steam")
+    steam = await _steam_source(request, session, user)
+    try:
+        # A refresh asks the store again instead of answering from the six hour cache.
+        with bypass_caches():
+            details = await steam.app_details(game.steam_app_id)
+    except ProviderError as exc:
+        raise _steam_http(exc) from exc
+    for key, value in _from_steam(details).items():
         setattr(game, key, value)
     await session.commit()
     await session.refresh(game)

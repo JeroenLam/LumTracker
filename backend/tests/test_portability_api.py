@@ -771,7 +771,7 @@ def test_export_document(c: TestClient) -> None:
     assert r.status_code == 200
     assert r.headers["content-disposition"].startswith('attachment; filename="lumtracker-')
     doc = r.json()
-    assert doc["format"] == "lumtracker-backup" and doc["version"] == 4 and doc["exported_at"]
+    assert doc["format"] == "lumtracker-backup" and doc["version"] == 5 and doc["exported_at"]
     frieren, berserk = doc["entries"]
     assert frieren["media"]["title"] == "Frieren" and frieren["media"]["media_type"] == "anime"
     assert {(i["provider"], i["external_id"]) for i in frieren["media"]["external_ids"]} == {

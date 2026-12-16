@@ -104,6 +104,9 @@ class GameOut(BaseModel):
     year: int | None
     image_url: str | None
     bgg_id: int | None
+    #: Steam app id of a game added from the Steam store; the store page is
+    #: ``https://store.steampowered.com/app/<id>/``.
+    steam_app_id: int | None
     min_players: int | None
     max_players: int | None
     playing_time_minutes: int | None
@@ -146,6 +149,22 @@ class BggSearchHit(BaseModel):
 
 class BggSearchOut(BaseModel):
     items: list[BggSearchHit]
+
+
+class SteamAdd(_Body):
+    app_id: int = Field(ge=1, description="Steam app id of a computer game.")
+
+
+class SteamSearchHit(BaseModel):
+    app_id: int
+    name: str
+    #: Already one of the user's games (``game_id`` says which).
+    already_added: bool
+    game_id: int | None
+
+
+class SteamSearchOut(BaseModel):
+    items: list[SteamSearchHit]
 
 
 # --- players -----------------------------------------------------------------------------

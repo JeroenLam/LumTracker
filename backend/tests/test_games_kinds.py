@@ -226,7 +226,7 @@ def test_backup_v4_round_trip_carries_kind(auth_client: TestClient, bob: TestCli
     seed(auth_client)
     before = tagged(auth_client)
     doc = export(auth_client)
-    assert doc["version"] == 4
+    assert doc["version"] == 5
     assert {g["name"]: g["kind"] for g in doc["games"]["games"]} == {
         "Azul": "board",
         "Doom": "video",

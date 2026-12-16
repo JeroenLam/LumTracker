@@ -31,6 +31,8 @@ class Game(Base):
     __table_args__ = (
         # NULL bgg_id (manual games) never collides: NULLs are distinct in a unique constraint.
         UniqueConstraint("user_id", "bgg_id", name="uq_game_user_bgg"),
+        # Same rule for the Steam app id (issue #92); NULL (not from Steam) never collides.
+        Index("uq_game_user_steam", "user_id", "steam_app_id", unique=True),
         Index("ix_game_user_name", "user_id", "name"),
     )
 
@@ -40,13 +42,16 @@ class Game(Base):
     year: Mapped[int | None] = mapped_column(Integer, default=None)
     image_url: Mapped[str | None] = mapped_column(String(1024), default=None)
     bgg_id: Mapped[int | None] = mapped_column(Integer, default=None)
+    #: Steam app id of a game added from the Steam store (``source = steam``), see
+    #: ``docs/providers/steam.md``. Unique per user.
+    steam_app_id: Mapped[int | None] = mapped_column(Integer, default=None)
     min_players: Mapped[int | None] = mapped_column(Integer, default=None)
     max_players: Mapped[int | None] = mapped_column(Integer, default=None)
     playing_time_minutes: Mapped[int | None] = mapped_column(Integer, default=None)
     weight: Mapped[float | None] = mapped_column(Float, default=None)
     designers: Mapped[list[str]] = mapped_column(JSON, default=list)
     categories: Mapped[list[str]] = mapped_column(JSON, default=list)
-    source: Mapped[str] = mapped_column(String(16), default="manual")  # 'bgg' | 'manual'
+    source: Mapped[str] = mapped_column(String(16), default="manual")  # 'bgg' | 'steam' | 'manual'
     #: 'board' | 'video' | 'web' | 'other' (no CHECK; the API validates it, see ``GameKind``).
     kind: Mapped[str] = mapped_column(String(16), default="board", server_default="board")
     notes: Mapped[str | None] = mapped_column(Text, default=None)

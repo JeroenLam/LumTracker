@@ -50,7 +50,8 @@ class SourceTestOut(BaseModel):
     ok: bool
     latency_ms: int
     error: str | None
-    media_type: MediaType
+    #: ``null`` for a source that serves no media type (its own probe ran).
+    media_type: MediaType | None
 
 
 def _info(request: Request, name: str) -> dict[str, object]:
@@ -130,9 +131,12 @@ async def test_source(
     if not entry["enabled"]:
         raise HTTPException(409, _out(entry, True).disabled_reason)
     instance = request.app.state.providers.get(provider)
-    probe = service.probe_media_type(instance, media_type)
-    if probe is None:
-        raise HTTPException(422, f"{instance.display_name} does not serve {media_type}")
+    probe: MediaType | None = None
+    if instance.capabilities.media_types:
+        probe_type = service.probe_media_type(instance, media_type)
+        if probe_type is None:
+            raise HTTPException(422, f"{instance.display_name} does not serve {media_type}")
+        probe = probe_type
     state = request.app.state
     if getattr(state, "source_probe_throttle", None) is None:
         state.source_probe_throttle = ProbeThrottle()
