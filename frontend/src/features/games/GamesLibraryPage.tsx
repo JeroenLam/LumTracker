@@ -9,6 +9,8 @@ import { useGames, type ArchivedFilter, type Game, type GameSort } from "./api";
 import { AddGame } from "./AddGame";
 import { BggAttribution } from "./Attribution";
 import { formatDate, playCount, playerRange } from "./format";
+import { KINDS } from "./kinds";
+import { KindBadge } from "./KindBadge";
 import { Pager } from "./Pager";
 import { field, primary } from "./ui";
 
@@ -40,9 +42,12 @@ function GameCard({ game }: { game: Game }) {
     <li className="flex gap-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
       <GameCover game={game} className="size-20 shrink-0 rounded-md" />
       <div className="min-w-0 flex-1 space-y-0.5">
-        <Link to={mp(`/${game.id}`)} className="block truncate font-medium hover:text-brand-600 dark:hover:text-brand-500">
-          {game.name}
-        </Link>
+        <div className="flex min-w-0 items-center gap-2">
+          <Link to={mp(`/${game.id}`)} className="block min-w-0 truncate font-medium hover:text-brand-600 dark:hover:text-brand-500">
+            {game.name}
+          </Link>
+          <KindBadge kind={game.kind} className="shrink-0" />
+        </div>
         {facts && <p className="text-sm text-slate-500">{facts}</p>}
         <p className="text-sm">
           {playCount(game.play_count)}
@@ -67,8 +72,10 @@ export function GamesLibraryPage() {
   const sortParam = params.get("sort");
   const sort: GameSort = SORTS.some((s) => s.value === sortParam) ? (sortParam as GameSort) : "name";
   const archived: ArchivedFilter = params.get("archived") === "include" ? "include" : "exclude";
+  const kindParam = params.get("kind");
+  const kind = KINDS.find((k) => k.value === kindParam)?.value;
   const offset = Math.max(0, Number(params.get("offset")) || 0);
-  const games = useGames({ q, sort, archived, limit: PAGE_SIZE, offset });
+  const games = useGames({ q, sort, archived, kind, limit: PAGE_SIZE, offset });
 
   function set(change: Record<string, string | null>) {
     setParams(
@@ -131,6 +138,22 @@ export function GamesLibraryPage() {
             ))}
           </select>
         </label>
+        <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+          Kind
+          <select
+            aria-label="Filter by kind"
+            value={kind ?? ""}
+            onChange={(e) => set({ kind: e.target.value || null, offset: null })}
+            className={field}
+          >
+            <option value="">All kinds</option>
+            {KINDS.map((k) => (
+              <option key={k.value} value={k.value}>
+                {k.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -148,7 +171,9 @@ export function GamesLibraryPage() {
         <ErrorMessage error={games.error} />
       ) : items.length === 0 ? (
         <p className="text-slate-500">
-          {q ? `No games match "${q}".` : "No games yet. Use Add game to search BoardGameGeek or add one by hand."}
+          {q || kind
+            ? `No games found${q ? ` for "${q}"` : ""}${kind ? ` of kind ${KINDS.find((k) => k.value === kind)?.label}` : ""}.`
+            : "No games yet. Use Add game to search BoardGameGeek or add one by hand."}
         </p>
       ) : (
         <ul aria-label="Games" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

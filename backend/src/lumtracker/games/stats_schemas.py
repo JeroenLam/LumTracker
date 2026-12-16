@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from lumtracker.games.schemas import GameKind
+
 
 class Record(BaseModel):
     """Outcomes of one player over some plays (competitive and cooperative kept apart)."""
@@ -150,6 +152,8 @@ class StatsFilters(BaseModel):
     include_archived: bool
     #: The play group the figures cover, or ``null`` for all plays.
     group_id: int | None = None
+    #: The game kind the figures cover (``board``, ``video``, ``web``, ``other``), or ``null``.
+    kind: GameKind | None = None
 
 
 class PlayGroupStats(BaseModel):

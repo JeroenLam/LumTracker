@@ -13,13 +13,15 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from lumtracker.games.schemas import GameKind
 from lumtracker.models import LibraryStatus, MediaType, ProgressSource, UnitKind
 from lumtracker.portability.bgg_schemas import BggSummary
 
 BACKUP_FORMAT = "lumtracker-backup"
 #: Version 2 added the ``games`` section, version 3 its play groups (``games.groups`` and
-#: ``games.plays[].group_key``); version 1 and 2 documents are still read.
-BACKUP_VERSION = 3
+#: ``games.plays[].group_key``), version 4 the game kind (``games.games[].kind``). Versions 1 to 3
+#: are still read; a game without a kind restores as a board game.
+BACKUP_VERSION = 4
 
 
 class ImportSource(StrEnum):
@@ -232,10 +234,13 @@ _KEY = Field(min_length=1, max_length=64)
 
 
 class BackupGame(BaseModel):
-    """A board game. ``key`` is local to the document (never a database id)."""
+    """A game (board, video, web or other). ``key`` is local to the document (no database id)."""
 
     key: str = _KEY
     name: str = Field(min_length=1, max_length=256)
+    #: Version 4. ``None`` in older documents: a new game restores as ``board``, an existing one
+    #: keeps its kind.
+    kind: GameKind | None = None
     bgg_id: int | None = Field(default=None, ge=1)
     year: int | None = Field(default=None, ge=1, le=3000)
     image_url: str | None = Field(default=None, max_length=1024)

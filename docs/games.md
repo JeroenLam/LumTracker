@@ -13,7 +13,8 @@ Code: models in `lumtracker/models/games.py`, rules in `lumtracker/games/service
 - **Add a game.** Open **Games > Games** and choose *Add game*. Search BoardGameGeek and pick a result
   (expansions are flagged, and a game you already have shows *Already added*), or use the manual form.
   A BGG search needs the BGG token (see [install.md](install.md#2-add-provider-keys-optional)); without
-  it the screen says so and offers the manual form, and manual games always work.
+  it the screen says so and offers the manual form, and manual games always work. BGG games are
+  board games; the manual form takes any [kind](#kinds).
 - **Log a play.** Use *Log a play* on the Games home or a game's page, or open `/games/plays/new`. Pick
   the game and the date (it defaults to now), then add the players. The "me" player is selected by
   default; other players are added from the list or created inline. For a competitive play enter each
@@ -27,16 +28,46 @@ Code: models in `lumtracker/models/games.py`, rules in `lumtracker/games/service
 - **Players.** **Games > Players** lists "me" first, then your other players. You can add, rename,
   colour, archive and merge players. A player with plays cannot be deleted, so archive them. "Me" cannot
   be archived, merged away or deleted.
+- **Kinds.** Each game is a board game, a computer or console game, a web game or another kind of
+  game. The kind is shown on cards and the game page, can be changed when editing a game (plays are
+  not touched) and filters the library and the statistics. See [Kinds](#kinds).
 - **Archive a game** you no longer play instead of deleting it. A game with plays cannot be deleted
   (the screen explains this), so its history stays.
 - **Statistics.** **Games > Stats** (`/games/stats`) shows your win and loss figures, head-to-head
   records and activity. The definitions are in [games-stats.md](games-stats.md).
 
+## Kinds
+
+Every game has a `kind`: **Board game** (`board`, the default), **Computer game** (`video`: computer
+or console games), **Web game** (`web`: browser games such as GeoGuessr) or **Other** (`other`). The
+kind is a label and a filter. It never changes how a play is validated, who wins or what a statistic
+means; the [rules](#rules) and [statistics definitions](games-stats.md) are the same for every kind.
+
+| Kind | Added by | Typical plays |
+|---|---|---|
+| `board` | BoardGameGeek search, or the manual form | Competitive plays with winners, or cooperative plays (everyone wins or loses together) |
+| `video` | Manual form only (BGG lists board games) | Competitive plays with scores or ranks, or cooperative ones; a solo run is a single participant |
+| `web` | Manual form only | Score-only rounds: enter each player's round score and the highest score wins ([Who won](#who-won), step 3). Ties are allowed |
+| `other` | Manual form only | Anything else; a play with no scores and no winner is valid and counts as *undecided* |
+
+Rules that apply to all kinds:
+
+- **Score-only plays** (a score per player, no winner marked, no rank) are valid. The highest score
+  wins, and a tie gives several winners.
+- **Undecided plays** (no scores, no winner, no rank) are valid. Nobody is a winner, and the play
+  counts as played but as neither win, loss nor draw (see [games-stats.md](games-stats.md#definitions)).
+- **Single-participant plays** (one player, for example a solo run) count as played. A lone
+  participant who is a winner counts as a win, as in the existing rule (a draw needs two or more); a
+  lone participant who is not a winner is undecided.
+- **Editing the kind** changes only the game. Its plays, results and statistics keep their values,
+  except that the kind filter of the statistics now puts the game under its new kind.
+- The `kind` must be one of the four values; any other value is a 422 from the API.
+
 ## Data model
 
 | Table | Columns | Notes |
 |---|---|---|
-| `game` | `id`, `user_id`, `name`, `year`, `image_url`, `bgg_id`, `min_players`, `max_players`, `playing_time_minutes`, `weight`, `designers` (JSON list), `categories` (JSON list), `source` (`bgg` or `manual`, no CHECK), `notes`, `archived`, `created_at`, `updated_at` | unique `(user_id, bgg_id)`; manual games have no `bgg_id` and never collide |
+| `game` | `id`, `user_id`, `name`, `kind` (`board`, `video`, `web` or `other`, default `board`, no CHECK), `year`, `image_url`, `bgg_id`, `min_players`, `max_players`, `playing_time_minutes`, `weight`, `designers` (JSON list), `categories` (JSON list), `source` (`bgg` or `manual`, no CHECK), `notes`, `archived`, `created_at`, `updated_at` | unique `(user_id, bgg_id)`; manual games have no `bgg_id` and never collide. `kind` was added by migration `0021` (existing games become `board`) |
 | `player` | `id`, `user_id`, `name`, `colour`, `archived`, `is_me`, `created_at` | name unique per user ignoring case; at most one `is_me` per user |
 | `play_group` | `id`, `user_id`, `name`, `colour`, `archived`, `created_at` | name unique per user ignoring case (`lower(name)` index, like players); up to 64 characters |
 | `play` | `id`, `user_id`, `game_id`, `group_id`, `played_at`, `duration_minutes`, `location`, `notes`, `cooperative`, `created_at`, `updated_at` | `group_id` is nullable (no group) and a foreign key to `play_group` with `ON DELETE SET NULL`; indexes `(user_id, game_id)`, `(user_id, played_at)` and `(user_id, group_id)` |
@@ -107,12 +138,12 @@ Fixed paths (`stats`, `players`, `plays`, `groups`, `search-bgg`, `from-bgg`) ta
 
 | Endpoint | Notes |
 |---|---|
-| `GET /api/games` | Query: `q` (name contains, case-insensitive), `archived` (`exclude` default, `include`, `only`), `sort` (`name`, `last_played` newest first, `plays` most first, `year` newest first), `limit`, `offset`. Each item carries `play_count`, `last_played_at`, `my_play_count` and `my_wins` (plays the "me" player took part in / won), computed with grouped queries |
+| `GET /api/games` | Query: `q` (name contains, case-insensitive), `archived` (`exclude` default, `include`, `only`), `kind` (only games of that kind), `sort` (`name`, `last_played` newest first, `plays` most first, `year` newest first), `limit`, `offset`. Each item carries `play_count`, `last_played_at`, `my_play_count` and `my_wins` (plays the "me" player took part in / won), computed with grouped queries |
 | `GET /api/games/{id}` | One game, same shape |
-| `POST /api/games` | Manual game: `name` plus optional `year`, `image_url`, `min_players`, `max_players` (min <= max), `playing_time_minutes`, `weight` (1 to 5), `designers`, `categories`, `notes`. `source` is `manual` |
+| `POST /api/games` | Manual game: `name`, `kind` (default `board`), plus optional `year`, `image_url`, `min_players`, `max_players` (min <= max), `playing_time_minutes`, `weight` (1 to 5), `designers`, `categories`, `notes`. `source` is `manual` |
 | `GET /api/games/search-bgg?q=` | BoardGameGeek search: `{items: [{bgg_id, name, year, is_expansion, already_added, game_id}]}` |
-| `POST /api/games/from-bgg` | `{bgg_id}`: fetches the details (`get_bgg_client(settings)`) and stores them with `source = bgg`. **409** when it is already one of the user's games: error `details` is `{"game_id": <existing id>}` (BGG is not called) |
-| `PATCH /api/games/{id}` | Any of the create fields; omitted stays, `null` clears an optional field |
+| `POST /api/games/from-bgg` | `{bgg_id}`: fetches the details (`get_bgg_client(settings)`) and stores them with `source = bgg` and `kind = board`. **409** when it is already one of the user's games: error `details` is `{"game_id": <existing id>}` (BGG is not called) |
+| `PATCH /api/games/{id}` | Any of the create fields; omitted stays, `null` clears an optional field (not `kind`, which must be one of the four values). A refresh from BGG keeps the kind |
 | `POST /api/games/{id}/archive`, `/unarchive` | Toggle `archived` (archived games are hidden from the default list) |
 | `DELETE /api/games/{id}` | 204; **409** if the game has plays (archive instead) |
 | `POST /api/games/{id}/refresh-bgg` | Re-fetch a BGG game's details; notes and archive flag are kept; 422 for manual games |
@@ -123,7 +154,7 @@ games manually still works); rate limited 429; network, 5xx or malformed answers
 
 ### Statistics
 
-`GET /api/games/stats` (query `year`, `game_id`, `player_id`, `include_archived`, `group_id`): totals, head to head against "me", per game, per player, activity and a per-group summary (`groups[]`). `group_id` limits every figure to that play group (404 for a group that is not yours). See [games-stats.md](games-stats.md).
+`GET /api/games/stats` (query `year`, `game_id`, `player_id`, `include_archived`, `group_id`, `kind`): totals, head to head against "me", per game, per player, activity and a per-group summary (`groups[]`). `group_id` limits every figure to that play group (404 for a group that is not yours). `kind` limits every figure to the plays of games of that kind (422 for an unknown kind). See [games-stats.md](games-stats.md).
 
 ### Play groups
 
@@ -173,8 +204,8 @@ Home, Games, Players and Log play are mobile tabs):
 | Route | Screen |
 |---|---|
 | `/games/home` | Counts, "Log a play", the ten latest plays with winners |
-| `/games/library` | Games grid: search, sort (name, last played, most played, year), archived toggle, pagination (24), play count, last played, my wins; *Add game* |
-| `/games/:id` | Details, BGG link, play history, Log a play (game preselected), edit, archive/unarchive, refresh from BGG, delete (disabled with an explanation once the game has plays) |
+| `/games/library` | Games grid: search, sort (name, last played, most played, year), kind filter (`?kind=`), archived toggle, pagination (24), kind badge, play count, last played, my wins; *Add game* |
+| `/games/:id` | Kind badge, details, BGG link, play history, Log a play (game preselected), edit, archive/unarchive, refresh from BGG, delete (disabled with an explanation once the game has plays) |
 | `/games/players` | "Me" first; add, rename, colour, archive/unarchive, merge dialog, delete (only without plays). "Me" has no archive, merge or delete controls. Below them, the *Groups* section: add, rename, colour, archive and delete play groups (delete says that the plays are kept) |
 | `/games/stats` | [Stats page](#stats-page): win/loss figures against you, per game and player, activity |
 | `/games/plays/new`, `/games/plays/:id/edit` | The play form (`?game=` and `?player=` preselect). A *Group* select (none by default; a new play starts in the group of the last play saved in this browser, when that group is not archived) |
@@ -183,7 +214,8 @@ Home, Games, Players and Log play are mobile tabs):
 
 `/games/stats` (`features/games/GamesStatsPage.tsx`, nav entry *Stats*, under *More* on mobile) shows
 `GET /api/games/stats` with `include_archived=true`. Filters live in the URL: `?year=` (Period, the
-API's `available_years` plus *All time*), `?group=` (Group, the active play groups and *All groups* by
+API's `available_years` plus *All time*), `?kind=` (Kind, *All kinds* by default; the Game picker then
+lists only games of that kind), `?group=` (Group, the active play groups and *All groups* by
 default; an archived group is listed only when the URL selects it), `?game=` and `?player=` (opponent); *Clear filters* resets them. With no
 group chosen, a *Groups* table (plays, wins, losses, draws and win rate per group, with the other
 filters applied) sits after head to head; selecting a group there sets `?group=`. Sections: overview cards (plays, hours as `3h 15m`, my W-L-D with the win rate or a dash,
@@ -203,6 +235,9 @@ manual form. "Powered by BoardGameGeek" with a link is shown in the BGG search, 
 `bgg_id` and on the games list when it shows such a game (required by BGG's terms, see
 [providers/bgg.md](providers/bgg.md)).
 
+The manual form (add and edit) has a *Kind* select, *Board game* by default. The play form's game
+select shows each game's kind after its name (for example *Doom (2015) - Computer game*).
+
 The play form defaults to now and to the "me" player; players are added from the list or created
 inline. Each competitive row has score, rank and a *Winner* mark; a live line shows who wins by the
 rules above (marks, else best rank, else highest score). Marks are sent only when someone is marked;
@@ -221,8 +256,9 @@ for the mapping, limits and caveats (it needs the BGG token and is fixture-teste
 
 ## Backup
 
-The JSON backup (`GET /api/export`, `POST /api/import/backup`) includes games, players, play groups,
-plays and results in its `games` section (backup version 3; version 2 files restore with no groups);
+The JSON backup (`GET /api/export`, `POST /api/import/backup`) includes games (with their kind), players,
+play groups, plays and results in its `games` section (backup version 4; version 3 files restore every
+game as a board game unless it already exists, and version 2 files restore with no groups);
 restoring matches games by BGG id or name, players and play groups by name and plays by game, time
 and players. See
 [import-export.md](import-export.md#native-backup).

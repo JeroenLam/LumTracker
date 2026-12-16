@@ -195,7 +195,7 @@ def games_of(doc: dict[str, Any]) -> dict[str, Any]:
 def test_export_has_a_games_section_with_local_keys(auth_client: TestClient) -> None:
     populate(auth_client)
     doc = export(auth_client)
-    assert doc["version"] == 3
+    assert doc["version"] == 4
     section = games_of(doc)
     assert len(section["games"]) == 3 and len(section["players"]) == 4  # incl. "me"
     assert len(section["plays"]) == 5
@@ -465,5 +465,5 @@ def test_duplicate_plays_inside_one_backup_are_restored_once(auth_client: TestCl
 
 
 def test_future_version_is_still_refused(auth_client: TestClient) -> None:
-    doc = {"format": "lumtracker-backup", "version": 4, "exported_at": T[0], "entries": []}
+    doc = {"format": "lumtracker-backup", "version": 5, "exported_at": T[0], "entries": []}
     assert restore(auth_client, doc).status_code == 422

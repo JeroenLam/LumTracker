@@ -25,7 +25,7 @@ from lumtracker.models.types import UTCDateTime, cascade_fk, utcnow
 
 
 class Game(Base):
-    """A board game in one user's collection (own table, not ``Media``)."""
+    """A game in one user's collection (own table, not ``Media``): board, video, web or other."""
 
     __tablename__ = "game"
     __table_args__ = (
@@ -47,6 +47,8 @@ class Game(Base):
     designers: Mapped[list[str]] = mapped_column(JSON, default=list)
     categories: Mapped[list[str]] = mapped_column(JSON, default=list)
     source: Mapped[str] = mapped_column(String(16), default="manual")  # 'bgg' | 'manual'
+    #: 'board' | 'video' | 'web' | 'other' (no CHECK; the API validates it, see ``GameKind``).
+    kind: Mapped[str] = mapped_column(String(16), default="board", server_default="board")
     notes: Mapped[str | None] = mapped_column(Text, default=None)
     archived: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=expression.false()

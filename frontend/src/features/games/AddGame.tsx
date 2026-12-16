@@ -40,6 +40,7 @@ export function AddGame({ onDone }: { onDone: (gameId: number) => void }) {
 
       {tab === "bgg" ? (
         <div role="tabpanel" aria-label="Search BoardGameGeek" className="space-y-3">
+          <p className={hint}>BoardGameGeek lists board games. For a computer, web or other game, add it by hand.</p>
           <form
             className="flex gap-2"
             onSubmit={(e) => {

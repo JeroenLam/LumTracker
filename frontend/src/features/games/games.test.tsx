@@ -9,6 +9,7 @@ const auth = { "GET /api/auth/status": status({ authenticated: true, user }) };
 const game = (id: number, name: string, over: Record<string, unknown> = {}) => ({
   id,
   name,
+  kind: "board",
   year: 2015,
   image_url: null,
   bgg_id: null,
@@ -183,6 +184,7 @@ describe("add a game", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/games/21"));
     expect(body(api.calls, "POST /api/games")).toEqual({
       name: "Root",
+      kind: "board",
       year: 2018,
       min_players: 2,
       max_players: 4,
@@ -685,5 +687,90 @@ describe("play history shows the group", () => {
     const items = within(history).getAllByRole("listitem");
     expect(within(items[0]!).getByText("Friends")).toBeInTheDocument();
     expect(within(items[1]!).queryByText("Friends")).toBeNull();
+  });
+});
+
+describe("game kinds", () => {
+  const VIDEO = game(20, "Doom", { kind: "video", play_count: 1 });
+  const WEB = game(21, "GeoGuessr", { kind: "web" });
+
+  it("offers the four kinds in the manual form, board by default, and sends the chosen one", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/games": page([]),
+      "POST /api/games": { status: 201, body: game(22, "Doom", { kind: "video" }) },
+      "GET /api/games/22": { status: 200, body: game(22, "Doom", { kind: "video" }) },
+      "GET /api/games/22/plays": page([]),
+    });
+    renderApp("/games/library");
+    await userEvent.click(await screen.findByRole("button", { name: "Add game" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Add manually" }));
+    const kind = within(screen.getByRole("tabpanel", { name: "Add manually" })).getByLabelText("Kind");
+    expect(kind).toHaveValue("board");
+    expect(within(kind).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Board game",
+      "Computer game",
+      "Web game",
+      "Other",
+    ]);
+    await userEvent.type(screen.getByLabelText("Name"), "Doom");
+    await userEvent.selectOptions(kind, "Computer game");
+    await userEvent.click(screen.getByRole("button", { name: "Create game" }));
+    await waitFor(() => expect(body(api.calls, "POST /api/games")).toMatchObject({ name: "Doom", kind: "video" }));
+  });
+
+  it("shows a kind badge on each card and filters the library by kind through the URL", async () => {
+    const list = recorder(page([VIDEO, WEB]));
+    mockApi({ ...auth, "GET /api/games": list.handler });
+    renderApp("/games/library");
+    const grid = await screen.findByRole("list", { name: "Games" });
+    const [doom, geo] = within(grid).getAllByRole("listitem");
+    expect(within(doom!).getByText("Computer game")).toBeInTheDocument();
+    expect(within(geo!).getByText("Web game")).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Filter by kind" }), "web");
+    await waitFor(() => expect(lastUrl(list.urls).searchParams.get("kind")).toBe("web"));
+    expect(screen.getByRole("combobox", { name: "Filter by kind" })).toHaveValue("web");
+  });
+
+  it("says which kind has no games", async () => {
+    mockApi({ ...auth, "GET /api/games": page([]) });
+    renderApp("/games/library?kind=other");
+    expect(await screen.findByText(/No games found of kind Other/)).toBeInTheDocument();
+  });
+
+  it("shows the kind on the game page and edits it, sending only the kind change", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/games/21": { status: 200, body: WEB },
+      "GET /api/games/plays": page([]),
+      "PATCH /api/games/21": { status: 200, body: { ...WEB, kind: "other" } },
+    });
+    renderApp("/games/21");
+    expect(await screen.findByText("Web game")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Edit game" }));
+    await userEvent.selectOptions(screen.getByLabelText("Kind"), "Other");
+    await userEvent.click(screen.getByRole("button", { name: "Save game" }));
+    await waitFor(() => expect(body(api.calls, "PATCH /api/games/21")).toMatchObject({ kind: "other" }));
+  });
+
+  it("shows the kind in the play form's game select", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/games": page([CATAN, VIDEO, WEB]),
+      "GET /api/games/10": { status: 200, body: CATAN },
+      "GET /api/games/players": players([ME, ANNA]),
+      "GET /api/games/plays": page([]),
+    });
+    renderApp("/games/plays/new?game=10");
+    const select = await screen.findByRole("combobox", { name: "Game" });
+    await waitFor(() => expect(within(select).getAllByRole("option")).toHaveLength(4));
+    const options = within(select).getAllByRole("option").map((o) => o.textContent);
+    expect(options).toEqual([
+      "Choose a game",
+      "Catan (2015) - Board game",
+      "Doom (2015) - Computer game",
+      "GeoGuessr (2015) - Web game",
+    ]);
   });
 });

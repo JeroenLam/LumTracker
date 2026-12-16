@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from lumtracker.games.schemas import GameKind
 from lumtracker.games.stats_schemas import (
     Activity,
     ActivityPoint,
@@ -124,6 +125,7 @@ async def games_stats(
     player_id: int | None = None,
     include_archived: bool = True,
     group_id: int | None = None,
+    kind: GameKind | None = None,
 ) -> GamesStatsOut:
     me_id = await session.scalar(
         select(Player.id).where(Player.user_id == user_id, Player.is_me.is_(True))
@@ -147,6 +149,8 @@ async def games_stats(
     )
     if game_id is not None:
         stmt = stmt.where(Play.game_id == game_id)
+    if kind is not None:  # plays of games of that kind; every figure below sees only those
+        stmt = stmt.where(Play.game_id.in_(select(Game.id).where(Game.kind == kind)))
     if not include_archived:
         stmt = stmt.where(Play.game_id.in_(select(Game.id).where(Game.archived.is_(False))))
     plays: dict[int, _Play] = {}
@@ -292,6 +296,7 @@ async def games_stats(
             player_id=player_id,
             include_archived=include_archived,
             group_id=group_id,
+            kind=kind,
         ),
         has_me=me_id is not None,
         totals=totals,

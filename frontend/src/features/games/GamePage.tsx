@@ -19,6 +19,7 @@ import { BggAttribution } from "./Attribution";
 import { formatDate, playCount, playerRange } from "./format";
 import { GameForm } from "./GameForm";
 import { GameCover } from "./GamesLibraryPage";
+import { KindBadge } from "./KindBadge";
 import { Pager } from "./Pager";
 import { PlayItem } from "./PlayItem";
 import { danger, hint, primary, secondary } from "./ui";
@@ -81,6 +82,7 @@ export function GamePage() {
         <GameCover game={g} className="size-28 shrink-0 rounded-lg sm:size-36" />
         <div className="min-w-0 flex-1 space-y-2">
           <PageTitle>{g.name}</PageTitle>
+          <KindBadge kind={g.kind} />
           {g.archived && <span className="rounded bg-slate-100 px-1.5 text-xs dark:bg-slate-800">Archived</span>}
           <Details game={g} />
         </div>

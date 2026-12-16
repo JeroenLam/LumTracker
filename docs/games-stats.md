@@ -17,9 +17,20 @@ The UI is described in [games.md](games.md#stats-page).
 | `player_id` | Only plays this player took part in (404 if not yours). The head-to-head list narrows to that opponent; with the "me" player it keeps everyone |
 | `include_archived` | Default `true` (history is complete). `false` drops plays of archived games and hides archived players from `players`, `head_to_head`, `opponents`, `frequent_opponents` and `totals.players` (their plays still count in the other figures) |
 | `group_id` | Only plays of this play group (404 if it is not yours). Omit for all plays (the all-groups view). See [play groups](#play-groups) |
+| `kind` | Only plays of games of this kind: `board`, `video`, `web` or `other` (422 for any other value). Omit for all kinds. See [game kinds](games.md#kinds) |
 
-All filters apply to every section, `group_id` included. `available_years` ignores `year` (so a year
-picker keeps all its options) but respects the other filters.
+All filters apply to every section, `group_id` and `kind` included. `available_years` ignores `year` (so a year
+picker keeps all its options) but respects the other filters. `filters` echoes every filter that was
+given, `kind` included (`null` when not given).
+
+### Kind filter
+
+`kind` keeps the plays of the games of that kind and drops every other play before any figure is
+computed, so the definitions above are unchanged. Plays of a kind are counted by the kind of their
+game *now*: changing a game's kind moves its history to the new kind. Every section takes the filter,
+the groups summary too (its counts are the plays of that kind in each group). Example: with
+`kind=web`, `totals.plays` is the number of web-game plays, `totals.my_wins` the web-game wins, and
+`by_game` lists only web games.
 
 ## Definitions
 

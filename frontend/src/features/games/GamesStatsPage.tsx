@@ -7,8 +7,10 @@ import { ColumnChart, HBarChart } from "@/features/stats/charts";
 import { periodLabel } from "@/features/stats/format";
 import { useModulePath } from "@/modules/useCurrentModule";
 import { useGames, useGroups, usePlayers } from "./api";
+import type { GameKind } from "./api";
 import { Tip } from "./DataTable";
 import { HeadToHeadTable } from "./HeadToHead";
+import { KINDS } from "./kinds";
 import { GamesTable, GroupsTable, PlayersTable } from "./StatsTables";
 import { useGameStats, type GameStatsOut } from "./statsApi";
 import { formatHours, pct } from "./statsFormat";
@@ -130,8 +132,10 @@ export function GamesStatsPage() {
   const gameId = idParam(sp.get("game"));
   const playerId = idParam(sp.get("player"));
   const groupId = idParam(sp.get("group"));
-  const query = useGameStats({ year, gameId, playerId, groupId });
-  const gameOptions = useGames({ limit: 200, sort: "name", archived: "include" });
+  const kind: GameKind | undefined = KINDS.find((k) => k.value === sp.get("kind"))?.value;
+  const query = useGameStats({ year, gameId, playerId, groupId, kind });
+  // The game picker lists the games of the chosen kind only.
+  const gameOptions = useGames({ limit: 200, sort: "name", archived: "include", kind });
   const playerOptions = usePlayers("include");
   // Archived groups are hidden from the picker unless the URL selects one (their history stays).
   const groupOptions = useGroups("include");
@@ -142,10 +146,11 @@ export function GamesStatsPage() {
     else next.delete(key);
     setSp(next);
   };
-  const filtered = year !== undefined || gameId !== undefined || playerId !== undefined || groupId !== undefined;
+  const filtered =
+    year !== undefined || gameId !== undefined || playerId !== undefined || groupId !== undefined || kind !== undefined;
   const clear = () => {
     const next = new URLSearchParams(sp);
-    for (const k of ["year", "game", "player", "group"]) next.delete(k);
+    for (const k of ["year", "game", "player", "group", "kind"]) next.delete(k);
     setSp(next);
   };
 
@@ -188,6 +193,17 @@ export function GamesStatsPage() {
             <option key={g.id} value={g.id}>
               {g.name}
               {g.archived ? " (archived)" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex max-w-full min-w-0 flex-col gap-1 text-sm">
+        Kind
+        <select value={kind ?? ""} onChange={(e) => setParam("kind", e.target.value)} className={`${field} max-w-full`}>
+          <option value="">All kinds</option>
+          {KINDS.map((k) => (
+            <option key={k.value} value={k.value}>
+              {k.label}
             </option>
           ))}
         </select>

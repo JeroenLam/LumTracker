@@ -447,7 +447,7 @@ def test_backup_round_trip_carries_groups(auth_client: TestClient, bob: TestClie
     before = tagged(auth_client)
     assert {row[3] for row in before} == {"Friends", "Work", None}
     doc = export(auth_client)
-    assert doc["version"] == 3
+    assert doc["version"] == 4
     section = doc["games"]
     assert {g["name"] for g in section["groups"]} == {"Friends", "Work"}
     keys = {g["key"] for g in section["groups"]}

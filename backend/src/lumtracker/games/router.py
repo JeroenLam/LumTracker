@@ -28,6 +28,7 @@ from lumtracker.games.schemas import (
     BggSearchHit,
     BggSearchOut,
     GameCreate,
+    GameKind,
     GameOut,
     GamePage,
     GameSort,
@@ -183,6 +184,7 @@ async def list_games(
     user: CurrentUser,
     q: Annotated[str | None, Query(description="Name contains (ignoring case).")] = None,
     archived: Annotated[ArchivedFilter, Query()] = "exclude",
+    kind: Annotated[GameKind | None, Query(description="Only games of this kind.")] = None,
     sort: Annotated[
         GameSort,
         Query(
@@ -211,6 +213,8 @@ async def list_games(
         where.append(Game.archived.is_(False))
     elif archived == "only":
         where.append(Game.archived.is_(True))
+    if kind is not None:
+        where.append(Game.kind == kind)
     stmt = select(Game).outerjoin(agg, agg.c.game_id == Game.id).where(*where)
     order = {
         "name": [func.lower(Game.name)],
@@ -314,7 +318,9 @@ async def add_from_bgg(body: BggAdd, session: DbSession, user: CurrentUser, bgg:
         details = await bgg.get(body.bgg_id)
     except ProviderError as exc:
         raise _provider_http(exc) from exc
-    game = Game(user_id=user.id, **_from_details(details))
+    # BoardGameGeek only lists board games. The kind is not part of the details, so a refresh
+    # never changes a kind the user has set.
+    game = Game(user_id=user.id, kind="board", **_from_details(details))
     session.add(game)
     try:
         await session.commit()
@@ -382,6 +388,10 @@ async def stats(
         int | None,
         Query(description="Only plays of this play group (404 if not yours). Omit for all plays."),
     ] = None,
+    kind: Annotated[
+        GameKind | None,
+        Query(description="Only plays of games of this kind (board, video, web, other)."),
+    ] = None,
 ) -> GamesStatsOut:
     """Win/loss statistics, head to head against the "me" player; see docs/games-stats.md."""
     if game_id is not None:
@@ -398,6 +408,7 @@ async def stats(
         player_id=player_id,
         include_archived=include_archived,
         group_id=group_id,
+        kind=kind,
     )
 
 
