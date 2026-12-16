@@ -600,3 +600,46 @@ describe("stats group filter", () => {
     expect(select).toHaveValue("2");
   });
 });
+
+describe("stats kind filter", () => {
+  it("keeps the kind in the URL, sends it to the API and clears with the other filters", async () => {
+    const urls = setup();
+    const { router } = renderApp("/games/stats?kind=web");
+    await screen.findByRole("table", { name: "Head to head" });
+    expect(last(urls).searchParams.get("kind")).toBe("web");
+    expect(await screen.findByRole("combobox", { name: "Kind" })).toHaveValue("web");
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Kind" }), "video");
+    await waitFor(() => expect(last(urls).searchParams.get("kind")).toBe("video"));
+    expect(router.state.location.search).toContain("kind=video");
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Kind" }), "");
+    await waitFor(() => expect(last(urls).searchParams.get("kind")).toBeNull());
+    expect(router.state.location.search).not.toContain("kind");
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Kind" }), "other");
+    await waitFor(() => expect(last(urls).searchParams.get("kind")).toBe("other"));
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(router.state.location.search).toBe("");
+    await waitFor(() => expect(last(urls).searchParams.get("kind")).toBeNull());
+  });
+
+  it("composes the kind with the other filters in one request", async () => {
+    const urls = setup();
+    renderApp("/games/stats?kind=board&game=10&year=2026&group=1");
+    await screen.findByRole("table", { name: "Head to head" });
+    const q = last(urls).searchParams;
+    expect(q.get("kind")).toBe("board");
+    expect(q.get("game_id")).toBe("10");
+    expect(q.get("year")).toBe("2026");
+    expect(q.get("group_id")).toBe("1");
+  });
+
+  it("does not show a kind the API does not know", async () => {
+    const urls = setup();
+    renderApp("/games/stats?kind=film");
+    await screen.findByRole("table", { name: "Head to head" });
+    expect(urls.every((u) => u.searchParams.get("kind") === null)).toBe(true);
+    expect(await screen.findByRole("combobox", { name: "Kind" })).toHaveValue("");
+  });
+});

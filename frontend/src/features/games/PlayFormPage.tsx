@@ -20,6 +20,7 @@ import {
   type Player,
   type PlayGroup,
 } from "./api";
+import { kindLabel } from "./kinds";
 import { Swatch } from "./PlayersPage";
 import {
   deriveWinners,
@@ -33,6 +34,11 @@ import {
   type Row,
 } from "./playForm";
 import { card, danger, field, hint, primary, secondary } from "./ui";
+
+/** "Name (year), kind" as shown in the game select. */
+function gameOptionLabel(g: { name: string; year: number | null; kind: string }): string {
+  return `${g.name}${g.year ? ` (${g.year})` : ""} - ${kindLabel(g.kind)}`;
+}
 
 function GamePicker({ value, onChange }: { value: number | null; onChange: (id: number | null) => void }) {
   const [q, setQ] = useState("");
@@ -60,11 +66,10 @@ function GamePicker({ value, onChange }: { value: number | null; onChange: (id: 
           className={field}
         >
           <option value="">Choose a game</option>
-          {extra && <option value={extra.id}>{extra.name}</option>}
+          {extra && <option value={extra.id}>{gameOptionLabel(extra)}</option>}
           {options.map((g) => (
             <option key={g.id} value={g.id}>
-              {g.name}
-              {g.year ? ` (${g.year})` : ""}
+              {gameOptionLabel(g)}
             </option>
           ))}
         </select>

@@ -8,6 +8,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 NAME = Annotated[str, Field(min_length=1, max_length=256, description="Name; not blank.")]
+#: Kind of a game: board game, computer or console game (video), browser game (web), other.
+GameKind = Literal["board", "video", "web", "other"]
 
 
 def _strip(value: str) -> str:
@@ -45,6 +47,7 @@ class GameCreate(GameFields):
     """A game added by hand (``source = manual``)."""
 
     name: NAME
+    kind: GameKind = Field(default="board", description="board, video, web or other.")
 
     _name = field_validator("name")(_strip)
 
@@ -58,6 +61,7 @@ class GameUpdate(_Body):
     """Fields to change; omitted fields stay as they are, ``null`` clears an optional field."""
 
     name: NAME | None = None
+    kind: GameKind | None = None
     year: int | None = Field(default=None, ge=1, le=3000)
     image_url: str | None = Field(default=None, max_length=1024)
     min_players: int | None = Field(default=None, ge=1, le=1000)
@@ -74,6 +78,13 @@ class GameUpdate(_Body):
         if value is None:
             raise ValueError("name cannot be null")
         return _strip(value)
+
+    @field_validator("kind")
+    @classmethod
+    def _kind(cls, value: str | None) -> str | None:
+        if value is None:
+            raise ValueError("kind cannot be null")
+        return value
 
     @field_validator("designers", "categories")
     @classmethod
@@ -100,6 +111,8 @@ class GameOut(BaseModel):
     designers: list[str]
     categories: list[str]
     source: str
+    #: ``board``, ``video``, ``web`` or ``other``.
+    kind: GameKind
     notes: str | None
     archived: bool
     created_at: datetime

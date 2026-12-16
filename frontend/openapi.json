@@ -493,7 +493,7 @@
             "type": "array"
           },
           "version": {
-            "default": 3,
+            "default": 4,
             "minimum": 1.0,
             "title": "Version",
             "type": "integer"
@@ -637,7 +637,7 @@
         "type": "object"
       },
       "BackupGame": {
-        "description": "A board game. ``key`` is local to the document (never a database id).",
+        "description": "A game (board, video, web or other). ``key`` is local to the document (no database id).",
         "properties": {
           "archived": {
             "default": false,
@@ -689,6 +689,23 @@
             "minLength": 1,
             "title": "Key",
             "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "board",
+                  "video",
+                  "web",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
           },
           "max_players": {
             "anyOf": [
@@ -3130,6 +3147,18 @@
             ],
             "title": "Image Url"
           },
+          "kind": {
+            "default": "board",
+            "description": "board, video, web or other.",
+            "enum": [
+              "board",
+              "video",
+              "web",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "max_players": {
             "anyOf": [
               {
@@ -3313,6 +3342,16 @@
             ],
             "title": "Image Url"
           },
+          "kind": {
+            "enum": [
+              "board",
+              "video",
+              "web",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "last_played_at": {
             "anyOf": [
               {
@@ -3430,6 +3469,7 @@
           "designers",
           "categories",
           "source",
+          "kind",
           "notes",
           "archived",
           "created_at",
@@ -3638,6 +3678,23 @@
               }
             ],
             "title": "Image Url"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "board",
+                  "video",
+                  "web",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
           },
           "max_players": {
             "anyOf": [
@@ -9146,6 +9203,23 @@
             "title": "Include Archived",
             "type": "boolean"
           },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "board",
+                  "video",
+                  "web",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
           "player_id": {
             "anyOf": [
               {
@@ -11359,6 +11433,30 @@
             }
           },
           {
+            "description": "Only games of this kind.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "board",
+                    "video",
+                    "web",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only games of this kind.",
+              "title": "Kind"
+            }
+          },
+          {
             "description": "name (A-Z), last_played (newest first), plays (most first), year (newest).",
             "in": "query",
             "name": "sort",
@@ -12365,6 +12463,30 @@
               ],
               "description": "Only plays of this play group (404 if not yours). Omit for all plays.",
               "title": "Group Id"
+            }
+          },
+          {
+            "description": "Only plays of games of this kind (board, video, web, other).",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "board",
+                    "video",
+                    "web",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of games of this kind (board, video, web, other).",
+              "title": "Kind"
             }
           }
         ],

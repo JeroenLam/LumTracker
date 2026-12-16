@@ -318,7 +318,7 @@ def test_backup_parse() -> None:
     [
         (b"[]", "not a LumTracker backup"),
         (json.dumps({"format": "other"}).encode(), "not a LumTracker backup"),
-        (backup_doc(version=4), "unsupported backup version"),
+        (backup_doc(version=5), "unsupported backup version"),
         (backup_doc(version="1"), "unsupported backup version"),
         (backup_doc(entries=[{"status": "current"}]), "invalid backup at entries.0.media"),
         (backup_doc(entries="nope"), "invalid backup at entries"),

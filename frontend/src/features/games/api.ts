@@ -13,6 +13,7 @@ export type PlayGroup = Schema["PlayGroupOut"];
 export type PlayGroupCreate = Schema["PlayGroupCreate"];
 export type PlayGroupUpdate = Schema["PlayGroupUpdate"];
 
+export type GameKind = Schema["GameCreate"]["kind"];
 export type GameSort = "name" | "last_played" | "plays" | "year";
 export type ArchivedFilter = "exclude" | "include" | "only";
 
@@ -20,6 +21,7 @@ export interface GameParams {
   q?: string;
   sort?: GameSort;
   archived?: ArchivedFilter;
+  kind?: GameKind;
   limit?: number;
   offset?: number;
 }

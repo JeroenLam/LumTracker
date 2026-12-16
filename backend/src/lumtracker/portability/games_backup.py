@@ -32,6 +32,7 @@ from lumtracker.portability.schemas import (
 
 _GAME_FIELDS = (
     "name",
+    "kind",
     "bgg_id",
     "year",
     "image_url",
@@ -158,6 +159,8 @@ def _game_changes(current: Game, incoming: BackupGame, policy: ConflictPolicy) -
     for name in _GAME_FIELDS:
         new = getattr(incoming, name)
         old = getattr(current, name)
+        if name == "kind" and new is None:
+            continue  # a backup from before version 4 says nothing about the kind
         if policy is ConflictPolicy.MERGE_NEWER_PROGRESS:
             # Fill blanks only; the archive flag and the identity stay as they are.
             if name in ("archived", "name", "source") or not _blank(old) or _blank(new):
@@ -260,6 +263,7 @@ async def restore_games(
         found = local.find(incoming)
         if found is None:
             fields = {f: getattr(incoming, f) for f in _GAME_FIELDS}
+            fields["kind"] = incoming.kind or "board"  # before version 4: board games
             found = Game(user_id=user.id, **fields)
             if apply:
                 session.add(found)

@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { ErrorMessage } from "@/components/ErrorMessage";
-import type { Game, GameCreate } from "./api";
+import type { Game, GameCreate, GameKind } from "./api";
+import { KINDS } from "./kinds";
 import { field, primary, secondary } from "./ui";
 
 const toInt = (s: string): number | null => (s.trim() === "" ? null : Number(s));
 
-/** Add or edit a game by hand: name, year, players, time, notes and an optional image URL. */
+/** Add or edit a game by hand: name, kind, year, players, time, notes and an optional image URL. */
 export function GameForm({
   initial,
   submitLabel,
@@ -22,6 +23,7 @@ export function GameForm({
   onCancel?: () => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
+  const [kind, setKind] = useState<GameKind>(initial?.kind ?? "board");
   const [year, setYear] = useState(initial?.year?.toString() ?? "");
   const [min, setMin] = useState(initial?.min_players?.toString() ?? "");
   const [max, setMax] = useState(initial?.max_players?.toString() ?? "");
@@ -42,6 +44,7 @@ export function GameForm({
     setProblem(null);
     onSubmit({
       name: name.trim(),
+      kind,
       ...nums,
       image_url: image.trim() || null,
       notes: notes.trim() || null,
@@ -54,6 +57,16 @@ export function GameForm({
       <label className={label}>
         Name
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={256} required className={field} />
+      </label>
+      <label className={label}>
+        Kind
+        <select value={kind} onChange={(e) => setKind(e.target.value as GameKind)} className={`${field} max-w-full sm:max-w-xs`}>
+          {KINDS.map((k) => (
+            <option key={k.value} value={k.value}>
+              {k.label}
+            </option>
+          ))}
+        </select>
       </label>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <label className={label}>

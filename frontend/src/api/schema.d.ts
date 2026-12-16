@@ -2089,7 +2089,7 @@ export interface components {
             groups?: components["schemas"]["BackupGroup"][];
             /**
              * Version
-             * @default 3
+             * @default 4
              */
             version: number;
         };
@@ -2138,7 +2138,7 @@ export interface components {
         };
         /**
          * BackupGame
-         * @description A board game. ``key`` is local to the document (never a database id).
+         * @description A game (board, video, web or other). ``key`` is local to the document (no database id).
          */
         BackupGame: {
             /**
@@ -2156,6 +2156,8 @@ export interface components {
             image_url?: string | null;
             /** Key */
             key: string;
+            /** Kind */
+            kind?: ("board" | "video" | "web" | "other") | null;
             /** Max Players */
             max_players?: number | null;
             /** Min Players */
@@ -3077,6 +3079,13 @@ export interface components {
             designers?: string[];
             /** Image Url */
             image_url?: string | null;
+            /**
+             * Kind
+             * @description board, video, web or other.
+             * @default board
+             * @enum {string}
+             */
+            kind: "board" | "video" | "web" | "other";
             /** Max Players */
             max_players?: number | null;
             /** Min Players */
@@ -3130,6 +3139,11 @@ export interface components {
             id: number;
             /** Image Url */
             image_url: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "board" | "video" | "web" | "other";
             /** Last Played At */
             last_played_at: string | null;
             /** Max Players */
@@ -3217,6 +3231,8 @@ export interface components {
             designers?: string[] | null;
             /** Image Url */
             image_url?: string | null;
+            /** Kind */
+            kind?: ("board" | "video" | "web" | "other") | null;
             /** Max Players */
             max_players?: number | null;
             /** Min Players */
@@ -5110,6 +5126,8 @@ export interface components {
             group_id?: number | null;
             /** Include Archived */
             include_archived: boolean;
+            /** Kind */
+            kind?: ("board" | "video" | "web" | "other") | null;
             /** Player Id */
             player_id: number | null;
             /** Year */
@@ -6152,6 +6170,8 @@ export interface operations {
                 /** @description Name contains (ignoring case). */
                 q?: string | null;
                 archived?: "exclude" | "include" | "only";
+                /** @description Only games of this kind. */
+                kind?: ("board" | "video" | "web" | "other") | null;
                 /** @description name (A-Z), last_played (newest first), plays (most first), year (newest). */
                 sort?: "name" | "last_played" | "plays" | "year";
                 limit?: number;
@@ -6760,6 +6780,8 @@ export interface operations {
                 include_archived?: boolean;
                 /** @description Only plays of this play group (404 if not yours). Omit for all plays. */
                 group_id?: number | null;
+                /** @description Only plays of games of this kind (board, video, web, other). */
+                kind?: ("board" | "video" | "web" | "other") | null;
             };
             header?: never;
             path?: never;
