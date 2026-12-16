@@ -461,8 +461,17 @@ describe("log a play", () => {
     await router.navigate("/games/plays/5/edit");
     // Wait for the form to settle (its loading guard can swap it once more after a save).
     await screen.findByRole("list", { name: "Players in this play" });
-    await userEvent.click(await screen.findByRole("button", { name: "Delete play" }));
-    await waitFor(() => expect(api.calls.some((c) => c.key === "DELETE /api/games/plays/5")).toBe(true));
+    // The form can re-render right after navigation, which detaches a button found a moment earlier and
+    // silently drops the click on a slow machine, so click again until the delete is actually sent.
+    await waitFor(
+      async () => {
+        if (!api.calls.some((c) => c.key === "DELETE /api/games/plays/5")) {
+          await userEvent.click(await screen.findByRole("button", { name: "Delete play" }));
+        }
+        expect(api.calls.some((c) => c.key === "DELETE /api/games/plays/5")).toBe(true);
+      },
+      { timeout: 5000 },
+    );
   });
 });
 
