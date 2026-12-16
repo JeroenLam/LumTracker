@@ -9,6 +9,7 @@ export type Play = Schema["PlayOut"];
 export type PlayCreate = Schema["PlayCreate"];
 export type PlayResultIn = Schema["PlayResultIn"];
 export type BggHit = Schema["BggSearchHit"];
+export type SteamHit = Schema["SteamSearchHit"];
 export type PlayGroup = Schema["PlayGroupOut"];
 export type PlayGroupCreate = Schema["PlayGroupCreate"];
 export type PlayGroupUpdate = Schema["PlayGroupUpdate"];
@@ -127,12 +128,29 @@ function useGamesMutation<V, R>(fn: (v: V) => Promise<R>) {
   });
 }
 
+export function useSteamSearch(q: string) {
+  return useQuery({
+    queryKey: [...GAMES_KEY, "steam", q],
+    queryFn: async () =>
+      unwrap(await api.GET("/api/games/search-steam", { params: { query: { q } } })),
+    enabled: q.trim().length > 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: 60_000,
+  });
+}
+
 export const useCreateGame = () =>
   useGamesMutation(async (body: GameCreate) => unwrap(await api.POST("/api/games", { body })));
 
 export const useAddFromBgg = () =>
   useGamesMutation(async (bgg_id: number) =>
     unwrap(await api.POST("/api/games/from-bgg", { body: { bgg_id } })),
+  );
+
+export const useAddFromSteam = () =>
+  useGamesMutation(async (app_id: number) =>
+    unwrap(await api.POST("/api/games/from-steam", { body: { app_id } })),
   );
 
 export const useUpdateGame = () =>
@@ -160,6 +178,11 @@ export const useDeleteGame = () =>
 export const useRefreshBgg = () =>
   useGamesMutation(async (id: number) =>
     unwrap(await api.POST("/api/games/{game_id}/refresh-bgg", { params: { path: { game_id: id } } })),
+  );
+
+export const useRefreshSteam = () =>
+  useGamesMutation(async (id: number) =>
+    unwrap(await api.POST("/api/games/{game_id}/refresh-steam", { params: { path: { game_id: id } } })),
   );
 
 export const useCreatePlayer = () =>

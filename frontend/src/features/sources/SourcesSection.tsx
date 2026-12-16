@@ -69,7 +69,7 @@ function SourceRow({
         <div className="min-w-0 flex-1">
           <h4 className="font-medium">{source.display_name}</h4>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            {source.media_types.join(", ")}
+            {source.media_types.length > 0 ? source.media_types.join(", ") : "Computer games"}
             {source.discovery.length > 0 && " · discovery"}
           </p>
         </div>
@@ -106,8 +106,8 @@ function SourceRow({
         )}
         {result?.ok && (
           <p className="text-emerald-700 dark:text-emerald-400">
-            Reachable: answered in {result.latency_ms} ms ({result.media_type}{" "}
-            search)
+            Reachable: answered in {result.latency_ms} ms
+            {result.media_type !== null && ` (${result.media_type} search)`}
           </p>
         )}
         {result && !result.ok && (
@@ -145,19 +145,31 @@ export function SourcesSection() {
       {sources.isPending && <Spinner label="Loading sources" />}
       {sources.isError && <ErrorMessage error={sources.error} />}
       {sources.data &&
-        SOURCE_GROUPS.map((type) => {
-          const list = sources.data.filter((s) => s.media_types.includes(type));
-          if (list.length === 0) return null;
-          const headingId = `sources-${type}`;
+        [
+          ...SOURCE_GROUPS.map((type) => ({
+            id: `sources-${type}`,
+            label: mediaType(type).label,
+            list: sources.data.filter((s) => s.media_types.includes(type)),
+            key: type,
+          })),
+          // Sources that serve no media type (Steam) are for the Games module.
+          {
+            id: "sources-games",
+            label: "Games",
+            list: sources.data.filter((s) => s.media_types.length === 0),
+            key: "games",
+          },
+        ].map((group) => {
+          if (group.list.length === 0) return null;
           return (
-            <section key={type} aria-labelledby={headingId} className="space-y-3">
-              <h3 id={headingId} className="text-lg font-semibold">
-                {mediaType(type).label}
+            <section key={group.key} aria-labelledby={group.id} className="space-y-3">
+              <h3 id={group.id} className="text-lg font-semibold">
+                {group.label}
               </h3>
               <ul className="space-y-3">
-                {list.map((s) => (
+                {group.list.map((s) => (
                   <SourceRow
-                    key={`${type}:${s.name}`}
+                    key={`${group.key}:${s.name}`}
                     source={s}
                     toggleError={
                       set.isError && set.variables?.name === s.name ? set.error : null

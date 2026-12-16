@@ -34,6 +34,7 @@ sources below; put them in `.env`:
 |---|---|---|---|
 | TMDB | `LUMTRACKER_PROVIDERS__TMDB__API_KEY` | Movies and series. Without it TMDB stays off | <https://www.themoviedb.org/settings/api> (v3 key or v4 read token) |
 | MyAnimeList, official API | `LUMTRACKER_PROVIDERS__MAL__CLIENT_ID` | The `mal` source. Without it that source stays off | <https://myanimelist.net/apiconfig> (Client ID, App Type "other") |
+| Steam | none (no key) | Searching the Steam store for computer games. Switch off with `LUMTRACKER_PROVIDERS__STEAM__ENABLED=false` | See [providers/steam.md](providers/steam.md). Check the store's current terms first |
 | BoardGameGeek | `LUMTRACKER_PROVIDERS__BGG__TOKEN` | Searching BoardGameGeek for games and the BGG import. Without it those fail with a message, but games can still be added by hand | An access token for the BGG XML API; see [providers/bgg.md](providers/bgg.md). Check BGG's current terms first |
 | Google Books | `LUMTRACKER_PROVIDERS__GOOGLEBOOKS__API_KEY` | Optional. Works without a key at a low quota; a key raises it | Google Cloud console: enable the Books API and create an API key; see [providers/googlebooks.md](providers/googlebooks.md) |
 

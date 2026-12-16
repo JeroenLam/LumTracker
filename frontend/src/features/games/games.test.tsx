@@ -194,6 +194,59 @@ describe("add a game", () => {
     });
   });
 
+  const steamHits = {
+    status: 200,
+    body: {
+      items: [
+        { app_id: 620, name: "Portal 2", already_added: false, game_id: null },
+        { app_id: 570, name: "Dota 2", already_added: true, game_id: 10 },
+      ],
+    },
+  };
+
+  it("adds from a Steam search, shows already added and the Steam credit", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/games": page([]),
+      "GET /api/games/search-steam": steamHits,
+      "POST /api/games/from-steam": {
+        status: 201,
+        body: game(22, "Portal 2", { kind: "video", source: "steam", steam_app_id: 620 }),
+      },
+      "GET /api/games/22": { status: 200, body: game(22, "Portal 2", { kind: "video", source: "steam", steam_app_id: 620 }) },
+      "GET /api/games/plays": page([]),
+    });
+    const { router } = renderApp("/games/library");
+    await userEvent.click(await screen.findByRole("button", { name: "Add game" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Search Steam" }));
+    expect(screen.getByRole("link", { name: "Steam store" })).toHaveAttribute("href", "https://store.steampowered.com");
+    await userEvent.type(screen.getByRole("textbox", { name: "Search Steam" }), "portal");
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+    const results = await screen.findByRole("list", { name: "Steam results" });
+    expect(within(results).getByText("Already added")).toBeInTheDocument();
+    expect(within(results).queryByRole("button", { name: "Add Dota 2" })).toBeNull();
+    await userEvent.click(within(results).getByRole("button", { name: "Add Portal 2" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/games/22"));
+    expect(body(api.calls, "POST /api/games/from-steam")).toEqual({ app_id: 620 });
+  });
+
+  it("says why Steam is off and offers the manual form", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/games": page([]),
+      "GET /api/games/search-steam": err(503, "Steam is turned off for you under Settings > Sources. Adding games manually still works"),
+    });
+    renderApp("/games/library");
+    await userEvent.click(await screen.findByRole("button", { name: "Add game" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Search Steam" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Search Steam" }), "portal");
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("turned off for you");
+    await userEvent.click(within(alert).getByRole("button", { name: "Add the game manually" }));
+    expect(screen.getByLabelText("Name")).toBeInTheDocument();
+  });
+
   it("checks the manual form before sending", async () => {
     mockApi({ ...auth, "GET /api/games": page([]) });
     renderApp("/games/library");
@@ -225,6 +278,23 @@ describe("game page", () => {
     expect(screen.getByRole("link", { name: "Log a play" })).toHaveAttribute("href", "/games/plays/new?game=10");
     expect(screen.getByRole("button", { name: "Delete game" })).toBeDisabled();
     expect(screen.getByText(/cannot be deleted/)).toBeInTheDocument();
+  });
+
+  it("links a Steam game to its store page, credits Steam and refreshes it from Steam", async () => {
+    const steamGame = game(10, "Portal 2", { kind: "video", source: "steam", steam_app_id: 620 });
+    const api = mockApi({
+      ...auth,
+      "GET /api/games/10": { status: 200, body: steamGame },
+      "GET /api/games/plays": plays,
+      "POST /api/games/10/refresh-steam": { status: 200, body: { ...steamGame, name: "Portal 2 (updated)" } },
+    });
+    renderApp("/games/10");
+    expect(await screen.findByRole("heading", { name: "Portal 2" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View on Steam" })).toHaveAttribute("href", "https://store.steampowered.com/app/620/");
+    expect(screen.getByRole("link", { name: "Steam store" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Powered by BoardGameGeek" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Refresh from Steam" }));
+    await waitFor(() => expect(api.calls.some((c) => c.key === "POST /api/games/10/refresh-steam")).toBe(true));
   });
 
   it("archives, and deletes a game without plays after confirming", async () => {

@@ -7,7 +7,7 @@ import { Spinner } from "@/components/Spinner";
 import { useModulePath } from "@/modules/useCurrentModule";
 import { useGames, type ArchivedFilter, type Game, type GameSort } from "./api";
 import { AddGame } from "./AddGame";
-import { BggAttribution } from "./Attribution";
+import { BggAttribution, SteamAttribution } from "./Attribution";
 import { formatDate, playCount, playerRange } from "./format";
 import { KINDS } from "./kinds";
 import { KindBadge } from "./KindBadge";
@@ -186,6 +186,7 @@ export function GamesLibraryPage() {
         <Pager total={games.data.total} limit={PAGE_SIZE} offset={offset} onOffset={(o) => set({ offset: o ? String(o) : null })} />
       )}
       {items.some((g) => g.bgg_id !== null) && <BggAttribution />}
+      {items.some((g) => g.steam_app_id !== null) && <SteamAttribution />}
     </section>
   );
 }
