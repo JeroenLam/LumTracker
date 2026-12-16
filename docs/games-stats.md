@@ -16,9 +16,10 @@ The UI is described in [games.md](games.md#stats-page).
 | `game_id` | Only plays of this game (404 if it is not yours) |
 | `player_id` | Only plays this player took part in (404 if not yours). The head-to-head list narrows to that opponent; with the "me" player it keeps everyone |
 | `include_archived` | Default `true` (history is complete). `false` drops plays of archived games and hides archived players from `players`, `head_to_head`, `opponents`, `frequent_opponents` and `totals.players` (their plays still count in the other figures) |
+| `group_id` | Only plays of this play group (404 if it is not yours). Omit for all plays (the all-groups view). See [play groups](#play-groups) |
 
-All filters apply to every section. `available_years` ignores `year` (so a year picker keeps all
-its options) but respects the other filters.
+All filters apply to every section, `group_id` included. `available_years` ignores `year` (so a year
+picker keeps all its options) but respects the other filters.
 
 ## Definitions
 
@@ -82,6 +83,25 @@ For each non-me player that shared at least one play with me (in the filtered se
   head), both top 10, and `available_years` (newest first).
 - `has_me`: false until the "me" player exists (it is created on first use of the players API);
   all `my_*` figures are then zero and `head_to_head` is empty.
+
+## Play groups
+
+A play belongs to at most one group ([games.md](games.md#play-groups)). Without `group_id` the
+figures cover all plays, including untagged ones. With `group_id` every figure above covers only
+the plays of that group, and `filters.group_id` echoes it. A player who is in two groups has separate
+head-to-head records in each, because only the plays of one group count there.
+
+`groups` lists every play group of the user (archived ones too), most plays first then by name:
+
+- `group_id`, `name`, `archived`
+- `plays`: every play tagged with the group (cooperative and undecided ones included)
+- `my_wins`, `my_losses`, `my_draws` and `my_win_rate`, with the same definitions as the totals above
+  (a win rate is `null` when there is no decided play)
+
+The summary applies the other filters (`year`, `game_id`, `player_id`, `include_archived`) but
+ignores `group_id`, so the groups stay side by side while one of them is selected. Untagged plays
+are not in `groups` (they only appear in the all-groups figures), so the groups add up to the
+all-groups plays minus the untagged ones. No definition in this document changed for play groups.
 
 ## Worked example
 

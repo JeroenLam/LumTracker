@@ -83,17 +83,41 @@ class Player(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
+class PlayGroup(Base):
+    """A named set of plays owned by one user, e.g. one friend group (see ``docs/games.md``).
+
+    Players are shared across groups; a play belongs to at most one group. Deleting a group
+    keeps its plays (``play.group_id`` becomes NULL). Names are unique per user ignoring case.
+    """
+
+    __tablename__ = "play_group"
+    __table_args__ = (
+        Index("uq_play_group_user_name_ci", "user_id", text("lower(name)"), unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(cascade_fk("user.id"))
+    name: Mapped[str] = mapped_column(String(64))
+    colour: Mapped[str | None] = mapped_column(String(32), default=None)
+    archived: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=expression.false()
+    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
 class Play(Base):
     """One logged session of a game.
 
     Deleting a game that still has plays is refused (``RESTRICT``; archive it instead) so
-    history is never lost by accident. Deleting a user removes everything.
+    history is never lost by accident. Deleting a user removes everything. Deleting a play
+    group only untags its plays (``SET NULL``).
     """
 
     __tablename__ = "play"
     __table_args__ = (
         Index("ix_play_user_game", "user_id", "game_id"),
         Index("ix_play_user_played_at", "user_id", "played_at"),
+        Index("ix_play_user_group", "user_id", "group_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -105,6 +129,9 @@ class Play(Base):
     notes: Mapped[str | None] = mapped_column(Text, default=None)
     cooperative: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=expression.false()
+    )
+    group_id: Mapped[int | None] = mapped_column(
+        ForeignKey("play_group.id", ondelete="SET NULL"), default=None
     )
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)

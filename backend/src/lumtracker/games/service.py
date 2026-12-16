@@ -18,7 +18,7 @@ from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from lumtracker.models import Game, Play, Player, PlayResult, User
+from lumtracker.models import Game, Play, Player, PlayGroup, PlayResult, User
 
 
 class GamesError(Exception):
@@ -117,6 +117,75 @@ async def get_or_create_me(session: AsyncSession, user: User) -> Player:
     return me
 
 
+async def create_group(
+    session: AsyncSession, user_id: int, name: str, colour: str | None = None
+) -> PlayGroup:
+    """Add a play group; names are unique per user ignoring case."""
+    name = _group_name(name)
+    await _check_group_name(session, user_id, name, None)
+    group = PlayGroup(user_id=user_id, name=name, colour=colour, archived=False)
+    session.add(group)
+    await session.flush()
+    return group
+
+
+def _group_name(name: str) -> str:
+    name = name.strip()
+    if not name:
+        raise GamesError("invalid_name", "a group needs a name")
+    return name
+
+
+async def _check_group_name(
+    session: AsyncSession, user_id: int, name: str, group_id: int | None
+) -> None:
+    stmt = select(PlayGroup.id).where(
+        PlayGroup.user_id == user_id, func.lower(PlayGroup.name) == name.lower()
+    )
+    if group_id is not None:
+        stmt = stmt.where(PlayGroup.id != group_id)
+    if await session.scalar(stmt) is not None:
+        raise GamesError("duplicate_name", f"a group named {name!r} already exists")
+
+
+async def owned_group(session: AsyncSession, user_id: int, group_id: int) -> PlayGroup:
+    """The user's play group, or ``not_found``."""
+    group = await session.get(PlayGroup, group_id)
+    if group is None or group.user_id != user_id:
+        raise GamesError("not_found", "group not found")
+    return group
+
+
+async def update_group(
+    session: AsyncSession, user_id: int, group: PlayGroup, changes: dict[str, object]
+) -> None:
+    """Apply ``changes`` (``name``, ``colour``, ``archived``) to a loaded group."""
+    if "name" in changes and changes["name"] is not None:
+        name = _group_name(str(changes["name"]))
+        await _check_group_name(session, user_id, name, group.id)
+        changes = {**changes, "name": name}
+    for key, value in changes.items():
+        setattr(group, key, value)
+    await session.flush()
+
+
+async def delete_group(session: AsyncSession, user_id: int, group_id: int) -> None:
+    """Delete a group. Its plays are kept and become untagged."""
+    group = await owned_group(session, user_id, group_id)
+    await session.execute(update(Play).where(Play.group_id == group.id).values(group_id=None))
+    await session.delete(group)
+    await session.flush()
+
+
+async def check_group_ref(session: AsyncSession, user_id: int, group_id: int | None) -> None:
+    """A play may only name one of the user's groups (archived ones included) or none."""
+    if group_id is None:
+        return
+    group = await session.get(PlayGroup, group_id)
+    if group is None or group.user_id != user_id:
+        raise GamesError("group_not_found", "group not found")
+
+
 async def create_player(
     session: AsyncSession, user_id: int, name: str, colour: str | None = None
 ) -> Player:
@@ -162,12 +231,14 @@ async def create_play(
     duration_minutes: int | None = None,
     location: str | None = None,
     notes: str | None = None,
+    group_id: int | None = None,
 ) -> Play:
-    """Log a play: validate, resolve winners, check the game and players are the user's."""
+    """Log a play: validate, resolve winners, check the game, players and group are the user's."""
     resolved = resolve_results(results, cooperative=cooperative)
     game = await session.get(Game, game_id)
     if game is None or game.user_id != user_id:
         raise GamesError("game_not_found", "game not found")
+    await check_group_ref(session, user_id, group_id)
     ids = [r.player_id for r in resolved]
     owned = set(
         await session.scalars(
@@ -184,6 +255,7 @@ async def create_play(
         duration_minutes=duration_minutes,
         location=location,
         notes=notes,
+        group_id=group_id,
     )
     play.results = [
         PlayResult(
@@ -310,6 +382,9 @@ async def update_play(
         game = await session.get(Game, changes["game_id"])
         if game is None or game.user_id != user_id:
             raise GamesError("game_not_found", "game not found")
+    group_ref = changes.get("group_id")
+    if isinstance(group_ref, int):
+        await check_group_ref(session, user_id, group_ref)
     if results is None and cooperative != play.cooperative:
         results = _inputs_of(play.results)
     resolved: list[ResultInput] | None = None

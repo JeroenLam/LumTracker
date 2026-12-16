@@ -148,6 +148,22 @@ class StatsFilters(BaseModel):
     game_id: int | None
     player_id: int | None
     include_archived: bool
+    #: The play group the figures cover, or ``null`` for all plays.
+    group_id: int | None = None
+
+
+class PlayGroupStats(BaseModel):
+    """One play group side by side with the others (same filters, not the group filter)."""
+
+    group_id: int
+    name: str
+    archived: bool
+    #: Every play tagged with the group (cooperative and undecided ones included).
+    plays: int
+    my_wins: int
+    my_losses: int
+    my_draws: int
+    my_win_rate: float | None
 
 
 class GamesStatsOut(BaseModel):
@@ -158,3 +174,6 @@ class GamesStatsOut(BaseModel):
     by_game: list[GameStats]
     players: list[PlayerStats]
     activity: Activity
+    #: Every play group of the user (archived too) with the other filters applied, most plays first.
+    #: Untagged plays are not listed. Ignores ``filters.group_id`` so the groups sit side by side.
+    groups: list[PlayGroupStats]

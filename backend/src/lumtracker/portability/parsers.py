@@ -470,11 +470,12 @@ def parse_backup(data: bytes) -> ParsedImport:
 
 def _check_games(games: BackupGames) -> None:
     """Size limits and unique keys of the Games section (references are checked on restore)."""
-    for rows in (games.games, games.players, games.plays):
+    for rows in (games.games, games.players, games.groups, games.plays):
         _check_count(len(rows))
     for name, keys in (
         ("games", [g.key for g in games.games]),
         ("players", [p.key for p in games.players]),
+        ("groups", [g.key for g in games.groups]),
     ):
         seen: set[str] = set()
         for index, key in enumerate(keys):

@@ -25,10 +25,11 @@ from lumtracker.games.stats_schemas import (
     HeadToHeadGame,
     MostPlayedGame,
     PlayerStats,
+    PlayGroupStats,
     StatsFilters,
     StatsTotals,
 )
-from lumtracker.models import Game, Play, Player, PlayResult
+from lumtracker.models import Game, Play, Player, PlayGroup, PlayResult
 
 TOP_OPPONENTS_PER_GAME = 5
 TOP_N = 10
@@ -59,6 +60,7 @@ class _Play:
     played_at: datetime
     duration: int | None
     cooperative: bool
+    group_id: int | None
     results: list[_R] = field(default_factory=list)
 
     @property
@@ -121,6 +123,7 @@ async def games_stats(
     game_id: int | None = None,
     player_id: int | None = None,
     include_archived: bool = True,
+    group_id: int | None = None,
 ) -> GamesStatsOut:
     me_id = await session.scalar(
         select(Player.id).where(Player.user_id == user_id, Player.is_me.is_(True))
@@ -132,6 +135,7 @@ async def games_stats(
             Play.played_at,
             Play.duration_minutes,
             Play.cooperative,
+            Play.group_id,
             PlayResult.player_id,
             PlayResult.score,
             PlayResult.rank,
@@ -146,14 +150,16 @@ async def games_stats(
     if not include_archived:
         stmt = stmt.where(Play.game_id.in_(select(Game.id).where(Game.archived.is_(False))))
     plays: dict[int, _Play] = {}
-    for pid, gid, at, dur, coop, rpid, score, rank, win in await session.execute(stmt):
+    for pid, gid, at, dur, coop, grp, rpid, score, rank, win in await session.execute(stmt):
         p = plays.get(pid)
         if p is None:
-            p = plays[pid] = _Play(pid, gid, at, dur, coop)
+            p = plays[pid] = _Play(pid, gid, at, dur, coop, grp)
         p.results.append(_R(rpid, score, rank, win))
-    all_plays = [p for p in plays.values() if player_id is None or _in(p, player_id)]
-    available_years = sorted({p.played_at.astimezone(UTC).year for p in all_plays}, reverse=True)
-    sel = [p for p in all_plays if year is None or p.played_at.astimezone(UTC).year == year]
+    scoped = [p for p in plays.values() if player_id is None or _in(p, player_id)]
+    in_group = [p for p in scoped if group_id is None or p.group_id == group_id]
+    available_years = sorted({p.played_at.astimezone(UTC).year for p in in_group}, reverse=True)
+    by_year = [p for p in scoped if year is None or p.played_at.astimezone(UTC).year == year]
+    sel = [p for p in by_year if group_id is None or p.group_id == group_id]
 
     games = {g.id: g for g in await session.scalars(select(Game).where(Game.user_id == user_id))}
     players = {
@@ -162,6 +168,8 @@ async def games_stats(
 
     def visible(pid: int) -> bool:
         return include_archived or not players[pid].archived
+
+    groups_out = await _group_stats(session, user_id, by_year, me_id)
 
     # --- totals ----------------------------------------------------------------------------
     mine = _Tally()
@@ -279,7 +287,11 @@ async def games_stats(
     )
     return GamesStatsOut(
         filters=StatsFilters(
-            year=year, game_id=game_id, player_id=player_id, include_archived=include_archived
+            year=year,
+            game_id=game_id,
+            player_id=player_id,
+            include_archived=include_archived,
+            group_id=group_id,
         ),
         has_me=me_id is not None,
         totals=totals,
@@ -287,7 +299,38 @@ async def games_stats(
         by_game=by_game,
         players=pstats,
         activity=activity,
+        groups=groups_out,
     )
+
+
+async def _group_stats(
+    session: AsyncSession, user_id: int, plays: list[_Play], me_id: int | None
+) -> list[PlayGroupStats]:
+    """Each of the user's play groups over ``plays`` (already filtered, not by group)."""
+    groups = (await session.scalars(select(PlayGroup).where(PlayGroup.user_id == user_id))).all()
+    rows = []
+    for g in groups:
+        mine = _Tally()
+        in_group = [p for p in plays if p.group_id == g.id]
+        if me_id is not None:
+            for p in in_group:
+                o = p.outcome(me_id)
+                if o is not None:
+                    mine.add(o)
+        rows.append(
+            PlayGroupStats(
+                group_id=g.id,
+                name=g.name,
+                archived=g.archived,
+                plays=len(in_group),
+                my_wins=mine.c[WIN],
+                my_losses=mine.c[LOSS],
+                my_draws=mine.c[DRAW],
+                my_win_rate=mine.win_rate(),
+            )
+        )
+    rows.sort(key=lambda r: (-r.plays, r.name.lower(), r.group_id))
+    return rows
 
 
 def _in(p: _Play, pid: int) -> bool:

@@ -9,6 +9,9 @@ export type Play = Schema["PlayOut"];
 export type PlayCreate = Schema["PlayCreate"];
 export type PlayResultIn = Schema["PlayResultIn"];
 export type BggHit = Schema["BggSearchHit"];
+export type PlayGroup = Schema["PlayGroupOut"];
+export type PlayGroupCreate = Schema["PlayGroupCreate"];
+export type PlayGroupUpdate = Schema["PlayGroupUpdate"];
 
 export type GameSort = "name" | "last_played" | "plays" | "year";
 export type ArchivedFilter = "exclude" | "include" | "only";
@@ -67,9 +70,19 @@ export function usePlayers(archived: ArchivedFilter = "exclude") {
   });
 }
 
+export function useGroups(archived: ArchivedFilter = "exclude") {
+  return useQuery({
+    queryKey: [...GAMES_KEY, "groups", archived],
+    queryFn: async () =>
+      unwrap(await api.GET("/api/games/groups", { params: { query: { archived } } })).items,
+    placeholderData: keepPreviousData,
+  });
+}
+
 export interface PlayParams {
   gameId?: number;
   playerId?: number;
+  groupId?: number;
   limit?: number;
   offset?: number;
 }
@@ -81,7 +94,13 @@ export function usePlays(p: PlayParams) {
       unwrap(
         await api.GET("/api/games/plays", {
           params: {
-            query: { game_id: p.gameId, player_id: p.playerId, limit: p.limit, offset: p.offset },
+            query: {
+              game_id: p.gameId,
+              player_id: p.playerId,
+              group_id: p.groupId,
+              limit: p.limit,
+              offset: p.offset,
+            },
           },
         }),
       ),
@@ -169,6 +188,26 @@ export const useMergePlayer = () =>
         body: { into_id: v.intoId },
       }),
     ),
+  );
+
+export const useCreateGroup = () =>
+  useGamesMutation(async (body: PlayGroupCreate) =>
+    unwrap(await api.POST("/api/games/groups", { body })),
+  );
+
+export const useUpdateGroup = () =>
+  useGamesMutation(async (v: { id: number; body: PlayGroupUpdate }) =>
+    unwrap(
+      await api.PATCH("/api/games/groups/{group_id}", {
+        params: { path: { group_id: v.id } },
+        body: v.body,
+      }),
+    ),
+  );
+
+export const useDeleteGroup = () =>
+  useGamesMutation(async (id: number) =>
+    unwrap(await api.DELETE("/api/games/groups/{group_id}", { params: { path: { group_id: id } } })),
   );
 
 export const useCreatePlay = () =>

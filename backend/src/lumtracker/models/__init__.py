@@ -16,7 +16,7 @@ from lumtracker.models.enums import (
     TitleKind,
     UnitKind,
 )
-from lumtracker.models.games import Game, Play, Player, PlayResult
+from lumtracker.models.games import Game, Play, Player, PlayGroup, PlayResult
 from lumtracker.models.groups import LibraryGroup, LibraryGroupMember
 from lumtracker.models.integrations import (
     ConflictPolicy,
@@ -75,6 +75,7 @@ __all__ = [
     "MediaType",
     "MediaUnit",
     "Play",
+    "PlayGroup",
     "PlayResult",
     "Player",
     "MediaSource",

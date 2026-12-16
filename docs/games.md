@@ -19,6 +19,11 @@ Code: models in `lumtracker/models/games.py`, rules in `lumtracker/games/service
   default; other players are added from the list or created inline. For a competitive play enter each
   player's score or rank, and mark the winner if you want to state it. A line under the form shows who
   wins by the [rules below](#who-won). For a cooperative play choose *Won* or *Lost* once.
+- **Play groups.** Keep separate sets of plays, for example one per friend group, so that win rates
+  are counted per group. **Games > Players** has a *Groups* section to add, rename, colour, archive
+  and delete groups. The play form has a *Group* select (the group of the last play you saved is the
+  default in that browser). Each play shows its group. Deleting a group keeps its plays, which then
+  belong to no group. Statistics per group: [games-stats.md](games-stats.md#play-groups).
 - **Players.** **Games > Players** lists "me" first, then your other players. You can add, rename,
   colour, archive and merge players. A player with plays cannot be deleted, so archive them. "Me" cannot
   be archived, merged away or deleted.
@@ -33,13 +38,15 @@ Code: models in `lumtracker/models/games.py`, rules in `lumtracker/games/service
 |---|---|---|
 | `game` | `id`, `user_id`, `name`, `year`, `image_url`, `bgg_id`, `min_players`, `max_players`, `playing_time_minutes`, `weight`, `designers` (JSON list), `categories` (JSON list), `source` (`bgg` or `manual`, no CHECK), `notes`, `archived`, `created_at`, `updated_at` | unique `(user_id, bgg_id)`; manual games have no `bgg_id` and never collide |
 | `player` | `id`, `user_id`, `name`, `colour`, `archived`, `is_me`, `created_at` | name unique per user ignoring case; at most one `is_me` per user |
-| `play` | `id`, `user_id`, `game_id`, `played_at`, `duration_minutes`, `location`, `notes`, `cooperative`, `created_at`, `updated_at` | indexes `(user_id, game_id)` and `(user_id, played_at)` for the stats |
+| `play_group` | `id`, `user_id`, `name`, `colour`, `archived`, `created_at` | name unique per user ignoring case (`lower(name)` index, like players); up to 64 characters |
+| `play` | `id`, `user_id`, `game_id`, `group_id`, `played_at`, `duration_minutes`, `location`, `notes`, `cooperative`, `created_at`, `updated_at` | `group_id` is nullable (no group) and a foreign key to `play_group` with `ON DELETE SET NULL`; indexes `(user_id, game_id)`, `(user_id, played_at)` and `(user_id, group_id)` |
 | `play_result` | `id`, `play_id`, `player_id`, `score`, `rank`, `is_winner`, `team` | unique `(play_id, player_id)`; `rank >= 1`; index on `player_id` |
 
 Deletion behaviour:
 
 - Deleting a user removes all their games, players, plays and results (`CASCADE`).
 - Deleting a play removes its results (`CASCADE`).
+- Deleting a play group sets `play.group_id` to NULL: its plays are kept and become untagged.
 - A game with plays and a player with results cannot be deleted (`RESTRICT`). Archive them instead
   (`archived`), so history is never lost by accident.
 
@@ -59,7 +66,11 @@ Enforced in `lumtracker/games/service.py` (`validate_play`, `resolve_results`, `
 
 - A play needs at least one result, and a player appears at most once per play.
 - `rank` must be 1 or higher, `score` must be a finite number.
-- A play, its game and all its players must belong to the same user.
+- A play, its game, all its players and its group (if any) must belong to the same user.
+- A play belongs to at most one group or none. Players are shared: a person can play in several
+  groups, and each play counts only in its own group.
+- An archived group can still be given to a play (history stays tagged); it is only hidden from the
+  pickers unless a play is already in it.
 
 ### Who won
 
@@ -90,7 +101,7 @@ shows the signed-in user's data (another user's ids answer 404). Errors use the 
 `{"error": {"code", "message", "details"}}` envelope. The list endpoints return
 `{items, total, limit, offset}` (`limit` 1 to 200, default 50).
 
-Fixed paths (`stats`, `players`, `plays`, `search-bgg`, `from-bgg`) take precedence over `/{id}`.
+Fixed paths (`stats`, `players`, `plays`, `groups`, `search-bgg`, `from-bgg`) take precedence over `/{id}`.
 
 ### Games
 
@@ -112,7 +123,18 @@ games manually still works); rate limited 429; network, 5xx or malformed answers
 
 ### Statistics
 
-`GET /api/games/stats` (query `year`, `game_id`, `player_id`, `include_archived`): totals, head to head against "me", per game, per player and activity. See [games-stats.md](games-stats.md).
+`GET /api/games/stats` (query `year`, `game_id`, `player_id`, `include_archived`, `group_id`): totals, head to head against "me", per game, per player, activity and a per-group summary (`groups[]`). `group_id` limits every figure to that play group (404 for a group that is not yours). See [games-stats.md](games-stats.md).
+
+### Play groups
+
+| Endpoint | Notes |
+|---|---|
+| `GET /api/games/groups` | `archived` (`exclude` default, `include`, `only`). Items by name: `id, name, colour, archived, created_at, play_count` |
+| `POST /api/games/groups` | `{name, colour?}`. `name` 1 to 64 characters, not blank; `colour` `#rrggbb`; **409** if the name exists ignoring case |
+| `PATCH /api/games/groups/{id}` | `name` (409 on a duplicate), `colour` (`null` clears), `archived`. Plays keep their group |
+| `DELETE /api/games/groups/{id}` | 204. Its plays are kept and become untagged (`group_id` is `null`). 404 for another user's group |
+
+Plays: `POST /api/games/plays` and `PATCH /api/games/plays/{id}` accept `group_id` (a group of the user, or `null` to untag on PATCH; omitted stays). A foreign or unknown group is a **422** (`group_not_found`). `GET /api/games/plays` accepts `group_id` (404 for another user's group). Every play carries `group_id` and `group_name` (both `null` when untagged).
 
 ### Players
 
@@ -153,16 +175,18 @@ Home, Games, Players and Log play are mobile tabs):
 | `/games/home` | Counts, "Log a play", the ten latest plays with winners |
 | `/games/library` | Games grid: search, sort (name, last played, most played, year), archived toggle, pagination (24), play count, last played, my wins; *Add game* |
 | `/games/:id` | Details, BGG link, play history, Log a play (game preselected), edit, archive/unarchive, refresh from BGG, delete (disabled with an explanation once the game has plays) |
-| `/games/players` | "Me" first; add, rename, colour, archive/unarchive, merge dialog, delete (only without plays). "Me" has no archive, merge or delete controls |
+| `/games/players` | "Me" first; add, rename, colour, archive/unarchive, merge dialog, delete (only without plays). "Me" has no archive, merge or delete controls. Below them, the *Groups* section: add, rename, colour, archive and delete play groups (delete says that the plays are kept) |
 | `/games/stats` | [Stats page](#stats-page): win/loss figures against you, per game and player, activity |
-| `/games/plays/new`, `/games/plays/:id/edit` | The play form (`?game=` and `?player=` preselect) |
+| `/games/plays/new`, `/games/plays/:id/edit` | The play form (`?game=` and `?player=` preselect). A *Group* select (none by default; a new play starts in the group of the last play saved in this browser, when that group is not archived) |
 
 ### Stats page
 
 `/games/stats` (`features/games/GamesStatsPage.tsx`, nav entry *Stats*, under *More* on mobile) shows
 `GET /api/games/stats` with `include_archived=true`. Filters live in the URL: `?year=` (Period, the
-API's `available_years` plus *All time*), `?game=` and `?player=` (opponent); *Clear filters* resets
-them. Sections: overview cards (plays, hours as `3h 15m`, my W-L-D with the win rate or a dash,
+API's `available_years` plus *All time*), `?group=` (Group, the active play groups and *All groups* by
+default; an archived group is listed only when the URL selects it), `?game=` and `?player=` (opponent); *Clear filters* resets them. With no
+group chosen, a *Groups* table (plays, wins, losses, draws and win rate per group, with the other
+filters applied) sits after head to head; selecting a group there sets `?group=`. Sections: overview cards (plays, hours as `3h 15m`, my W-L-D with the win rate or a dash,
 cooperative record, most played game, undecided plays with an explanation); **Head to head** (one row
 per opponent: plays together, me - them - draws with "neither" in a tooltip, my and their win rate, a
 two-sided rate bar with text alternative, signed current streak in words and best streaks,
@@ -197,7 +221,8 @@ for the mapping, limits and caveats (it needs the BGG token and is fixture-teste
 
 ## Backup
 
-The JSON backup (`GET /api/export`, `POST /api/import/backup`) includes games, players, plays and
-results in its `games` section (backup version 2); restoring matches games by BGG id or name,
-players by name and plays by game, time and players. See
+The JSON backup (`GET /api/export`, `POST /api/import/backup`) includes games, players, play groups,
+plays and results in its `games` section (backup version 3; version 2 files restore with no groups);
+restoring matches games by BGG id or name, players and play groups by name and plays by game, time
+and players. See
 [import-export.md](import-export.md#native-backup).

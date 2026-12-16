@@ -156,8 +156,15 @@ const months = Array.from({ length: 12 }, (_, i) => ({
   plays: i === 0 ? 2 : i === 3 ? 4 : 0,
 }));
 
+// Friends and Work split the plays; the all-groups view also has untagged plays.
+const GROUPS = [
+  { group_id: 1, name: "Friends", archived: false, plays: 9, my_wins: 4, my_losses: 2, my_draws: 1, my_win_rate: 0.5714 },
+  { group_id: 2, name: "Work", archived: true, plays: 2, my_wins: 1, my_losses: 1, my_draws: 0, my_win_rate: 0.5 },
+];
+
 const stats = (over: Record<string, unknown> = {}) => ({
-  filters: { year: null, game_id: null, player_id: null, include_archived: true },
+  filters: { year: null, game_id: null, player_id: null, include_archived: true, group_id: null },
+  groups: GROUPS,
   has_me: true,
   totals: {
     plays: 13,
@@ -264,6 +271,15 @@ function setup(body: Mocked | ((req: Request) => Mocked) = { status: 200, body: 
     "GET /api/games/players": {
       status: 200,
       body: { items: [playerRow(1, "admin", true), playerRow(2, "Ann"), playerRow(3, "Bob")] },
+    },
+    "GET /api/games/groups": {
+      status: 200,
+      body: {
+        items: [
+          { id: 1, name: "Friends", colour: null, archived: false, created_at: "2026-01-01T00:00:00Z", play_count: 9 },
+          { id: 2, name: "Work", colour: null, archived: true, created_at: "2026-01-01T00:00:00Z", play_count: 2 },
+        ],
+      },
     },
   });
   return urls;
@@ -535,5 +551,52 @@ describe("games stats page", () => {
     await userEvent.click(toggle);
     expect(within(list).getByRole("table", { name: "Games with Cy" })).toBeInTheDocument();
     expect(sorts[0]!.className).toContain("min-h-11");
+  });
+});
+
+describe("stats group filter", () => {
+  it("keeps the group in the URL, sends it to the API and hides the groups summary while filtered", async () => {
+    const urls = setup();
+    const { router } = renderApp("/games/stats?group=1");
+    await screen.findByRole("table", { name: "Head to head" });
+    expect(last(urls).searchParams.get("group_id")).toBe("1");
+    expect(await screen.findByRole("combobox", { name: "Group" })).toHaveValue("1");
+    expect(screen.queryByRole("table", { name: "Stats per group" })).toBeNull();
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Group" }), "");
+    expect(router.state.location.search).not.toContain("group");
+    await waitFor(() => expect(last(urls).searchParams.get("group_id")).toBeNull());
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Group" }), "1");
+    await waitFor(() => expect(last(urls).searchParams.get("group_id")).toBe("1"));
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(router.state.location.search).toBe("");
+    await waitFor(() => expect(last(urls).searchParams.get("group_id")).toBeNull());
+  });
+
+  it("lists the groups on the all-groups view and filters by a clicked group", async () => {
+    const urls = setup();
+    const { router } = renderApp("/games/stats");
+    const table = await screen.findByRole("table", { name: "Stats per group" });
+    expect(within(table).getByText("57.1%")).toBeInTheDocument(); // Friends: 4 wins, 2 losses, 1 draw
+    await userEvent.click(within(table).getByRole("button", { name: "Show stats for the group Friends only" }));
+    expect(router.state.location.search).toContain("group=1");
+    await waitFor(() => expect(last(urls).searchParams.get("group_id")).toBe("1"));
+  });
+
+  it("hides archived groups from the filter unless the URL selects one", async () => {
+    setup();
+    renderApp("/games/stats");
+    const select = await screen.findByRole("combobox", { name: "Group" });
+    expect(await within(select).findByRole("option", { name: "Friends" })).toBeInTheDocument();
+    expect(within(select).queryByRole("option", { name: "Work (archived)" })).toBeNull();
+  });
+
+  it("shows the archived group of the URL in the filter, marked as archived", async () => {
+    setup();
+    renderApp("/games/stats?group=2");
+    const select = await screen.findByRole("combobox", { name: "Group" });
+    expect(await within(select).findByRole("option", { name: "Work (archived)" })).toBeInTheDocument();
+    expect(select).toHaveValue("2");
   });
 });

@@ -12,14 +12,26 @@ import {
   useDeletePlay,
   useGame,
   useGames,
+  useGroups,
   usePlay,
   usePlayers,
   useUpdatePlay,
   type Play,
   type Player,
+  type PlayGroup,
 } from "./api";
 import { Swatch } from "./PlayersPage";
-import { deriveWinners, emptyForm, fromPlay, toPayload, validatePlay, type PlayForm, type Row } from "./playForm";
+import {
+  deriveWinners,
+  emptyForm,
+  fromPlay,
+  rememberedGroup,
+  rememberGroup,
+  toPayload,
+  validatePlay,
+  type PlayForm,
+  type Row,
+} from "./playForm";
 import { card, danger, field, hint, primary, secondary } from "./ui";
 
 function GamePicker({ value, onChange }: { value: number | null; onChange: (id: number | null) => void }) {
@@ -61,6 +73,37 @@ function GamePicker({ value, onChange }: { value: number | null; onChange: (id: 
         <p className={hint}>You have no games yet. Add one on the Games page first.</p>
       )}
     </div>
+  );
+}
+
+/** The play's group; archived groups show only when the play is already in one. */
+function GroupSelect({
+  value,
+  onChange,
+  groups,
+}: {
+  value: number | null;
+  onChange: (id: number | null) => void;
+  groups: PlayGroup[];
+}) {
+  const options = groups.filter((g) => !g.archived || g.id === value);
+  return (
+    <label className="flex flex-col gap-1 text-sm">
+      Group
+      <select
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
+        className={field}
+      >
+        <option value="">No group</option>
+        {options.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.name}
+            {g.archived ? " (archived)" : ""}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -210,7 +253,17 @@ function PlayerRows({
   );
 }
 
-function PlayFormBody({ initial, play, players }: { initial: PlayForm; play?: Play; players: Player[] }) {
+function PlayFormBody({
+  initial,
+  play,
+  players,
+  groups,
+}: {
+  initial: PlayForm;
+  play?: Play;
+  players: Player[];
+  groups: PlayGroup[];
+}) {
   const mp = useModulePath();
   const navigate = useNavigate();
   const [form, setForm] = useState(initial);
@@ -228,8 +281,12 @@ function PlayFormBody({ initial, play, players }: { initial: PlayForm; play?: Pl
     setProblems(errors);
     if (errors.length > 0) return;
     const body = toPayload(form);
-    if (play) update.mutate({ id: play.id, body }, { onSuccess: () => done(body.game_id) });
-    else create.mutate(body, { onSuccess: () => done(body.game_id) });
+    const saved = () => {
+      rememberGroup(body.group_id ?? null);
+      done(body.game_id);
+    };
+    if (play) update.mutate({ id: play.id, body }, { onSuccess: saved });
+    else create.mutate(body, { onSuccess: saved });
   }
 
   return (
@@ -254,6 +311,11 @@ function PlayFormBody({ initial, play, players }: { initial: PlayForm; play?: Pl
             className={field}
           />
         </label>
+        <GroupSelect
+          value={form.groupId}
+          onChange={(groupId) => setForm({ ...form, groupId })}
+          groups={groups}
+        />
         <label className="flex flex-col gap-1 text-sm sm:col-span-2">
           Location
           <input
@@ -358,19 +420,24 @@ export function PlayFormPage() {
   const id = Number(params.id);
   const play = usePlay(editing ? id : 0);
   const players = usePlayers("include");
+  const groups = useGroups("include");
 
   if (editing && (!Number.isInteger(id) || id < 1)) return <NotFoundPage />;
   if (editing && play.isError) {
     return play.error instanceof ApiError && play.error.status === 404 ? <NotFoundPage /> : <ErrorMessage error={play.error} />;
   }
   if (players.isError) return <ErrorMessage error={players.error} />;
-  if (players.isPending || (editing && play.isPending)) return <Spinner label="Loading" />;
+  if (groups.isError) return <ErrorMessage error={groups.error} />;
+  if (players.isPending || groups.isPending || (editing && play.isPending)) return <Spinner label="Loading" />;
 
   let initial: PlayForm;
   if (play.data) {
     initial = fromPlay(play.data);
   } else {
-    initial = emptyForm();
+    // The group of the last saved play, when it still exists and is not archived.
+    const last = rememberedGroup();
+    const active = (groups.data ?? []).filter((g) => !g.archived);
+    initial = emptyForm(last != null && active.some((g) => g.id === last) ? last : null);
     const game = Number(search.get("game"));
     if (Number.isInteger(game) && game > 0) initial.gameId = game;
     const wanted = Number(search.get("player"));
@@ -383,7 +450,13 @@ export function PlayFormPage() {
   return (
     <section className="space-y-4">
       <PageTitle>{editing ? "Edit play" : "Log a play"}</PageTitle>
-      <PlayFormBody key={play.data?.id ?? "new"} initial={initial} play={play.data} players={players.data} />
+      <PlayFormBody
+        key={play.data?.id ?? "new"}
+        initial={initial}
+        play={play.data}
+        players={players.data}
+        groups={groups.data ?? []}
+      />
     </section>
   );
 }

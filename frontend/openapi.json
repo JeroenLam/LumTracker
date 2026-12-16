@@ -493,7 +493,7 @@
             "type": "array"
           },
           "version": {
-            "default": 2,
+            "default": 3,
             "minimum": 1.0,
             "title": "Version",
             "type": "integer"
@@ -797,6 +797,13 @@
             "title": "Games",
             "type": "array"
           },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/BackupPlayGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
           "players": {
             "items": {
               "$ref": "#/components/schemas/BackupPlayer"
@@ -960,6 +967,17 @@
             "title": "Game Key",
             "type": "string"
           },
+          "group_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Key"
+          },
           "location": {
             "anyOf": [
               {
@@ -1003,6 +1021,46 @@
           "played_at"
         ],
         "title": "BackupPlay",
+        "type": "object"
+      },
+      "BackupPlayGroup": {
+        "description": "A play group (version 3). Absent in older backups, where every play is untagged.",
+        "properties": {
+          "archived": {
+            "default": false,
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "colour": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colour"
+          },
+          "key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "BackupPlayGroup",
         "type": "object"
       },
       "BackupPlayResult": {
@@ -3689,6 +3747,16 @@
             "title": "Games To Create",
             "type": "integer"
           },
+          "groups_existing": {
+            "default": 0,
+            "title": "Groups Existing",
+            "type": "integer"
+          },
+          "groups_to_create": {
+            "default": 0,
+            "title": "Groups To Create",
+            "type": "integer"
+          },
           "players_existing": {
             "default": 0,
             "title": "Players Existing",
@@ -3734,6 +3802,21 @@
           "games_updated": {
             "default": 0,
             "title": "Games Updated",
+            "type": "integer"
+          },
+          "groups_created": {
+            "default": 0,
+            "title": "Groups Created",
+            "type": "integer"
+          },
+          "groups_skipped": {
+            "default": 0,
+            "title": "Groups Skipped",
+            "type": "integer"
+          },
+          "groups_updated": {
+            "default": 0,
+            "title": "Groups Updated",
             "type": "integer"
           },
           "players_created": {
@@ -3790,6 +3873,13 @@
           "filters": {
             "$ref": "#/components/schemas/StatsFilters"
           },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/PlayGroupStats"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
           "has_me": {
             "title": "Has Me",
             "type": "boolean"
@@ -3819,7 +3909,8 @@
           "head_to_head",
           "by_game",
           "players",
-          "activity"
+          "activity",
+          "groups"
         ],
         "title": "GamesStatsOut",
         "type": "object"
@@ -6442,6 +6533,18 @@
             "title": "Game Id",
             "type": "integer"
           },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A play group of yours, or none.",
+            "title": "Group Id"
+          },
           "location": {
             "anyOf": [
               {
@@ -6489,6 +6592,197 @@
         "title": "PlayCreate",
         "type": "object"
       },
+      "PlayGroupCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "colour": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colour"
+          },
+          "name": {
+            "description": "Not blank.",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "PlayGroupCreate",
+        "type": "object"
+      },
+      "PlayGroupList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlayGroupOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PlayGroupList",
+        "type": "object"
+      },
+      "PlayGroupOut": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "colour": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colour"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "play_count": {
+            "title": "Play Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "colour",
+          "archived",
+          "created_at",
+          "play_count"
+        ],
+        "title": "PlayGroupOut",
+        "type": "object"
+      },
+      "PlayGroupStats": {
+        "description": "One play group side by side with the others (same filters, not the group filter).",
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "integer"
+          },
+          "my_draws": {
+            "title": "My Draws",
+            "type": "integer"
+          },
+          "my_losses": {
+            "title": "My Losses",
+            "type": "integer"
+          },
+          "my_win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Win Rate"
+          },
+          "my_wins": {
+            "title": "My Wins",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_id",
+          "name",
+          "archived",
+          "plays",
+          "my_wins",
+          "my_losses",
+          "my_draws",
+          "my_win_rate"
+        ],
+        "title": "PlayGroupStats",
+        "type": "object"
+      },
+      "PlayGroupUpdate": {
+        "additionalProperties": false,
+        "description": "Fields to change; omitted stays, ``colour: null`` clears it.",
+        "properties": {
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          },
+          "colour": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colour"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "PlayGroupUpdate",
+        "type": "object"
+      },
       "PlayOut": {
         "properties": {
           "cooperative": {
@@ -6518,6 +6812,28 @@
           "game_name": {
             "title": "Game Name",
             "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
           },
           "id": {
             "title": "Id",
@@ -6579,6 +6895,8 @@
           "location",
           "notes",
           "cooperative",
+          "group_id",
+          "group_name",
           "created_at",
           "updated_at",
           "results",
@@ -6777,6 +7095,17 @@
               }
             ],
             "title": "Game Id"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
           },
           "location": {
             "anyOf": [
@@ -8801,6 +9130,17 @@
               }
             ],
             "title": "Game Id"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
           },
           "include_archived": {
             "title": "Include Archived",
@@ -11173,6 +11513,182 @@
         ]
       }
     },
+    "/api/games/groups": {
+      "get": {
+        "description": "The user's play groups by name. Archived groups are hidden unless asked for.",
+        "operationId": "list_groups_api_games_groups_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "archived",
+            "required": false,
+            "schema": {
+              "default": "exclude",
+              "enum": [
+                "exclude",
+                "include",
+                "only"
+              ],
+              "title": "Archived",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayGroupList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Groups",
+        "tags": [
+          "games"
+        ]
+      },
+      "post": {
+        "description": "Add a play group; the name must be unique ignoring case (409 otherwise).",
+        "operationId": "create_group_api_games_groups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayGroupCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayGroupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Group",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/games/groups/{group_id}": {
+      "delete": {
+        "description": "Delete a group. Its plays are kept and become untagged.",
+        "operationId": "delete_group_api_games_groups__group_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Group",
+        "tags": [
+          "games"
+        ]
+      },
+      "patch": {
+        "description": "Rename, recolour (``null`` clears) or archive a group. Plays keep their group.",
+        "operationId": "update_group_api_games_groups__group_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayGroupUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayGroupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Group",
+        "tags": [
+          "games"
+        ]
+      }
+    },
     "/api/games/players": {
       "get": {
         "description": "The user's players, \"me\" first then by name. The \"me\" player is created on first use.",
@@ -11477,6 +11993,24 @@
               ],
               "description": "played_at <=",
               "title": "To"
+            }
+          },
+          {
+            "description": "Plays of this play group (404 if not yours).",
+            "in": "query",
+            "name": "group_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Plays of this play group (404 if not yours).",
+              "title": "Group Id"
             }
           },
           {
@@ -11813,6 +12347,24 @@
               "description": "Include archived games and players (default true).",
               "title": "Include Archived",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Only plays of this play group (404 if not yours). Omit for all plays.",
+            "in": "query",
+            "name": "group_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of this play group (404 if not yours). Omit for all plays.",
+              "title": "Group Id"
             }
           }
         ],

@@ -17,8 +17,9 @@ from lumtracker.models import LibraryStatus, MediaType, ProgressSource, UnitKind
 from lumtracker.portability.bgg_schemas import BggSummary
 
 BACKUP_FORMAT = "lumtracker-backup"
-#: Version 2 added the ``games`` section; version 1 documents are still read.
-BACKUP_VERSION = 2
+#: Version 2 added the ``games`` section, version 3 its play groups (``games.groups`` and
+#: ``games.plays[].group_key``); version 1 and 2 documents are still read.
+BACKUP_VERSION = 3
 
 
 class ImportSource(StrEnum):
@@ -269,6 +270,15 @@ class BackupPlayResult(BaseModel):
     team: str | None = Field(default=None, max_length=64)
 
 
+class BackupPlayGroup(BaseModel):
+    """A play group (version 3). Absent in older backups, where every play is untagged."""
+
+    key: str = _KEY
+    name: str = Field(min_length=1, max_length=64)
+    colour: str | None = Field(default=None, max_length=32)
+    archived: bool = False
+
+
 class BackupPlay(BaseModel):
     """A logged play of a game, with its results."""
 
@@ -278,6 +288,8 @@ class BackupPlay(BaseModel):
     location: str | None = Field(default=None, max_length=256)
     notes: str | None = Field(default=None, max_length=10_000)
     cooperative: bool = False
+    #: The play's group (a key of ``games.groups``); absent or ``null`` when untagged.
+    group_key: str | None = None
     results: list[BackupPlayResult] = Field(default_factory=list, max_length=200)
 
 
@@ -286,6 +298,8 @@ class BackupGames(BaseModel):
 
     games: list[BackupGame] = Field(default_factory=list)
     players: list[BackupPlayer] = Field(default_factory=list)
+    #: Play groups (version 3); absent before, so restoring such a backup creates none.
+    groups: list[BackupPlayGroup] = Field(default_factory=list)
     plays: list[BackupPlay] = Field(default_factory=list)
 
 
@@ -368,6 +382,8 @@ class GamesPreview(BaseModel):
 
     games_to_create: int = 0
     games_existing: int = 0
+    groups_to_create: int = 0
+    groups_existing: int = 0
     players_to_create: int = 0
     players_existing: int = 0
     plays_to_create: int = 0
@@ -382,6 +398,9 @@ class GamesRestored(BaseModel):
     games_created: int = 0
     games_updated: int = 0
     games_skipped: int = 0
+    groups_created: int = 0
+    groups_updated: int = 0
+    groups_skipped: int = 0
     players_created: int = 0
     players_updated: int = 0
     players_skipped: int = 0

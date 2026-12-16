@@ -39,6 +39,10 @@ from lumtracker.games.schemas import (
     PlayerMergeOut,
     PlayerOut,
     PlayerUpdate,
+    PlayGroupCreate,
+    PlayGroupList,
+    PlayGroupOut,
+    PlayGroupUpdate,
     PlayOut,
     PlayPage,
     PlayResultIn,
@@ -49,7 +53,7 @@ from lumtracker.games.schemas import (
 from lumtracker.games.service import GamesError, ResultInput
 from lumtracker.games.stats import games_stats
 from lumtracker.games.stats_schemas import GamesStatsOut
-from lumtracker.models import Game, Play, Player, PlayResult, User
+from lumtracker.models import Game, Play, Player, PlayGroup, PlayResult, User
 from lumtracker.providers import (
     NotFound,
     ProviderConfigError,
@@ -79,6 +83,7 @@ _STATUS = {
     "player_in_use": 409,
     "me_player": 409,
     "same_player": 422,
+    "group_not_found": 422,  # a play body naming a group that is not the user's
 }
 
 
@@ -328,6 +333,13 @@ async def add_from_bgg(body: BggAdd, session: DbSession, user: CurrentUser, bgg:
 # --- players -----------------------------------------------------------------------------
 
 
+async def _owned_group(session: AsyncSession, user: User, group_id: int) -> PlayGroup:
+    group = await session.get(PlayGroup, group_id)
+    if group is None or group.user_id != user.id:
+        raise HTTPException(404, "group not found")
+    return group
+
+
 async def _player_outs(session: AsyncSession, players: Sequence[Player]) -> list[PlayerOut]:
     ids = [p.id for p in players]
     counts: dict[int, int] = {}
@@ -366,12 +378,18 @@ async def stats(
     include_archived: Annotated[
         bool, Query(description="Include archived games and players (default true).")
     ] = True,
+    group_id: Annotated[
+        int | None,
+        Query(description="Only plays of this play group (404 if not yours). Omit for all plays."),
+    ] = None,
 ) -> GamesStatsOut:
     """Win/loss statistics, head to head against the "me" player; see docs/games-stats.md."""
     if game_id is not None:
         await _owned_game(session, user, game_id)
     if player_id is not None:
         await _owned_player(session, user, player_id)
+    if group_id is not None:
+        await _owned_group(session, user, group_id)
     return await games_stats(
         session,
         user.id,
@@ -379,6 +397,7 @@ async def stats(
         game_id=game_id,
         player_id=player_id,
         include_archived=include_archived,
+        group_id=group_id,
     )
 
 
@@ -475,6 +494,88 @@ async def merge_player(
 # --- plays -------------------------------------------------------------------------------
 
 
+# --- play groups -------------------------------------------------------------------------
+
+
+async def _group_outs(session: AsyncSession, groups: Sequence[PlayGroup]) -> list[PlayGroupOut]:
+    ids = [g.id for g in groups]
+    counts: dict[int, int] = {}
+    if ids:
+        rows = await session.execute(
+            select(Play.group_id, func.count())
+            .where(Play.group_id.in_(ids))
+            .group_by(Play.group_id)
+        )
+        counts = {gid: n for gid, n in rows if gid is not None}
+    return [
+        PlayGroupOut(
+            id=g.id,
+            name=g.name,
+            colour=g.colour,
+            archived=g.archived,
+            created_at=g.created_at,
+            play_count=counts.get(g.id, 0),
+        )
+        for g in groups
+    ]
+
+
+@router.get("/groups", response_model=PlayGroupList)
+async def list_groups(
+    session: DbSession,
+    user: CurrentUser,
+    archived: Annotated[ArchivedFilter, Query()] = "exclude",
+) -> PlayGroupList:
+    """The user's play groups by name. Archived groups are hidden unless asked for."""
+    stmt = select(PlayGroup).where(PlayGroup.user_id == user.id)
+    if archived == "exclude":
+        stmt = stmt.where(PlayGroup.archived.is_(False))
+    elif archived == "only":
+        stmt = stmt.where(PlayGroup.archived.is_(True))
+    groups = (await session.scalars(stmt.order_by(func.lower(PlayGroup.name), PlayGroup.id))).all()
+    return PlayGroupList(items=await _group_outs(session, groups))
+
+
+@router.post("/groups", response_model=PlayGroupOut, status_code=201)
+async def create_group(
+    body: PlayGroupCreate, session: DbSession, user: CurrentUser
+) -> PlayGroupOut:
+    """Add a play group; the name must be unique ignoring case (409 otherwise)."""
+    try:
+        group = await service.create_group(session, user.id, body.name, body.colour)
+    except GamesError as exc:
+        raise _http(exc) from exc
+    await session.commit()
+    return (await _group_outs(session, [group]))[0]
+
+
+@router.patch("/groups/{group_id}", response_model=PlayGroupOut)
+async def update_group(
+    group_id: int, body: PlayGroupUpdate, session: DbSession, user: CurrentUser
+) -> PlayGroupOut:
+    """Rename, recolour (``null`` clears) or archive a group. Plays keep their group."""
+    try:
+        group = await service.owned_group(session, user.id, group_id)
+        changes = {k: getattr(body, k) for k in body.model_fields_set}
+        await service.update_group(session, user.id, group, changes)
+    except GamesError as exc:
+        await session.rollback()
+        raise _http(exc) from exc
+    await session.commit()
+    return (await _group_outs(session, [group]))[0]
+
+
+@router.delete("/groups/{group_id}", status_code=204)
+async def delete_group(group_id: int, session: DbSession, user: CurrentUser) -> Response:
+    """Delete a group. Its plays are kept and become untagged."""
+    try:
+        await service.delete_group(session, user.id, group_id)
+    except GamesError as exc:
+        raise _http(exc) from exc
+    await session.commit()
+    return Response(status_code=204)
+
+
 def _inputs(results: Sequence[PlayResultIn]) -> list[ResultInput]:
     return [
         ResultInput(r.player_id, score=r.score, rank=r.rank, is_winner=r.is_winner, team=r.team)
@@ -490,6 +591,15 @@ async def _play_outs(session: AsyncSession, plays: Sequence[Play]) -> list[PlayO
             a: b
             for a, b in await session.execute(select(Game.id, Game.name).where(Game.id.in_(ids)))
         }
+    group_ids = {p.group_id for p in plays if p.group_id is not None}
+    group_names: dict[int, str] = {}
+    if group_ids:
+        group_names = {
+            a: b
+            for a, b in await session.execute(
+                select(PlayGroup.id, PlayGroup.name).where(PlayGroup.id.in_(group_ids))
+            )
+        }
     out = []
     for p in plays:
         results = sorted(p.results, key=lambda r: (r.rank is None, r.rank or 0, r.id))
@@ -503,6 +613,8 @@ async def _play_outs(session: AsyncSession, plays: Sequence[Play]) -> list[PlayO
                 location=p.location,
                 notes=p.notes,
                 cooperative=p.cooperative,
+                group_id=p.group_id,
+                group_name=group_names.get(p.group_id) if p.group_id is not None else None,
                 created_at=p.created_at,
                 updated_at=p.updated_at,
                 results=[
@@ -552,6 +664,9 @@ async def list_plays(
     player_id: Annotated[int | None, Query(description="Plays this player took part in.")] = None,
     from_: Annotated[datetime | None, Query(alias="from", description="played_at >=")] = None,
     to: Annotated[datetime | None, Query(description="played_at <=")] = None,
+    group_id: Annotated[
+        int | None, Query(description="Plays of this play group (404 if not yours).")
+    ] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> PlayPage:
@@ -559,6 +674,9 @@ async def list_plays(
     conditions: list[ColumnElement[bool]] = []
     if game_id is not None:
         conditions.append(Play.game_id == game_id)
+    if group_id is not None:
+        await _owned_group(session, user, group_id)
+        conditions.append(Play.group_id == group_id)
     if player_id is not None:
         conditions.append(
             Play.id.in_(select(PlayResult.play_id).where(PlayResult.player_id == player_id))
@@ -584,6 +702,7 @@ async def create_play(body: PlayCreate, session: DbSession, user: CurrentUser) -
             duration_minutes=body.duration_minutes,
             location=body.location,
             notes=body.notes,
+            group_id=body.group_id,
         )
     except GamesError as exc:
         raise _http(exc) from exc
