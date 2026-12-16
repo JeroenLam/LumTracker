@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Play groups for board games (issue #90, see `docs/games.md` and `docs/games-stats.md`). A user can keep several named groups (for example two friend groups) and each play belongs to one group or none, so win rates are counted per group. Players stay shared, so a person can play in several groups and has separate head-to-head records in each. `GET / POST /api/games/groups` and `PATCH / DELETE /api/games/groups/{id}` manage them (archived groups are hidden by default, and deleting a group keeps its plays, which become untagged). Plays take `group_id` on create and patch (`null` untags), and the play list filters by `group_id`. `GET /api/games/stats` takes `group_id` to scope every figure to one group (404 for a foreign group) and returns a `groups[]` summary with each group's plays, wins, losses and win rate. Without `group_id` the figures are unchanged. The Players page has a *Groups* section, the play form a *Group* select, each play shows its group, and the stats page a *Group* filter with a groups table on the all-groups view. Migration `0020` adds the `play_group` table and a nullable `play.group_id`. The backup is version 3: its games section carries the groups and each play's `group_key`, and version 2 backups still restore (with no groups).
+
 ## [0.3.0] - 2026-12-16
 
 LumTracker is now three modules in one app: **Watch** (anime, movies and series), **Read** (manga and books)

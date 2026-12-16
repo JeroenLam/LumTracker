@@ -37,6 +37,8 @@ export function mockApi(
   // Every page shell asks for the modules; unless a test says otherwise all of them are enabled.
   const table: Record<string, Mocked | ((req: Request) => Mocked)> = {
     "GET /api/modules": { status: 200, body: ALL_MODULES },
+    // Every Games page asks for the play groups; none unless a test lists some.
+    "GET /api/games/groups": { status: 200, body: { items: [] } },
     ...given,
   };
   const calls: { key: string; body: unknown }[] = [];

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { mockApi, renderApp, status, user, type Mocked } from "@/test/utils";
@@ -520,5 +520,170 @@ describe("play form rules", () => {
       { player_id: 2, player_name: "Anna", score: null, rank: null, is_winner: false, team: null },
     ] }) as never);
     expect(marked.rows.map((r) => r.winner)).toEqual([true, false]);
+  });
+});
+
+// --- play groups (issue #90) -----------------------------------------------------------------
+
+const group = (id: number, name: string, over: Record<string, unknown> = {}) => ({
+  id,
+  name,
+  colour: null,
+  archived: false,
+  created_at: "2026-01-01T00:00:00Z",
+  play_count: 0,
+  ...over,
+});
+const FRIENDS = group(1, "Friends", { colour: "#336699", play_count: 2 });
+const WORK = group(2, "Work");
+const OLD_WORK = group(3, "Old work", { archived: true });
+
+/** The group list honours `?archived=`, so archived groups only show when asked for. */
+function groupList(items: () => unknown[]) {
+  return (req: Request) => {
+    const archived = new URL(req.url).searchParams.get("archived") ?? "exclude";
+    const shown = (items() as { archived: boolean }[]).filter((g) =>
+      archived === "include" ? true : archived === "only" ? g.archived : !g.archived,
+    );
+    return { status: 200, body: { items: shown } };
+  };
+}
+
+describe("play groups on the players page", () => {
+  it("creates, renames, recolours, archives and deletes a group, after confirming the delete", async () => {
+    const groups = [FRIENDS, WORK];
+    const api = mockApi({
+      ...auth,
+      "GET /api/games/players": players([ME, ANNA, BOB]),
+      "GET /api/games/groups": groupList(() => groups),
+      "POST /api/games/groups": { status: 201, body: group(4, "Book club") },
+      "PATCH /api/games/groups/1": { status: 200, body: FRIENDS },
+      "PATCH /api/games/groups/2": { status: 200, body: WORK },
+      "DELETE /api/games/groups/2": { status: 204 },
+    });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderApp("/games/players");
+    const list = await screen.findByRole("list", { name: "Groups" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(list).getByText("2 plays")).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("New group name"), "Book club");
+    await userEvent.click(screen.getByRole("button", { name: "Add group" }));
+    await waitFor(() => expect(body(api.calls, "POST /api/games/groups")).toEqual({ name: "Book club", colour: null }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Rename the group Friends" }));
+    const name = screen.getByLabelText("New name for the group Friends");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Old friends");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(body(api.calls, "PATCH /api/games/groups/1")).toEqual({ name: "Old friends" }));
+
+    fireEvent.change(screen.getByLabelText("Colour of the group Friends"), { target: { value: "#ff0000" } });
+    await waitFor(() => expect(body(api.calls, "PATCH /api/games/groups/1")).toEqual({ colour: "#ff0000" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Archive the group Work" }));
+    await waitFor(() => expect(body(api.calls, "PATCH /api/games/groups/2")).toEqual({ archived: true }));
+
+    // Declining the confirmation deletes nothing; the message says the plays are kept.
+    await userEvent.click(screen.getByRole("button", { name: "Delete the group Work" }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Its plays are kept and become untagged"));
+    expect(api.calls.some((c) => c.key === "DELETE /api/games/groups/2")).toBe(false);
+
+    confirm.mockReturnValue(true);
+    await userEvent.click(screen.getByRole("button", { name: "Delete the group Work" }));
+    await waitFor(() => expect(api.calls.some((c) => c.key === "DELETE /api/games/groups/2")).toBe(true));
+  });
+
+  it("hides archived groups until asked and shows the server's message for a duplicate name", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/games/players": players([ME]),
+      "GET /api/games/groups": groupList(() => [FRIENDS, OLD_WORK]),
+      "POST /api/games/groups": err(409, "a group named 'friends' already exists"),
+    });
+    renderApp("/games/players");
+    const list = await screen.findByRole("list", { name: "Groups" });
+    expect(within(list).queryByText(/Old work/)).toBeNull();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Show archived groups" }));
+    expect(await within(list).findByText(/Old work/)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("New group name"), "friends");
+    await userEvent.click(screen.getByRole("button", { name: "Add group" }));
+    expect(await screen.findByText("a group named 'friends' already exists")).toBeInTheDocument();
+  });
+});
+
+describe("play form group select", () => {
+  const base = {
+    ...auth,
+    "GET /api/games": page([CATAN]),
+    "GET /api/games/10": { status: 200, body: CATAN },
+    "GET /api/games/players": players([ME, ANNA]),
+    "GET /api/games/plays": page([]),
+  };
+
+  beforeEach(() => window.localStorage.clear());
+
+  it("defaults to no group, saves the chosen group and remembers it for the next play", async () => {
+    const api = mockApi({
+      ...base,
+      "GET /api/games/groups": { status: 200, body: { items: [FRIENDS, WORK] } },
+      "POST /api/games/plays": { status: 201, body: play(9, { group_id: 1, group_name: "Friends" }) },
+    });
+    const { router } = renderApp("/games/plays/new?game=10");
+    const select = await screen.findByRole("combobox", { name: "Group" });
+    expect(select).toHaveValue("");
+    await userEvent.selectOptions(select, "Friends");
+    await userEvent.click(await screen.findByRole("button", { name: "Add Anna" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save play" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/games/10"));
+    expect(body(api.calls, "POST /api/games/plays")).toMatchObject({ game_id: 10, group_id: 1 });
+    expect(window.localStorage.getItem("lumtracker.games.lastGroup")).toBe("1");
+  });
+
+  it("starts in the group of the last play, unless that group is archived", async () => {
+    mockApi({ ...base, "GET /api/games/groups": { status: 200, body: { items: [FRIENDS, OLD_WORK] } } });
+    window.localStorage.setItem("lumtracker.games.lastGroup", "1");
+    const first = renderApp("/games/plays/new?game=10");
+    expect(await screen.findByRole("combobox", { name: "Group" })).toHaveValue("1");
+    first.unmount();
+
+    // The archived group is not offered, so the play starts with no group.
+    window.localStorage.setItem("lumtracker.games.lastGroup", "3");
+    renderApp("/games/plays/new?game=10");
+    const select = await screen.findByRole("combobox", { name: "Group" });
+    expect(select).toHaveValue("");
+    expect(within(select).queryByRole("option", { name: "Old work (archived)" })).toBeNull();
+  });
+
+  it("shows an archived group on a play that is in it, and can move the play out of it", async () => {
+    const api = mockApi({
+      ...base,
+      "GET /api/games/groups": { status: 200, body: { items: [FRIENDS, OLD_WORK] } },
+      "GET /api/games/plays/9": { status: 200, body: play(9, { group_id: 3, group_name: "Old work" }) },
+      "PATCH /api/games/plays/9": { status: 200, body: play(9) },
+    });
+    renderApp("/games/plays/9/edit");
+    const select = await screen.findByRole("combobox", { name: "Group" });
+    expect(select).toHaveValue("3");
+    expect(within(select).getByRole("option", { name: "Old work (archived)" })).toBeInTheDocument();
+    await userEvent.selectOptions(select, "");
+    await userEvent.click(screen.getByRole("button", { name: "Save play" }));
+    await waitFor(() => expect(body(api.calls, "PATCH /api/games/plays/9")).toMatchObject({ group_id: null }));
+  });
+});
+
+describe("play history shows the group", () => {
+  it("shows the play's group on each play of the game page", async () => {
+    mockApi({
+      ...auth,
+      "GET /api/games/10": { status: 200, body: CATAN },
+      "GET /api/games/plays": page([play(5, { group_id: 1, group_name: "Friends" }), play(6)]),
+    });
+    renderApp("/games/10");
+    const history = await screen.findByRole("list", { name: "Plays" });
+    const items = within(history).getAllByRole("listitem");
+    expect(within(items[0]!).getByText("Friends")).toBeInTheDocument();
+    expect(within(items[1]!).queryByText("Friends")).toBeNull();
   });
 });

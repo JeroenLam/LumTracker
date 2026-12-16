@@ -396,6 +396,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Groups
+         * @description The user's play groups by name. Archived groups are hidden unless asked for.
+         */
+        get: operations["list_groups_api_games_groups_get"];
+        put?: never;
+        /**
+         * Create Group
+         * @description Add a play group; the name must be unique ignoring case (409 otherwise).
+         */
+        post: operations["create_group_api_games_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Group
+         * @description Delete a group. Its plays are kept and become untagged.
+         */
+        delete: operations["delete_group_api_games_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Group
+         * @description Rename, recolour (``null`` clears) or archive a group. Plays keep their group.
+         */
+        patch: operations["update_group_api_games_groups__group_id__patch"];
+        trace?: never;
+    };
     "/api/games/players": {
         parameters: {
             query?: never;
@@ -2041,7 +2089,7 @@ export interface components {
             groups?: components["schemas"]["BackupGroup"][];
             /**
              * Version
-             * @default 2
+             * @default 3
              */
             version: number;
         };
@@ -2135,6 +2183,8 @@ export interface components {
         BackupGames: {
             /** Games */
             games?: components["schemas"]["BackupGame"][];
+            /** Groups */
+            groups?: components["schemas"]["BackupPlayGroup"][];
             /** Players */
             players?: components["schemas"]["BackupPlayer"][];
             /** Plays */
@@ -2192,6 +2242,8 @@ export interface components {
             duration_minutes?: number | null;
             /** Game Key */
             game_key: string;
+            /** Group Key */
+            group_key?: string | null;
             /** Location */
             location?: string | null;
             /** Notes */
@@ -2203,6 +2255,23 @@ export interface components {
             played_at: string;
             /** Results */
             results?: components["schemas"]["BackupPlayResult"][];
+        };
+        /**
+         * BackupPlayGroup
+         * @description A play group (version 3). Absent in older backups, where every play is untagged.
+         */
+        BackupPlayGroup: {
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /** Colour */
+            colour?: string | null;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
         };
         /**
          * BackupPlayResult
@@ -3179,6 +3248,16 @@ export interface components {
              */
             games_to_create: number;
             /**
+             * Groups Existing
+             * @default 0
+             */
+            groups_existing: number;
+            /**
+             * Groups To Create
+             * @default 0
+             */
+            groups_to_create: number;
+            /**
              * Players Existing
              * @default 0
              */
@@ -3225,6 +3304,21 @@ export interface components {
              */
             games_updated: number;
             /**
+             * Groups Created
+             * @default 0
+             */
+            groups_created: number;
+            /**
+             * Groups Skipped
+             * @default 0
+             */
+            groups_skipped: number;
+            /**
+             * Groups Updated
+             * @default 0
+             */
+            groups_updated: number;
+            /**
              * Players Created
              * @default 0
              */
@@ -3266,6 +3360,8 @@ export interface components {
             /** By Game */
             by_game: components["schemas"]["GameStats"][];
             filters: components["schemas"]["StatsFilters"];
+            /** Groups */
+            groups: components["schemas"]["PlayGroupStats"][];
             /** Has Me */
             has_me: boolean;
             /** Head To Head */
@@ -4113,6 +4209,11 @@ export interface components {
             duration_minutes?: number | null;
             /** Game Id */
             game_id: number;
+            /**
+             * Group Id
+             * @description A play group of yours, or none.
+             */
+            group_id?: number | null;
             /** Location */
             location?: string | null;
             /** Notes */
@@ -4127,6 +4228,73 @@ export interface components {
              * @description At least one result.
              */
             results: components["schemas"]["PlayResultIn"][];
+        };
+        /** PlayGroupCreate */
+        PlayGroupCreate: {
+            /** Colour */
+            colour?: string | null;
+            /**
+             * Name
+             * @description Not blank.
+             */
+            name: string;
+        };
+        /** PlayGroupList */
+        PlayGroupList: {
+            /** Items */
+            items: components["schemas"]["PlayGroupOut"][];
+        };
+        /** PlayGroupOut */
+        PlayGroupOut: {
+            /** Archived */
+            archived: boolean;
+            /** Colour */
+            colour: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Play Count */
+            play_count: number;
+        };
+        /**
+         * PlayGroupStats
+         * @description One play group side by side with the others (same filters, not the group filter).
+         */
+        PlayGroupStats: {
+            /** Archived */
+            archived: boolean;
+            /** Group Id */
+            group_id: number;
+            /** My Draws */
+            my_draws: number;
+            /** My Losses */
+            my_losses: number;
+            /** My Win Rate */
+            my_win_rate: number | null;
+            /** My Wins */
+            my_wins: number;
+            /** Name */
+            name: string;
+            /** Plays */
+            plays: number;
+        };
+        /**
+         * PlayGroupUpdate
+         * @description Fields to change; omitted stays, ``colour: null`` clears it.
+         */
+        PlayGroupUpdate: {
+            /** Archived */
+            archived?: boolean | null;
+            /** Colour */
+            colour?: string | null;
+            /** Name */
+            name?: string | null;
         };
         /** PlayOut */
         PlayOut: {
@@ -4143,6 +4311,10 @@ export interface components {
             game_id: number;
             /** Game Name */
             game_name: string;
+            /** Group Id */
+            group_id: number | null;
+            /** Group Name */
+            group_name: string | null;
             /** Id */
             id: number;
             /** Location */
@@ -4220,6 +4392,8 @@ export interface components {
             duration_minutes?: number | null;
             /** Game Id */
             game_id?: number | null;
+            /** Group Id */
+            group_id?: number | null;
             /** Location */
             location?: string | null;
             /** Notes */
@@ -4932,6 +5106,8 @@ export interface components {
         StatsFilters: {
             /** Game Id */
             game_id: number | null;
+            /** Group Id */
+            group_id?: number | null;
             /** Include Archived */
             include_archived: boolean;
             /** Player Id */
@@ -6080,6 +6256,134 @@ export interface operations {
             };
         };
     };
+    list_groups_api_games_groups_get: {
+        parameters: {
+            query?: {
+                archived?: "exclude" | "include" | "only";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayGroupList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_group_api_games_groups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayGroupCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayGroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_group_api_games_groups__group_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_group_api_games_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayGroupUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayGroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_players_api_games_players_get: {
         parameters: {
             query?: {
@@ -6253,6 +6557,8 @@ export interface operations {
                 from?: string | null;
                 /** @description played_at <= */
                 to?: string | null;
+                /** @description Plays of this play group (404 if not yours). */
+                group_id?: number | null;
                 limit?: number;
                 offset?: number;
             };
@@ -6452,6 +6758,8 @@ export interface operations {
                 player_id?: number | null;
                 /** @description Include archived games and players (default true). */
                 include_archived?: boolean;
+                /** @description Only plays of this play group (404 if not yours). Omit for all plays. */
+                group_id?: number | null;
             };
             header?: never;
             path?: never;

@@ -195,7 +195,7 @@ def games_of(doc: dict[str, Any]) -> dict[str, Any]:
 def test_export_has_a_games_section_with_local_keys(auth_client: TestClient) -> None:
     populate(auth_client)
     doc = export(auth_client)
-    assert doc["version"] == 2
+    assert doc["version"] == 3
     section = games_of(doc)
     assert len(section["games"]) == 3 and len(section["players"]) == 4  # incl. "me"
     assert len(section["plays"]) == 5
@@ -269,6 +269,8 @@ def test_preview_counts_and_writes_nothing(auth_client: TestClient, bob: TestCli
     assert fresh == {
         "games_to_create": 3,
         "games_existing": 0,
+        "groups_to_create": 0,
+        "groups_existing": 0,
         "players_to_create": 3,
         "players_existing": 1,
         "plays_to_create": 5,
@@ -463,5 +465,5 @@ def test_duplicate_plays_inside_one_backup_are_restored_once(auth_client: TestCl
 
 
 def test_future_version_is_still_refused(auth_client: TestClient) -> None:
-    doc = {"format": "lumtracker-backup", "version": 3, "exported_at": T[0], "entries": []}
+    doc = {"format": "lumtracker-backup", "version": 4, "exported_at": T[0], "entries": []}
     assert restore(auth_client, doc).status_code == 422

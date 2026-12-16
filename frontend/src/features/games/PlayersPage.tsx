@@ -13,18 +13,12 @@ import {
   useUpdatePlayer,
   type Player,
 } from "./api";
+import { GroupsSection } from "./GroupsSection";
 import { playCount } from "./format";
-import { card, danger, field, hint, primary, secondary } from "./ui";
+import { Swatch } from "./Swatch";
 
-export function Swatch({ colour }: { colour: string | null }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="size-4 shrink-0 rounded-full border border-slate-300 dark:border-slate-600"
-      style={{ background: colour ?? "transparent" }}
-    />
-  );
-}
+export { Swatch };
+import { card, danger, field, hint, primary, secondary } from "./ui";
 
 function MergeDialog({ player, others, onClose }: { player: Player; others: Player[]; onClose: () => void }) {
   const merge = useMergePlayer();
@@ -222,6 +216,7 @@ export function PlayersPage() {
           ))}
         </ul>
       )}
+      <GroupsSection />
     </section>
   );
 }

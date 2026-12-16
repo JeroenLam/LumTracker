@@ -20,6 +20,11 @@ export function PlayItem({ play, showGame = true }: { play: Play; showGame?: boo
         {play.cooperative && (
           <span className="rounded bg-slate-100 px-1.5 text-xs dark:bg-slate-800">Cooperative</span>
         )}
+        {play.group_name && (
+          <span className="rounded bg-brand-50 px-1.5 text-xs text-brand-700 dark:bg-slate-800 dark:text-brand-500">
+            {play.group_name}
+          </span>
+        )}
         <Link
           to={mp(`/plays/${play.id}/edit`)}
           aria-label={`Edit the play of ${play.game_name} on ${formatDateTime(play.played_at)}`}

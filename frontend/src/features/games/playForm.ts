@@ -12,6 +12,8 @@ export interface Row {
 
 export interface PlayForm {
   gameId: number | null;
+  /** The play group, or `null` for a play that belongs to none. */
+  groupId: number | null;
   playedAt: string;
   duration: string;
   location: string;
@@ -22,8 +24,9 @@ export interface PlayForm {
   rows: Row[];
 }
 
-export const emptyForm = (): PlayForm => ({
+export const emptyForm = (groupId: number | null = null): PlayForm => ({
   gameId: null,
+  groupId,
   playedAt: toLocalInput(new Date()),
   duration: "",
   location: "",
@@ -102,8 +105,34 @@ export function toPayload(f: PlayForm): PlayCreate {
     location: f.location.trim() || null,
     notes: f.notes.trim() || null,
     cooperative: f.cooperative,
+    group_id: f.groupId,
     results,
   };
+}
+
+const LAST_GROUP_KEY = "lumtracker.games.lastGroup";
+
+/**
+ * The group the last saved play was filed in: a group id, `null` for "no group", or `undefined`
+ * when no play was saved in this browser yet. Only a preference for the form's default.
+ */
+export function rememberedGroup(): number | null | undefined {
+  try {
+    const raw = window.localStorage.getItem(LAST_GROUP_KEY);
+    if (raw === null) return undefined;
+    const n = Number(raw);
+    return Number.isInteger(n) && n > 0 ? n : null;
+  } catch {
+    return undefined;
+  }
+}
+
+export function rememberGroup(groupId: number | null): void {
+  try {
+    window.localStorage.setItem(LAST_GROUP_KEY, groupId === null ? "0" : String(groupId));
+  } catch {
+    // Storage can be unavailable (private mode); the default then simply stays "no group".
+  }
 }
 
 /** Form state for editing a stored play. */
@@ -132,6 +161,7 @@ export function fromPlay(p: Play): PlayForm {
     location: p.location ?? "",
     notes: p.notes ?? "",
     cooperative: p.cooperative,
+    groupId: p.group_id,
     won: p.cooperative ? rows.every((r) => r.winner) : true,
     rows: shown,
   };

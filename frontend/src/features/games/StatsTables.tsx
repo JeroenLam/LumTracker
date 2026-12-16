@@ -1,6 +1,6 @@
 import { DataTable, type Column } from "./DataTable";
 import { formatDate } from "./format";
-import type { GameRow, PlayerRow } from "./statsApi";
+import type { GameRow, GroupRow, PlayerRow } from "./statsApi";
 import { num, pct } from "./statsFormat";
 
 const date = (iso: string | null) => (iso ? formatDate(iso) : "–");
@@ -58,6 +58,42 @@ export function GamesTable({ rows, onPick }: { rows: GameRow[]; onPick: (id: num
       columns={columns}
       rows={rows}
       rowKey={(g) => g.game_id}
+      defaultSort={{ id: "plays", dir: "desc" }}
+    />
+  );
+}
+
+export function GroupsTable({ rows, onPick }: { rows: GroupRow[]; onPick: (id: number) => void }) {
+  const columns: Column<GroupRow>[] = [
+    {
+      id: "name",
+      header: "Group",
+      primary: true,
+      sort: (g) => g.name.toLowerCase(),
+      render: (g) => (
+        <button
+          type="button"
+          onClick={() => onPick(g.group_id)}
+          aria-label={`Show stats for the group ${g.name} only`}
+          className="text-left text-brand-700 underline-offset-2 hover:underline dark:text-brand-500"
+        >
+          {g.name}
+          {g.archived && <span className="font-normal text-slate-500"> (archived)</span>}
+        </button>
+      ),
+    },
+    { id: "plays", header: "Plays", numeric: true, sort: (g) => g.plays, render: (g) => g.plays },
+    { id: "wins", header: "Wins", numeric: true, sort: (g) => g.my_wins, render: (g) => g.my_wins },
+    { id: "losses", header: "Losses", numeric: true, sort: (g) => g.my_losses, render: (g) => g.my_losses },
+    { id: "draws", header: "Draws", numeric: true, sort: (g) => g.my_draws, render: (g) => g.my_draws },
+    { id: "rate", header: "Win rate", numeric: true, sort: (g) => g.my_win_rate, render: (g) => pct(g.my_win_rate) },
+  ];
+  return (
+    <DataTable
+      label="Stats per group"
+      columns={columns}
+      rows={rows}
+      rowKey={(g) => g.group_id}
       defaultSort={{ id: "plays", dir: "desc" }}
     />
   );

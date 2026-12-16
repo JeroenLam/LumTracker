@@ -193,6 +193,54 @@ class PlayerMergeOut(BaseModel):
     combined_results: int
 
 
+# --- play groups ------------------------------------------------------------------------
+
+GROUP_COLOUR = Annotated[str | None, Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")]
+
+
+class PlayGroupCreate(_Body):
+    name: Annotated[str, Field(min_length=1, max_length=64, description="Not blank.")]
+    colour: GROUP_COLOUR = None
+
+    _name = field_validator("name")(_strip)
+
+
+class PlayGroupUpdate(_Body):
+    """Fields to change; omitted stays, ``colour: null`` clears it."""
+
+    name: Annotated[str, Field(min_length=1, max_length=64)] | None = None
+    colour: GROUP_COLOUR = None
+    archived: bool | None = None
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str | None) -> str | None:
+        if value is None:
+            raise ValueError("name cannot be null")
+        return _strip(value)
+
+    @field_validator("archived")
+    @classmethod
+    def _archived(cls, value: bool | None) -> bool:
+        if value is None:
+            raise ValueError("archived cannot be null")
+        return value
+
+
+class PlayGroupOut(BaseModel):
+    id: int
+    name: str
+    colour: str | None
+    archived: bool
+    created_at: datetime
+    #: Plays tagged with this group.
+    play_count: int
+
+
+class PlayGroupList(BaseModel):
+    items: list[PlayGroupOut]
+
+
 # --- plays -------------------------------------------------------------------------------
 
 
@@ -213,6 +261,7 @@ class PlayCreate(_Body):
     location: str | None = Field(default=None, max_length=256)
     notes: str | None = Field(default=None, max_length=10_000)
     cooperative: bool = False
+    group_id: int | None = Field(default=None, description="A play group of yours, or none.")
     results: list[PlayResultIn] = Field(min_length=1, description="At least one result.")
 
 
@@ -225,6 +274,8 @@ class PlayUpdate(_Body):
     location: str | None = Field(default=None, max_length=256)
     notes: str | None = Field(default=None, max_length=10_000)
     cooperative: bool | None = None
+    #: ``null`` removes the play from its group (the play is kept).
+    group_id: int | None = None
     results: list[PlayResultIn] | None = Field(default=None, min_length=1)
 
     @field_validator("game_id", "played_at", "cooperative")
@@ -258,6 +309,9 @@ class PlayOut(BaseModel):
     location: str | None
     notes: str | None
     cooperative: bool
+    #: The play group, or ``null`` when the play is untagged.
+    group_id: int | None
+    group_name: str | None
     created_at: datetime
     updated_at: datetime
     results: list[PlayResultOut]

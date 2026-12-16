@@ -17,12 +17,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from lumtracker.games.service import GamesError, ResultInput, get_or_create_me, validate_play
-from lumtracker.models import Game, Play, Player, PlayResult, User
+from lumtracker.models import Game, Play, Player, PlayGroup, PlayResult, User
 from lumtracker.portability.schemas import (
     BackupGame,
     BackupGames,
     BackupPlay,
     BackupPlayer,
+    BackupPlayGroup,
     BackupPlayResult,
     ConflictPolicy,
     GamesPreview,
@@ -77,14 +78,24 @@ async def export_games(session: AsyncSession, user_id: int) -> BackupGames | Non
             )
         ).unique()
     )
-    if not games and not players and not plays:
+    groups = list(
+        await session.scalars(
+            select(PlayGroup).where(PlayGroup.user_id == user_id).order_by(PlayGroup.id)
+        )
+    )
+    if not games and not players and not plays and not groups:
         return None
     game_key = {g.id: f"g{i}" for i, g in enumerate(games, 1)}
     player_key = {p.id: f"p{i}" for i, p in enumerate(players, 1)}
+    group_key = {g.id: f"pg{i}" for i, g in enumerate(groups, 1)}
     return BackupGames(
         games=[
             BackupGame(key=game_key[g.id], **{f: getattr(g, f) for f in _GAME_FIELDS})
             for g in games
+        ],
+        groups=[
+            BackupPlayGroup(key=group_key[g.id], name=g.name, colour=g.colour, archived=g.archived)
+            for g in groups
         ],
         players=[
             BackupPlayer(
@@ -104,6 +115,7 @@ async def export_games(session: AsyncSession, user_id: int) -> BackupGames | Non
                 location=p.location,
                 notes=p.notes,
                 cooperative=p.cooperative,
+                group_key=group_key[p.group_id] if p.group_id is not None else None,
                 results=[
                     BackupPlayResult(
                         player_key=player_key[r.player_id],
@@ -121,6 +133,21 @@ async def export_games(session: AsyncSession, user_id: int) -> BackupGames | Non
 
 
 # --- restore ---------------------------------------------------------------------------------
+
+
+def _group_changes(
+    current: PlayGroup, incoming: BackupPlayGroup, policy: ConflictPolicy
+) -> dict[str, Any]:
+    """Colour and archive flag of an existing group under ``policy`` (the name is the match)."""
+    if policy is ConflictPolicy.SKIP:
+        return {}
+    if policy is ConflictPolicy.OVERWRITE:
+        changes: dict[str, Any] = {"colour": incoming.colour, "archived": incoming.archived}
+    elif policy is ConflictPolicy.MERGE_NEWER_PROGRESS and current.colour is None:
+        changes = {"colour": incoming.colour}
+    else:
+        changes = {}
+    return {k: v for k, v in changes.items() if getattr(current, k) != v}
 
 
 def _game_changes(current: Game, incoming: BackupGame, policy: ConflictPolicy) -> dict[str, Any]:
@@ -252,6 +279,37 @@ async def restore_games(
             out.games_skipped += not changes
         game_of[incoming.key] = found
 
+    # -- play groups (matched by name, ignoring case, like players)
+    local_groups = list(
+        await session.scalars(select(PlayGroup).where(PlayGroup.user_id == user.id))
+    )
+    group_by_name = {g.name.lower(): g for g in local_groups}
+    group_of: dict[str, PlayGroup] = {}
+    for incoming_group in games.groups:
+        found_group = group_by_name.get(incoming_group.name.lower())
+        if found_group is None:
+            found_group = PlayGroup(
+                user_id=user.id,
+                name=incoming_group.name,
+                colour=incoming_group.colour,
+                archived=incoming_group.archived,
+            )
+            if apply:
+                session.add(found_group)
+                await session.flush()
+            else:
+                found_group.id = fake_id()
+            group_by_name[incoming_group.name.lower()] = found_group
+            out.groups_created += 1
+        else:
+            group_changes = _group_changes(found_group, incoming_group, policy)
+            if group_changes and apply:
+                for name, value in group_changes.items():
+                    setattr(found_group, name, value)
+            out.groups_updated += bool(group_changes)
+            out.groups_skipped += not group_changes
+        group_of[incoming_group.key] = found_group
+
     # -- players
     rows = list(await session.scalars(select(Player).where(Player.user_id == user.id)))
     by_name = {p.name.lower(): p for p in rows}
@@ -318,15 +376,17 @@ async def restore_games(
             warnings.append(f"games: {label} was skipped: {problem}")
             out.plays_invalid += 1
             continue
+        group_id = _group_id_of(incoming_play, group_of, warnings, label)
         who = frozenset(player_of[r.player_key].id for r in incoming_play.results)
         ident = (game.id, _utc(incoming_play.played_at), who)
         if ident in known:
-            _merge_play(known[ident], incoming_play, player_of, policy, apply, out)
+            _merge_play(known[ident], incoming_play, player_of, policy, apply, out, group_id)
             continue
         if apply:
             play = Play(
                 user_id=user.id,
                 game_id=game.id,
+                group_id=group_id,
                 played_at=_utc(incoming_play.played_at),
                 results=[
                     PlayResult(
@@ -347,6 +407,21 @@ async def restore_games(
     return out
 
 
+def _group_id_of(
+    play: BackupPlay, group_of: dict[str, PlayGroup], warnings: list[str], label: str
+) -> int | None:
+    """The restored group's id for a play; an unknown key leaves the play untagged (a warning)."""
+    if play.group_key is None:
+        return None
+    group = group_of.get(play.group_key)
+    if group is None:
+        warnings.append(
+            f"games: {label} is in an unknown group {play.group_key!r}; restored untagged"
+        )
+        return None
+    return group.id
+
+
 def _merge_play(
     current: Play | None,
     incoming: BackupPlay,
@@ -354,6 +429,7 @@ def _merge_play(
     policy: ConflictPolicy,
     apply: bool,
     out: GamesRestored,
+    group_id: int | None = None,
 ) -> None:
     """An already known play: change it according to the policy and count the outcome."""
     if current is None or policy is ConflictPolicy.SKIP:
@@ -365,6 +441,15 @@ def _merge_play(
         old, new = getattr(current, name), getattr(incoming, name)
         if new != old and (overwrite or (_blank(old) and not _blank(new))):
             changes.append((current, name, new))
+    # The group follows the overwrite policy like the other fields; a merge only fills a blank.
+    if (
+        overwrite
+        and current.group_id != group_id
+        or not overwrite
+        and current.group_id is None
+        and group_id is not None
+    ):
+        changes.append((current, "group_id", group_id))
     by_player = {r.player_id: r for r in current.results}
     for result in incoming.results:
         row = by_player[player_of[result.player_key].id]
@@ -386,6 +471,8 @@ def to_preview(restored: GamesRestored) -> GamesPreview:
     return GamesPreview(
         games_to_create=restored.games_created,
         games_existing=restored.games_updated + restored.games_skipped,
+        groups_to_create=restored.groups_created,
+        groups_existing=restored.groups_updated + restored.groups_skipped,
         players_to_create=restored.players_created,
         players_existing=restored.players_updated + restored.players_skipped,
         plays_to_create=restored.plays_created,

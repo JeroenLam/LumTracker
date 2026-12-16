@@ -6,10 +6,10 @@ import { Spinner } from "@/components/Spinner";
 import { ColumnChart, HBarChart } from "@/features/stats/charts";
 import { periodLabel } from "@/features/stats/format";
 import { useModulePath } from "@/modules/useCurrentModule";
-import { useGames, usePlayers } from "./api";
+import { useGames, useGroups, usePlayers } from "./api";
 import { Tip } from "./DataTable";
 import { HeadToHeadTable } from "./HeadToHead";
-import { GamesTable, PlayersTable } from "./StatsTables";
+import { GamesTable, GroupsTable, PlayersTable } from "./StatsTables";
 import { useGameStats, type GameStatsOut } from "./statsApi";
 import { formatHours, pct } from "./statsFormat";
 import { card, field, hint, primary, secondary } from "./ui";
@@ -129,9 +129,12 @@ export function GamesStatsPage() {
   const year = Number.isInteger(rawYear) && rawYear >= 1900 && rawYear <= 2200 ? rawYear : undefined;
   const gameId = idParam(sp.get("game"));
   const playerId = idParam(sp.get("player"));
-  const query = useGameStats({ year, gameId, playerId });
+  const groupId = idParam(sp.get("group"));
+  const query = useGameStats({ year, gameId, playerId, groupId });
   const gameOptions = useGames({ limit: 200, sort: "name", archived: "include" });
   const playerOptions = usePlayers("include");
+  // Archived groups are hidden from the picker unless the URL selects one (their history stays).
+  const groupOptions = useGroups("include");
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(sp);
@@ -139,10 +142,10 @@ export function GamesStatsPage() {
     else next.delete(key);
     setSp(next);
   };
-  const filtered = year !== undefined || gameId !== undefined || playerId !== undefined;
+  const filtered = year !== undefined || gameId !== undefined || playerId !== undefined || groupId !== undefined;
   const clear = () => {
     const next = new URLSearchParams(sp);
-    for (const k of ["year", "game", "player"]) next.delete(k);
+    for (const k of ["year", "game", "player", "group"]) next.delete(k);
     setSp(next);
   };
 
@@ -156,6 +159,7 @@ export function GamesStatsPage() {
       : [];
   const games = gameOptions.data?.items ?? [];
   const players = (playerOptions.data ?? []).filter((p) => !p.is_me);
+  const groups = (groupOptions.data ?? []).filter((g) => !g.archived || g.id === groupId);
   const filters = (
     <div className="flex flex-wrap items-end gap-3" role="group" aria-label="Filters">
       <label className="flex max-w-full min-w-0 flex-col gap-1 text-sm">
@@ -165,6 +169,25 @@ export function GamesStatsPage() {
           {years.map((y) => (
             <option key={y} value={y}>
               {y}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex max-w-full min-w-0 flex-col gap-1 text-sm">
+        Group
+        <select
+          value={groupId ?? ""}
+          onChange={(e) => setParam("group", e.target.value)}
+          className={`${field} max-w-full`}
+        >
+          <option value="">All groups</option>
+          {groupId !== undefined && !groups.some((g) => g.id === groupId) && (
+            <option value={groupId}>Group {groupId}</option>
+          )}
+          {groups.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+              {g.archived ? " (archived)" : ""}
             </option>
           ))}
         </select>
@@ -231,6 +254,12 @@ export function GamesStatsPage() {
             ) : (
               <HeadToHeadTable rows={stats.head_to_head} />
             )}
+          </Section>
+        )}
+        {groupId === undefined && stats.groups.length > 0 && (
+          <Section id="groups-h" title="Groups">
+            <p className={hint}>Each play group with the other filters applied. Select one to see only its plays.</p>
+            <GroupsTable rows={stats.groups} onPick={(id) => setParam("group", String(id))} />
           </Section>
         )}
         <Section id="games-h" title="By game">

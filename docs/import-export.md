@@ -112,7 +112,7 @@ Conflict policies, the progress job and the report work exactly as for the other
 ### Native backup
 
 ```json
-{"format": "lumtracker-backup", "version": 2, "exported_at": "...",
+{"format": "lumtracker-backup", "version": 3, "exported_at": "...",
  "entries": [{"media": {"media_type": "anime", "title": "...", "format": "tv",
                         "external_ids": [{"provider": "anilist", "media_type": "anime", "external_id": "154587"}]},
               "status": "current", "score": 90, "progress": 7, "progress_volumes": null,
@@ -123,7 +123,7 @@ Conflict policies, the progress job and the report work exactly as for the other
 ```
 
 Backups also carry a `groups` array (see [groups.md](groups.md#backup-and-restore)).
-Backups of `version` 2 and later also carry a `games` section (see below). Documents with a newer `version` are refused. Restoring is exact: values that are `null` in
+Backups of `version` 2 and later also carry a `games` section (see below), and version 3 carries its play groups too. Documents with a newer `version` are refused. Restoring is exact: values that are `null` in
 the backup clear the field. Consumed units are matched by `(kind, season, number)`; units the
 local media does not have are skipped with a warning. `season_scores` (optional, absent in
 older backups, which still import) holds the per-season scores: a restore with `overwrite`
@@ -132,10 +132,11 @@ that have no score yet, and `skip` leaves existing entries alone.
 
 #### Versioning
 
-`version` is 1 for backups made before the Games module and 2 since. A reader accepts every
-version up to its own, so version 1 files (no `games` key) still import and leave Games data
-untouched; a version 2 file restores everything on a build that knows version 2. A newer file
-on an older build is refused with `422`. The export endpoint has no module filter: everything
+`version` is 1 for backups made before the Games module, 2 for Games and 3 since play groups (issue
+#90). A reader accepts every version up to its own, so version 1 files (no `games` key) still import
+and leave Games data untouched; a version 2 file restores everything except play groups (there are none
+in it, so every play restores untagged); a version 3 file restores everything on a build that knows
+version 3. A newer file on an older build is refused with `422`. The export endpoint has no module filter: everything
 the user has is exported, and `games` is `null` when there is no Games data.
 
 #### Games section
@@ -146,17 +147,21 @@ the user has is exported, and `games` is `null` when there is no Games data.
                "min_players": 2, "max_players": 4, "playing_time_minutes": 45, "weight": 1.8,
                "designers": [], "categories": [], "source": "bgg", "notes": null, "archived": false}],
   "players": [{"key": "p1", "name": "alice", "colour": null, "archived": false, "is_me": true}],
+  "groups":  [{"key": "pg1", "name": "Friends", "colour": "#336699", "archived": false}],
   "plays":   [{"game_key": "g1", "played_at": "2026-12-01T20:00:00Z", "duration_minutes": 50,
-               "location": null, "notes": null, "cooperative": false,
+               "location": null, "notes": null, "cooperative": false, "group_key": "pg1",
                "results": [{"player_key": "p1", "score": 80, "rank": 1, "is_winner": true, "team": null}]}]
 }
 ```
 
-Keys (`g1`, `p1`, ...) are local to the document, never database ids; keys of games and of
-players must be unique (a duplicate makes the file invalid, `422`). Winners are stored as they
+Keys (`g1`, `p1`, `pg1`, ...) are local to the document, never database ids; keys of games, players
+and groups must be unique (a duplicate makes the file invalid, `422`). `groups` and a play's
+`group_key` are version 3 (absent in version 2 files); a play without `group_key`, or with `null`,
+is untagged. A `group_key` that names no group of the document restores the play untagged with a
+warning; the play itself is kept. Winners are stored as they
 are (also for cooperative plays: every result carries the shared outcome) and are not
 re-derived on restore. The restore reports `games` counts in the commit report
-(`games_created/updated/skipped`, the same for `players_` and `plays_`, and `plays_invalid`);
+(`games_created/updated/skipped`, the same for `players_`, `groups_` and `plays_`, and `plays_invalid`);
 the preview has `games_to_create`, `games_existing`, and so on.
 
 Matching on restore:
@@ -165,8 +170,11 @@ Matching on restore:
   is a different game, even with the same name).
 * Players by name ignoring case. The `is_me` player becomes the importing user's own player
   (created if needed; a player already named like the user is promoted), whatever its name.
+* Play groups by name ignoring case; a missing group is created. Only `overwrite` changes an
+  existing group's colour and archive flag, `merge-newer-progress` only fills a missing colour.
 * Plays by game, `played_at` and the set of players, so restoring the same backup again
-  creates nothing.
+  creates nothing. A play's group follows the policy: `overwrite` sets it to the backup's group
+  (or none), `merge-newer-progress` only tags a play that has no group, and `skip` changes nothing.
 
 Conflict policies (the same `on_conflict` as the library): `skip` creates what is missing and
 changes nothing that exists; `overwrite` sets games, player colour/archived flag and plays
