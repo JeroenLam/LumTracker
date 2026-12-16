@@ -128,7 +128,10 @@ Built-in sources: [AniList](providers/anilist.md), [Jikan](providers/jikan.md),
 [MangaUpdates](providers/mangaupdates.md), [TMDB](providers/tmdb.md) and
 [Open Library](providers/openlibrary.md) and [Google Books](providers/googlebooks.md) (books).
 BoardGameGeek
-([providers/bgg.md](providers/bgg.md)) serves games and is not a metadata provider.
+([providers/bgg.md](providers/bgg.md)) serves board games and is not a metadata provider.
+[Steam](providers/steam.md) serves computer games from the Steam store, through the same source
+switch but with no media type: it is never asked for media searches or discovery (the Games module
+calls it to add games). Its *Test* checks a store search.
 
 **Where sources are switched.** Each user turns a source on or off in *Settings > Sources*
 (`/settings/sources`), grouped by the media types it serves (see [ui-settings](ui-settings.md#sources)).

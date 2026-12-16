@@ -77,19 +77,26 @@ class ProbeResult:
     ok: bool
     latency_ms: int
     error: str | None
-    media_type: MediaType
+    #: ``None`` for a provider that serves no media type (it was probed with :meth:`probe`).
+    media_type: MediaType | None
 
 
 async def run_probe(
-    provider: MetadataProvider, media_type: MediaType, limit_seconds: float
+    provider: MetadataProvider, media_type: MediaType | None, limit_seconds: float
 ) -> ProbeResult:
-    """Search for a fixed short query (limit 1) and report latency or the error."""
+    """Search for a fixed short query (limit 1) and report latency or the error.
+
+    A provider without media types (``media_type`` is ``None``) runs its own :meth:`probe`.
+    """
     started = time.perf_counter()
     error: str | None = None
     try:
-        await asyncio.wait_for(
-            provider.search(TEST_QUERIES[media_type], media_type, limit=1), limit_seconds
-        )
+        if media_type is None:
+            await asyncio.wait_for(provider.probe(), limit_seconds)
+        else:
+            await asyncio.wait_for(
+                provider.search(TEST_QUERIES[media_type], media_type, limit=1), limit_seconds
+            )
     except TimeoutError:
         error = f"timed out after {limit_seconds:g}s"
     except ProviderError as exc:

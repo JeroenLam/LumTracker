@@ -13,3 +13,25 @@ export function BggAttribution({ href = "https://boardgamegeek.com", className =
     </p>
   );
 }
+
+/**
+ * Steam store credit: where the data comes from (the store name and link) and Valve's trademark
+ * line. Shown wherever Steam data is searched or shown. The wording is not checked against Valve's
+ * current terms (see docs/providers/steam.md).
+ */
+export function SteamAttribution({ className = "" }: { className?: string }) {
+  return (
+    <p className={`text-xs text-slate-500 ${className}`}>
+      Data from the{" "}
+      <a
+        href="https://store.steampowered.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-medium underline hover:text-brand-600 dark:hover:text-brand-500"
+      >
+        Steam store
+      </a>
+      . Steam and the Steam logo are trademarks of Valve Corporation.
+    </p>
+  );
+}

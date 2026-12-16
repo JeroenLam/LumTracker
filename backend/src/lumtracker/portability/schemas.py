@@ -19,9 +19,10 @@ from lumtracker.portability.bgg_schemas import BggSummary
 
 BACKUP_FORMAT = "lumtracker-backup"
 #: Version 2 added the ``games`` section, version 3 its play groups (``games.groups`` and
-#: ``games.plays[].group_key``), version 4 the game kind (``games.games[].kind``). Versions 1 to 3
-#: are still read; a game without a kind restores as a board game.
-BACKUP_VERSION = 4
+#: ``games.plays[].group_key``), version 4 the game kind (``games.games[].kind``), version 5 the
+#: Steam app id (``games.games[].steam_app_id``). Versions 1 to 4 are still read; a game without a
+#: kind restores as a board game, one without a Steam id has none.
+BACKUP_VERSION = 5
 
 
 class ImportSource(StrEnum):
@@ -242,6 +243,8 @@ class BackupGame(BaseModel):
     #: keeps its kind.
     kind: GameKind | None = None
     bgg_id: int | None = Field(default=None, ge=1)
+    #: Version 5: Steam app id of a game added from the Steam store (``None`` before).
+    steam_app_id: int | None = Field(default=None, ge=1)
     year: int | None = Field(default=None, ge=1, le=3000)
     image_url: str | None = Field(default=None, max_length=1024)
     min_players: int | None = Field(default=None, ge=1, le=1000)

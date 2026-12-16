@@ -12,10 +12,11 @@ import {
   useGame,
   usePlays,
   useRefreshBgg,
+  useRefreshSteam,
   useUpdateGame,
   type Game,
 } from "./api";
-import { BggAttribution } from "./Attribution";
+import { BggAttribution, SteamAttribution } from "./Attribution";
 import { formatDate, playCount, playerRange } from "./format";
 import { GameForm } from "./GameForm";
 import { GameCover } from "./GamesLibraryPage";
@@ -62,6 +63,7 @@ export function GamePage() {
   const archive = useArchiveGame();
   const remove = useDeleteGame();
   const refresh = useRefreshBgg();
+  const refreshSteam = useRefreshSteam();
   const [editing, setEditing] = useState(false);
 
   if (!Number.isInteger(id) || id < 1) return <NotFoundPage />;
@@ -101,6 +103,19 @@ export function GamePage() {
           <BggAttribution />
         </div>
       )}
+      {g.steam_app_id !== null && (
+        <div className="space-y-1">
+          <a
+            href={`https://store.steampowered.com/app/${g.steam_app_id}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-brand-600 hover:underline dark:text-brand-500"
+          >
+            View on Steam
+          </a>
+          <SteamAttribution />
+        </div>
+      )}
       {g.notes && <p className="whitespace-pre-line text-sm">{g.notes}</p>}
 
       <div className="flex flex-wrap gap-2">
@@ -123,6 +138,11 @@ export function GamePage() {
             Refresh from BoardGameGeek
           </button>
         )}
+        {g.steam_app_id !== null && (
+          <button type="button" className={secondary} disabled={refreshSteam.isPending} onClick={() => refreshSteam.mutate(g.id)}>
+            Refresh from Steam
+          </button>
+        )}
         <button
           type="button"
           className={danger}
@@ -141,7 +161,7 @@ export function GamePage() {
           ? `A game with plays cannot be deleted, so its history is not lost by accident. Archive it instead to hide it from the list (${playCount(g.play_count)} recorded).`
           : "A game without plays can be deleted. Once it has plays, archive it instead."}
       </p>
-      {[archive, remove, refresh].map((m, i) => m.isError && <ErrorMessage key={i} error={m.error} />)}
+      {[archive, remove, refresh, refreshSteam].map((m, i) => m.isError && <ErrorMessage key={i} error={m.error} />)}
 
       {editing && (
         <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">

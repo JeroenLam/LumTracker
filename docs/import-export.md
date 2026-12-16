@@ -112,7 +112,7 @@ Conflict policies, the progress job and the report work exactly as for the other
 ### Native backup
 
 ```json
-{"format": "lumtracker-backup", "version": 4, "exported_at": "...",
+{"format": "lumtracker-backup", "version": 5, "exported_at": "...",
  "entries": [{"media": {"media_type": "anime", "title": "...", "format": "tv",
                         "external_ids": [{"provider": "anilist", "media_type": "anime", "external_id": "154587"}]},
               "status": "current", "score": 90, "progress": 7, "progress_volumes": null,
@@ -123,7 +123,7 @@ Conflict policies, the progress job and the report work exactly as for the other
 ```
 
 Backups also carry a `groups` array (see [groups.md](groups.md#backup-and-restore)).
-Backups of `version` 2 and later also carry a `games` section (see below), version 3 carries its play groups too, and version 4 carries each game's kind. Documents with a newer `version` are refused. Restoring is exact: values that are `null` in
+Backups of `version` 2 and later also carry a `games` section (see below), version 3 carries its play groups too, version 4 each game's kind, and version 5 each game's Steam app id. Documents with a newer `version` are refused. Restoring is exact: values that are `null` in
 the backup clear the field. Consumed units are matched by `(kind, season, number)`; units the
 local media does not have are skipped with a warning. `season_scores` (optional, absent in
 older backups, which still import) holds the per-season scores: a restore with `overwrite`
@@ -133,12 +133,12 @@ that have no score yet, and `skip` leaves existing entries alone.
 #### Versioning
 
 `version` is 1 for backups made before the Games module, 2 for Games, 3 since play groups (issue
-#90) and 4 since game kinds (issue #91). A reader accepts every version up to its own, so version 1 files
+#90), 4 since game kinds (issue #91) and 5 since Steam app ids (issue #92). A reader accepts every version up to its own, so version 1 files
 (no `games` key) still import and leave Games data untouched; a version 2 file restores everything except
 play groups (there are none in it, so every play restores untagged); a version 3 file restores everything
 except kinds: a game that is new on this build restores as a `board` game, and a game that already exists
 keeps its kind (the file says nothing about it). A version 4 file restores everything on a build that knows
-version 4. A newer file on an older build is refused with `422`. The export endpoint has no module filter: everything
+version 4. A version 4 file has no Steam ids, so its games keep none. A newer file on an older build is refused with `422`. The export endpoint has no module filter: everything
 the user has is exported, and `games` is `null` when there is no Games data.
 
 #### Games section
@@ -158,7 +158,7 @@ the user has is exported, and `games` is `null` when there is no Games data.
 
 Keys (`g1`, `p1`, `pg1`, ...) are local to the document, never database ids; keys of games, players
 and groups must be unique (a duplicate makes the file invalid, `422`). `groups` and a play's
-`group_key` are version 3 (absent in version 2 files); `kind` is version 4 (absent in older files, see
+`group_key` are version 3 (absent in version 2 files); `steam_app_id` is version 5 (absent in older files; a restore matches a game by Steam id, then BGG id, then name, and never drops an id the local game has); `kind` is version 4 (absent in older files, see
 [Versioning](#versioning)) and must be `board`, `video`, `web` or `other` (anything else makes the file
 invalid, `422`); a play without `group_key`, or with `null`,
 is untagged. A `group_key` that names no group of the document restores the play untagged with a

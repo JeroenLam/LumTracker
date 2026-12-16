@@ -272,6 +272,27 @@ describe("settings > sources", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/settings/sources"));
   });
 
+  it("lists Steam under Games, labelled as computer games, and tests it without a media type", async () => {
+    const steam = source({ name: "steam", display_name: "Steam", media_types: [], discovery: [] });
+    const api = mockApi({
+      ...auth,
+      "GET /api/sources": { status: 200, body: [source(), steam] },
+      "POST /api/sources/steam/test": {
+        status: 200,
+        body: { ok: true, latency_ms: 80, error: null, media_type: null },
+      },
+    });
+    renderApp("/settings/sources");
+    await screen.findByRole("heading", { name: "Games", level: 3 });
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Anime", "Manga", "Games"]);
+    expect(within(group("Games")).getByRole("heading", { name: "Steam", level: 4 })).toBeInTheDocument();
+    expect(within(group("Games")).getByText("Computer games")).toBeInTheDocument();
+    await userEvent.click(within(group("Games")).getByRole("button", { name: "Test Steam" }));
+    expect(await screen.findByText(/Reachable: answered in 80 ms/)).toBeInTheDocument();
+    expect(screen.queryByText(/search\)/)).toBeNull();
+    expect(api.calls.some((c) => c.key === "POST /api/sources/steam/test")).toBe(true);
+  });
+
   it("lays the Sources tab out for a phone", async () => {
     mockViewport({ narrow: true, touch: true });
     mockApi({

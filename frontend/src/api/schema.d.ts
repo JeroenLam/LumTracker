@@ -396,6 +396,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games/from-steam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add From Steam
+         * @description Add a computer game from the Steam store by its app id (kind ``video``).
+         */
+        post: operations["add_from_steam_api_games_from_steam_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games/groups": {
         parameters: {
             query?: never;
@@ -582,6 +602,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games/search-steam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Steam
+         * @description Search the Steam store by name; apps already in the user's games are flagged.
+         */
+        get: operations["search_steam_api_games_search_steam_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games/stats": {
         parameters: {
             query?: never;
@@ -680,6 +720,28 @@ export interface paths {
          *     Notes, the archived flag and plays are kept. 422 for manual games.
          */
         post: operations["refresh_from_bgg_api_games__game_id__refresh_bgg_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game_id}/refresh-steam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh From Steam
+         * @description Re-fetch a Steam game's details (name, year, header image, developers, categories).
+         *
+         *     The kind, notes, the archived flag and plays are kept. 422 for games not from Steam.
+         */
+        post: operations["refresh_from_steam_api_games__game_id__refresh_steam_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2089,7 +2151,7 @@ export interface components {
             groups?: components["schemas"]["BackupGroup"][];
             /**
              * Version
-             * @default 4
+             * @default 5
              */
             version: number;
         };
@@ -2173,6 +2235,8 @@ export interface components {
              * @default manual
              */
             source: string;
+            /** Steam App Id */
+            steam_app_id?: number | null;
             /** Weight */
             weight?: number | null;
             /** Year */
@@ -3164,6 +3228,8 @@ export interface components {
             playing_time_minutes: number | null;
             /** Source */
             source: string;
+            /** Steam App Id */
+            steam_app_id: number | null;
             /**
              * Updated At
              * Format: date-time
@@ -4969,7 +5035,7 @@ export interface components {
             error: string | null;
             /** Latency Ms */
             latency_ms: number;
-            media_type: components["schemas"]["MediaType"];
+            media_type: components["schemas"]["MediaType"] | null;
             /** Ok */
             ok: boolean;
         };
@@ -5202,6 +5268,30 @@ export interface components {
             /** Setup Required */
             setup_required: boolean;
             user?: components["schemas"]["UserOut"] | null;
+        };
+        /** SteamAdd */
+        SteamAdd: {
+            /**
+             * App Id
+             * @description Steam app id of a computer game.
+             */
+            app_id: number;
+        };
+        /** SteamSearchHit */
+        SteamSearchHit: {
+            /** Already Added */
+            already_added: boolean;
+            /** App Id */
+            app_id: number;
+            /** Game Id */
+            game_id: number | null;
+            /** Name */
+            name: string;
+        };
+        /** SteamSearchOut */
+        SteamSearchOut: {
+            /** Items */
+            items: components["schemas"]["SteamSearchHit"][];
         };
         /**
          * SuggestedMember
@@ -6276,6 +6366,44 @@ export interface operations {
             };
         };
     };
+    add_from_steam_api_games_from_steam_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SteamAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Already added; the error details hold `game_id`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The Steam app is not a game (DLC, demo, ...). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_groups_api_games_groups_get: {
         parameters: {
             query?: {
@@ -6767,6 +6895,37 @@ export interface operations {
             };
         };
     };
+    search_steam_api_games_search_steam_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SteamSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     stats_api_games_stats_get: {
         parameters: {
             query?: {
@@ -6970,6 +7129,37 @@ export interface operations {
         };
     };
     refresh_from_bgg_api_games__game_id__refresh_bgg_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_from_steam_api_games__game_id__refresh_steam_post: {
         parameters: {
             query?: never;
             header?: never;

@@ -15,6 +15,10 @@ Code: models in `lumtracker/models/games.py`, rules in `lumtracker/games/service
   A BGG search needs the BGG token (see [install.md](install.md#2-add-provider-keys-optional)); without
   it the screen says so and offers the manual form, and manual games always work. BGG games are
   board games; the manual form takes any [kind](#kinds).
+  The *Search Steam* tab finds computer games on the Steam store (no key; a game already in your games
+  shows *Already added*). A Steam game is added as a computer game (kind `video`) with its cover,
+  release year, developers and store link. See [providers/steam.md](providers/steam.md). A Steam search
+  that is switched off in *Settings > Sources* says so and offers the manual form.
 - **Log a play.** Use *Log a play* on the Games home or a game's page, or open `/games/plays/new`. Pick
   the game and the date (it defaults to now), then add the players. The "me" player is selected by
   default; other players are added from the list or created inline. For a competitive play enter each
@@ -46,7 +50,7 @@ means; the [rules](#rules) and [statistics definitions](games-stats.md) are the 
 | Kind | Added by | Typical plays |
 |---|---|---|
 | `board` | BoardGameGeek search, or the manual form | Competitive plays with winners, or cooperative plays (everyone wins or loses together) |
-| `video` | Manual form only (BGG lists board games) | Competitive plays with scores or ranks, or cooperative ones; a solo run is a single participant |
+| `video` | Steam search (computer games), or the manual form | Competitive plays with scores or ranks, or cooperative ones; a solo run is a single participant |
 | `web` | Manual form only | Score-only rounds: enter each player's round score and the highest score wins ([Who won](#who-won), step 3). Ties are allowed |
 | `other` | Manual form only | Anything else; a play with no scores and no winner is valid and counts as *undecided* |
 
@@ -67,7 +71,7 @@ Rules that apply to all kinds:
 
 | Table | Columns | Notes |
 |---|---|---|
-| `game` | `id`, `user_id`, `name`, `kind` (`board`, `video`, `web` or `other`, default `board`, no CHECK), `year`, `image_url`, `bgg_id`, `min_players`, `max_players`, `playing_time_minutes`, `weight`, `designers` (JSON list), `categories` (JSON list), `source` (`bgg` or `manual`, no CHECK), `notes`, `archived`, `created_at`, `updated_at` | unique `(user_id, bgg_id)`; manual games have no `bgg_id` and never collide. `kind` was added by migration `0021` (existing games become `board`) |
+| `game` | `id`, `user_id`, `name`, `kind` (`board`, `video`, `web` or `other`, default `board`, no CHECK), `year`, `image_url`, `bgg_id`, `steam_app_id`, `min_players`, `max_players`, `playing_time_minutes`, `weight`, `designers` (JSON list), `categories` (JSON list), `source` (`bgg`, `steam` or `manual`, no CHECK), `notes`, `archived`, `created_at`, `updated_at` | unique `(user_id, bgg_id)`; manual games have no `bgg_id` and never collide. `steam_app_id` (migration `0022`) is unique per user the same way (`uq_game_user_steam`), see [providers/steam.md](providers/steam.md). `kind` was added by migration `0021` (existing games become `board`) |
 | `player` | `id`, `user_id`, `name`, `colour`, `archived`, `is_me`, `created_at` | name unique per user ignoring case; at most one `is_me` per user |
 | `play_group` | `id`, `user_id`, `name`, `colour`, `archived`, `created_at` | name unique per user ignoring case (`lower(name)` index, like players); up to 64 characters |
 | `play` | `id`, `user_id`, `game_id`, `group_id`, `played_at`, `duration_minutes`, `location`, `notes`, `cooperative`, `created_at`, `updated_at` | `group_id` is nullable (no group) and a foreign key to `play_group` with `ON DELETE SET NULL`; indexes `(user_id, game_id)`, `(user_id, played_at)` and `(user_id, group_id)` |
@@ -132,7 +136,7 @@ shows the signed-in user's data (another user's ids answer 404). Errors use the 
 `{"error": {"code", "message", "details"}}` envelope. The list endpoints return
 `{items, total, limit, offset}` (`limit` 1 to 200, default 50).
 
-Fixed paths (`stats`, `players`, `plays`, `groups`, `search-bgg`, `from-bgg`) take precedence over `/{id}`.
+Fixed paths (`stats`, `players`, `plays`, `groups`, `search-bgg`, `from-bgg`, `search-steam`, `from-steam`) take precedence over `/{id}`.
 
 ### Games
 
@@ -143,14 +147,21 @@ Fixed paths (`stats`, `players`, `plays`, `groups`, `search-bgg`, `from-bgg`) ta
 | `POST /api/games` | Manual game: `name`, `kind` (default `board`), plus optional `year`, `image_url`, `min_players`, `max_players` (min <= max), `playing_time_minutes`, `weight` (1 to 5), `designers`, `categories`, `notes`. `source` is `manual` |
 | `GET /api/games/search-bgg?q=` | BoardGameGeek search: `{items: [{bgg_id, name, year, is_expansion, already_added, game_id}]}` |
 | `POST /api/games/from-bgg` | `{bgg_id}`: fetches the details (`get_bgg_client(settings)`) and stores them with `source = bgg` and `kind = board`. **409** when it is already one of the user's games: error `details` is `{"game_id": <existing id>}` (BGG is not called) |
+| `GET /api/games/search-steam?q=` | Steam store search (apps only): `{items: [{app_id, name, already_added, game_id}]}`. 503 when Steam is off for the user or the server. See [providers/steam.md](providers/steam.md) |
+| `POST /api/games/from-steam` | `{app_id}`: fetches the app's details and stores them with `source = steam` and `kind = video`. **409** when it is already one of the user's games (`details` holds `game_id`; the store is not called). **422** when the app is not a game (DLC, demo, ...). 404 for an unknown app |
 | `PATCH /api/games/{id}` | Any of the create fields; omitted stays, `null` clears an optional field (not `kind`, which must be one of the four values). A refresh from BGG keeps the kind |
 | `POST /api/games/{id}/archive`, `/unarchive` | Toggle `archived` (archived games are hidden from the default list) |
 | `DELETE /api/games/{id}` | 204; **409** if the game has plays (archive instead) |
 | `POST /api/games/{id}/refresh-bgg` | Re-fetch a BGG game's details; notes and archive flag are kept; 422 for manual games |
+| `POST /api/games/{id}/refresh-steam` | Re-fetch a Steam game's details from the store (the cache is bypassed); the kind, notes and archive flag are kept; 422 for games not from Steam |
 | `GET /api/games/{id}/plays` | Plays of the game, newest first |
 
 BGG errors: unknown id 404; not configured or token rejected **503** (the message says that adding
 games manually still works); rate limited 429; network, 5xx or malformed answers 502.
+
+Steam errors: unknown app 404; Steam switched off for the user or the server **503** (with the
+reason); rate limited 429; network, 5xx, throttled or malformed answers 502. Details are in
+[providers/steam.md](providers/steam.md#errors).
 
 ### Statistics
 
@@ -229,10 +240,13 @@ played games, frequent opponents). With no plays the page invites you to log the
 "me" player it says so and hides the personal figures. In mobile mode tables become stacked cards
 with a *Sort by* select and 2.75rem controls.
 
-*Add game* offers a BoardGameGeek search (results flag expansions and "Already added") and a manual
-form. A 503 from BGG (no token, token rejected) shows the server's message and a button to the
+*Add game* offers a BoardGameGeek search (results flag expansions and "Already added"), a Steam
+search (*Search Steam*, results flag "Already added") and a manual form. A 503 from BGG (no token, token rejected) shows the server's message and a button to the
 manual form. "Powered by BoardGameGeek" with a link is shown in the BGG search, on games with a
-`bgg_id` and on the games list when it shows such a game (required by BGG's terms, see
+`bgg_id` and on the games list when it shows such a game. Steam data carries the Steam store credit
+(*Data from the Steam store*, see [providers/steam.md](providers/steam.md#terms-and-attribution)) in
+the Steam search, on games with a `steam_app_id` (with *View on Steam* and *Refresh from Steam*)
+and on the games list when it shows such a game (required by BGG's terms, see
 [providers/bgg.md](providers/bgg.md)).
 
 The manual form (add and edit) has a *Kind* select, *Board game* by default. The play form's game

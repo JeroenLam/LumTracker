@@ -155,6 +155,13 @@ class MetadataProvider(ABC):
             f"{self.display_name} does not offer the latest chapter", provider=self.name
         )
 
+    async def probe(self) -> None:
+        """A tiny live request for *Settings > Sources > Test* when the provider serves no media
+        type (so there is no media-type search to probe). Optional; the default raises."""
+        raise UnsupportedOperation(
+            f"{self.display_name} has no connection test", provider=self.name
+        )
+
     async def aclose(self) -> None:
         """Release resources (HTTP clients, ...). Called on shutdown."""
         return None

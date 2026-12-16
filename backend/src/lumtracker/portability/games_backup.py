@@ -34,6 +34,7 @@ _GAME_FIELDS = (
     "name",
     "kind",
     "bgg_id",
+    "steam_app_id",
     "year",
     "image_url",
     "min_players",
@@ -52,6 +53,11 @@ _RESULT_FIELDS = ("score", "rank", "is_winner", "team")
 
 def _utc(value: datetime) -> datetime:
     return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
+def _other_id(a: int | None, b: int | None) -> bool:
+    """Both ids are known and differ."""
+    return a is not None and b is not None and a != b
 
 
 def _blank(value: Any) -> bool:
@@ -165,7 +171,7 @@ def _game_changes(current: Game, incoming: BackupGame, policy: ConflictPolicy) -
             # Fill blanks only; the archive flag and the identity stay as they are.
             if name in ("archived", "name", "source") or not _blank(old) or _blank(new):
                 continue
-        elif name == "bgg_id" and new is None:
+        elif name in ("bgg_id", "steam_app_id") and new is None:
             continue  # never drop an id the local game has
         if new != old:
             changes[name] = list(new) if isinstance(new, list) else new
@@ -173,10 +179,12 @@ def _game_changes(current: Game, incoming: BackupGame, policy: ConflictPolicy) -
 
 
 class _Games:
-    """Lookup of the user's games by BGG id and name, extended as the backup is applied."""
+    """Lookup of the user's games by BGG id, Steam app id and name, extended as the backup is
+    applied."""
 
     def __init__(self, rows: Iterable[Game]) -> None:
         self.by_bgg: dict[int, Game] = {}
+        self.by_steam: dict[int, Game] = {}
         self.by_name: dict[str, list[Game]] = {}
         for game in rows:
             self.add(game)
@@ -184,15 +192,22 @@ class _Games:
     def add(self, game: Game) -> None:
         if game.bgg_id is not None:
             self.by_bgg.setdefault(game.bgg_id, game)
+        if game.steam_app_id is not None:
+            self.by_steam.setdefault(game.steam_app_id, game)
         self.by_name.setdefault(game.name.lower(), []).append(game)
 
     def find(self, incoming: BackupGame) -> Game | None:
+        if incoming.steam_app_id is not None and incoming.steam_app_id in self.by_steam:
+            return self.by_steam[incoming.steam_app_id]
         if incoming.bgg_id is not None and incoming.bgg_id in self.by_bgg:
             return self.by_bgg[incoming.bgg_id]
         for game in self.by_name.get(incoming.name.lower(), []):
-            # A game with another BGG id is a different game that shares the name.
-            if incoming.bgg_id is None or game.bgg_id is None:
-                return game
+            # A game with another BGG or Steam id is a different game that shares the name.
+            if _other_id(incoming.bgg_id, game.bgg_id) or _other_id(
+                incoming.steam_app_id, game.steam_app_id
+            ):
+                continue
+            return game
         return None
 
 
@@ -277,7 +292,7 @@ async def restore_games(
             if changes and apply:
                 for name, value in changes.items():
                     setattr(found, name, value)
-                if "bgg_id" in changes:
+                if "bgg_id" in changes or "steam_app_id" in changes:
                     local.add(found)
             out.games_updated += bool(changes)
             out.games_skipped += not changes

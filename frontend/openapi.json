@@ -493,7 +493,7 @@
             "type": "array"
           },
           "version": {
-            "default": 4,
+            "default": 5,
             "minimum": 1.0,
             "title": "Version",
             "type": "integer"
@@ -769,6 +769,18 @@
             "maxLength": 16,
             "title": "Source",
             "type": "string"
+          },
+          "steam_app_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steam App Id"
           },
           "weight": {
             "anyOf": [
@@ -3428,6 +3440,17 @@
             "title": "Source",
             "type": "string"
           },
+          "steam_app_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steam App Id"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -3462,6 +3485,7 @@
           "year",
           "image_url",
           "bgg_id",
+          "steam_app_id",
           "min_players",
           "max_players",
           "playing_time_minutes",
@@ -8708,7 +8732,14 @@
             "type": "integer"
           },
           "media_type": {
-            "$ref": "#/components/schemas/MediaType"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaType"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "ok": {
             "title": "Ok",
@@ -9429,6 +9460,73 @@
           "authenticated"
         ],
         "title": "StatusOut",
+        "type": "object"
+      },
+      "SteamAdd": {
+        "additionalProperties": false,
+        "properties": {
+          "app_id": {
+            "description": "Steam app id of a computer game.",
+            "minimum": 1.0,
+            "title": "App Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "app_id"
+        ],
+        "title": "SteamAdd",
+        "type": "object"
+      },
+      "SteamSearchHit": {
+        "properties": {
+          "already_added": {
+            "title": "Already Added",
+            "type": "boolean"
+          },
+          "app_id": {
+            "title": "App Id",
+            "type": "integer"
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_id",
+          "name",
+          "already_added",
+          "game_id"
+        ],
+        "title": "SteamSearchHit",
+        "type": "object"
+      },
+      "SteamSearchOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SteamSearchHit"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SteamSearchOut",
         "type": "object"
       },
       "SuggestedMember": {
@@ -11611,6 +11709,44 @@
         ]
       }
     },
+    "/api/games/from-steam": {
+      "post": {
+        "description": "Add a computer game from the Steam store by its app id (kind ``video``).",
+        "operationId": "add_from_steam_api_games_from_steam_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SteamAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Already added; the error details hold `game_id`."
+          },
+          "422": {
+            "description": "The Steam app is not a game (DLC, demo, ...)."
+          }
+        },
+        "summary": "Add From Steam",
+        "tags": [
+          "games"
+        ]
+      }
+    },
     "/api/games/groups": {
       "get": {
         "description": "The user's play groups by name. Archived groups are hidden unless asked for.",
@@ -12374,6 +12510,51 @@
         ]
       }
     },
+    "/api/games/search-steam": {
+      "get": {
+        "description": "Search the Steam store by name; apps already in the user's games are flagged.",
+        "operationId": "search_steam_api_games_search_steam_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SteamSearchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Steam",
+        "tags": [
+          "games"
+        ]
+      }
+    },
     "/api/games/stats": {
       "get": {
         "description": "Win/loss statistics, head to head against the \"me\" player; see docs/games-stats.md.",
@@ -12791,6 +12972,49 @@
           }
         },
         "summary": "Refresh From Bgg",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/games/{game_id}/refresh-steam": {
+      "post": {
+        "description": "Re-fetch a Steam game's details (name, year, header image, developers, categories).\n\nThe kind, notes, the archived flag and plays are kept. 422 for games not from Steam.",
+        "operationId": "refresh_from_steam_api_games__game_id__refresh_steam_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "title": "Game Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh From Steam",
         "tags": [
           "games"
         ]
