@@ -24,10 +24,10 @@ from lumtracker.games import service
 from lumtracker.games.bgg import BggClient, GameDetails, get_bgg_client
 from lumtracker.games.placement import placements
 from lumtracker.games.placement_schemas import PlacementOut
-from lumtracker.games.rivalries import rivalries
-from lumtracker.games.rivalries_schemas import RivalriesOut
 from lumtracker.games.rating_schemas import RatingsOut
 from lumtracker.games.rating_service import skill_ratings
+from lumtracker.games.rivalries import rivalries
+from lumtracker.games.rivalries_schemas import RivalriesOut
 from lumtracker.games.schemas import (
     ArchivedFilter,
     BggAdd,
