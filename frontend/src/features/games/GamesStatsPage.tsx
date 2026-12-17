@@ -10,6 +10,7 @@ import { useGames, useGroups } from "./api";
 import { Tip } from "./DataTable";
 import { HeadToHeadTable } from "./HeadToHead";
 import { RivalryMatrix } from "./RivalryMatrix";
+import { GameRatings } from "./RatingParts";
 import { GamesTable, GroupsTable } from "./StatsTables";
 import { useGameStats, type GameStatsOut } from "./statsApi";
 import { formatHours } from "./statsFormat";
@@ -197,6 +198,9 @@ export function GamesStatsPage() {
             <GroupsTable rows={stats.groups} onPick={(id) => setParam("group", String(id))} />
           </Section>
         )}
+        <Section id="ratings-h" title="Ratings">
+          <GameRatings filters={{ year: f.year, gameId: f.gameId, groupId: f.groupId, kind: f.kind }} />
+        </Section>
         <Section id="games-h" title="By game">
           <p className={hint}>Select a game to filter every figure on this page to it.</p>
           <GamesTable rows={stats.by_game} onPick={(id) => setParam("game", String(id))} />

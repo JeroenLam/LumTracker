@@ -3584,6 +3584,38 @@
         "title": "GamePlacement",
         "type": "object"
       },
+      "GameRating": {
+        "description": "The ratings of one game, from that game's plays only.",
+        "properties": {
+          "game_id": {
+            "title": "Game Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/RatingRow"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "plays_used": {
+            "title": "Plays Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_id",
+          "name",
+          "plays_used",
+          "players"
+        ],
+        "title": "GameRating",
+        "type": "object"
+      },
       "GameStats": {
         "properties": {
           "archived": {
@@ -7728,6 +7760,71 @@
         "title": "PlayerOut",
         "type": "object"
       },
+      "PlayerRating": {
+        "properties": {
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/RatingStep"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "history_sampled": {
+            "title": "History Sampled",
+            "type": "boolean"
+          },
+          "history_total": {
+            "title": "History Total",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "rated_plays": {
+            "title": "Rated Plays",
+            "type": "integer"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "rating_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Change"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "rating",
+          "rated_plays",
+          "rating_change",
+          "history",
+          "history_total",
+          "history_sampled"
+        ],
+        "title": "PlayerRating",
+        "type": "object"
+      },
       "PlayerStats": {
         "properties": {
           "archived": {
@@ -8083,6 +8180,252 @@
         ],
         "title": "ProviderStatus",
         "type": "string"
+      },
+      "RatingConstants": {
+        "description": "The constants of the model (``lumtracker/games/rating.py``).",
+        "properties": {
+          "history_max_points": {
+            "title": "History Max Points",
+            "type": "integer"
+          },
+          "k_factor": {
+            "title": "K Factor",
+            "type": "number"
+          },
+          "start_rating": {
+            "title": "Start Rating",
+            "type": "number"
+          }
+        },
+        "required": [
+          "start_rating",
+          "k_factor",
+          "history_max_points"
+        ],
+        "title": "RatingConstants",
+        "type": "object"
+      },
+      "RatingFilters": {
+        "properties": {
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "board",
+                  "video",
+                  "web",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "year",
+          "game_id",
+          "group_id",
+          "kind",
+          "player_id"
+        ],
+        "title": "RatingFilters",
+        "type": "object"
+      },
+      "RatingRow": {
+        "description": "A player's rating over the filtered plays (``null`` when they have no rated play).",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "rated_plays": {
+            "title": "Rated Plays",
+            "type": "integer"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "rating_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Change"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "rating",
+          "rated_plays",
+          "rating_change"
+        ],
+        "title": "RatingRow",
+        "type": "object"
+      },
+      "RatingSkipped": {
+        "description": "Plays that are not rated, by reason (one reason per play).",
+        "properties": {
+          "cooperative": {
+            "title": "Cooperative",
+            "type": "integer"
+          },
+          "no_order": {
+            "title": "No Order",
+            "type": "integer"
+          },
+          "solo": {
+            "title": "Solo",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cooperative",
+          "solo",
+          "no_order"
+        ],
+        "title": "RatingSkipped",
+        "type": "object"
+      },
+      "RatingStep": {
+        "description": "One point of a player's history: the rating after a play they took part in.",
+        "properties": {
+          "change": {
+            "title": "Change",
+            "type": "number"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "integer"
+          },
+          "play_id": {
+            "title": "Play Id",
+            "type": "integer"
+          },
+          "played_at": {
+            "format": "date-time",
+            "title": "Played At",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "number"
+          }
+        },
+        "required": [
+          "play_id",
+          "game_id",
+          "played_at",
+          "rating",
+          "change"
+        ],
+        "title": "RatingStep",
+        "type": "object"
+      },
+      "RatingsOut": {
+        "properties": {
+          "by_game": {
+            "items": {
+              "$ref": "#/components/schemas/GameRating"
+            },
+            "title": "By Game",
+            "type": "array"
+          },
+          "constants": {
+            "$ref": "#/components/schemas/RatingConstants"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/RatingFilters"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerRating"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "plays_used": {
+            "title": "Plays Used",
+            "type": "integer"
+          },
+          "skipped": {
+            "$ref": "#/components/schemas/RatingSkipped"
+          }
+        },
+        "required": [
+          "constants",
+          "filters",
+          "plays_used",
+          "skipped",
+          "players",
+          "by_game"
+        ],
+        "title": "RatingsOut",
+        "type": "object"
       },
       "RefOut": {
         "description": "An external id.",
@@ -13185,6 +13528,138 @@
           }
         },
         "summary": "Update Play",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/games/ratings": {
+      "get": {
+        "description": "Skill ratings (Elo) over the filtered plays; docs/games-stats.md (\"Rating\").",
+        "operationId": "rating_summary_api_games_ratings_get",
+        "parameters": [
+          {
+            "description": "Calendar year (UTC).",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2200,
+                  "minimum": 1900,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Calendar year (UTC).",
+              "title": "Year"
+            }
+          },
+          {
+            "description": "Only plays of this game.",
+            "in": "query",
+            "name": "game_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of this game.",
+              "title": "Game Id"
+            }
+          },
+          {
+            "description": "Only plays of this play group (404 if not yours). Omit for all plays.",
+            "in": "query",
+            "name": "group_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of this play group (404 if not yours). Omit for all plays.",
+              "title": "Group Id"
+            }
+          },
+          {
+            "description": "Only plays of games of this kind (board, video, web, other).",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "board",
+                    "video",
+                    "web",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of games of this kind (board, video, web, other).",
+              "title": "Kind"
+            }
+          },
+          {
+            "description": "Only this player's rating and history (404 if not yours).",
+            "in": "query",
+            "name": "player_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this player's rating and history (404 if not yours).",
+              "title": "Player Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rating Summary",
         "tags": [
           "games"
         ]

@@ -602,6 +602,26 @@ export interface paths {
         patch: operations["update_play_api_games_plays__play_id__patch"];
         trace?: never;
     };
+    "/api/games/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rating Summary
+         * @description Skill ratings (Elo) over the filtered plays; docs/games-stats.md ("Rating").
+         */
+        get: operations["rating_summary_api_games_ratings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games/rivalries": {
         parameters: {
             query?: never;
@@ -3304,6 +3324,20 @@ export interface components {
             /** Win Rate */
             win_rate: number | null;
         };
+        /**
+         * GameRating
+         * @description The ratings of one game, from that game's plays only.
+         */
+        GameRating: {
+            /** Game Id */
+            game_id: number;
+            /** Name */
+            name: string;
+            /** Players */
+            players: components["schemas"]["RatingRow"][];
+            /** Plays Used */
+            plays_used: number;
+        };
         /** GameStats */
         GameStats: {
             /** Archived */
@@ -4673,6 +4707,25 @@ export interface components {
             /** Play Count */
             play_count: number;
         };
+        /** PlayerRating */
+        PlayerRating: {
+            /** History */
+            history: components["schemas"]["RatingStep"][];
+            /** History Sampled */
+            history_sampled: boolean;
+            /** History Total */
+            history_total: number;
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: number;
+            /** Rated Plays */
+            rated_plays: number;
+            /** Rating */
+            rating: number | null;
+            /** Rating Change */
+            rating_change: number | null;
+        };
         /** PlayerStats */
         PlayerStats: {
             /** Archived */
@@ -4789,6 +4842,90 @@ export interface components {
          * @enum {string}
          */
         ProviderStatus: "ok" | "failed" | "timed_out" | "disabled";
+        /**
+         * RatingConstants
+         * @description The constants of the model (``lumtracker/games/rating.py``).
+         */
+        RatingConstants: {
+            /** History Max Points */
+            history_max_points: number;
+            /** K Factor */
+            k_factor: number;
+            /** Start Rating */
+            start_rating: number;
+        };
+        /** RatingFilters */
+        RatingFilters: {
+            /** Game Id */
+            game_id: number | null;
+            /** Group Id */
+            group_id: number | null;
+            /** Kind */
+            kind: ("board" | "video" | "web" | "other") | null;
+            /** Player Id */
+            player_id: number | null;
+            /** Year */
+            year: number | null;
+        };
+        /**
+         * RatingRow
+         * @description A player's rating over the filtered plays (``null`` when they have no rated play).
+         */
+        RatingRow: {
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: number;
+            /** Rated Plays */
+            rated_plays: number;
+            /** Rating */
+            rating: number | null;
+            /** Rating Change */
+            rating_change: number | null;
+        };
+        /**
+         * RatingSkipped
+         * @description Plays that are not rated, by reason (one reason per play).
+         */
+        RatingSkipped: {
+            /** Cooperative */
+            cooperative: number;
+            /** No Order */
+            no_order: number;
+            /** Solo */
+            solo: number;
+        };
+        /**
+         * RatingStep
+         * @description One point of a player's history: the rating after a play they took part in.
+         */
+        RatingStep: {
+            /** Change */
+            change: number;
+            /** Game Id */
+            game_id: number;
+            /** Play Id */
+            play_id: number;
+            /**
+             * Played At
+             * Format: date-time
+             */
+            played_at: string;
+            /** Rating */
+            rating: number;
+        };
+        /** RatingsOut */
+        RatingsOut: {
+            /** By Game */
+            by_game: components["schemas"]["GameRating"][];
+            constants: components["schemas"]["RatingConstants"];
+            filters: components["schemas"]["RatingFilters"];
+            /** Players */
+            players: components["schemas"]["PlayerRating"][];
+            /** Plays Used */
+            plays_used: number;
+            skipped: components["schemas"]["RatingSkipped"];
+        };
         /**
          * RefOut
          * @description An external id.
@@ -7119,6 +7256,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rating_summary_api_games_ratings_get: {
+        parameters: {
+            query?: {
+                /** @description Calendar year (UTC). */
+                year?: number | null;
+                /** @description Only plays of this game. */
+                game_id?: number | null;
+                /** @description Only plays of this play group (404 if not yours). Omit for all plays. */
+                group_id?: number | null;
+                /** @description Only plays of games of this kind (board, video, web, other). */
+                kind?: ("board" | "video" | "web" | "other") | null;
+                /** @description Only this player's rating and history (404 if not yours). */
+                player_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatingsOut"];
                 };
             };
             /** @description Validation Error */

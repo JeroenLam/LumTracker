@@ -314,3 +314,83 @@ With `group_id` of a group holding P1 to P6 only: `plays` 6, `average_normalised
 
 The player stats page shows these figures (histogram, count view, per-game table); see
 [ui-stats.md](ui-stats.md#player-placement).
+
+## Rating
+
+`GET /api/games/ratings` gives each player an Elo skill rating, so the table can show who is better rather
+than who has the best raw record. Code: `lumtracker/games/rating.py` (pure functions: `expected_score`,
+`play_changes`, `replay`, `downsample`), `rating_service.py` (selects the plays, builds the response) and
+`rating_schemas.py`. The plays come from the same loader as the stats page (one statement); with the games and
+players lookups the statement count does not grow with the history (tested).
+
+### Constants
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `START_RATING` | 1500 | Rating of every player at the start of each replay |
+| `K_FACTOR` | 32 | Scale of one rating change |
+| `HISTORY_MAX_POINTS` | 200 | Most history points per player (longer histories are downsampled) |
+
+The response repeats them in `constants`. A two-player play between equal players moves each side by K/2 = 16.
+
+### Which plays are rated
+
+The same rules as [Placement](#placement). A play is **skipped** (counted in `skipped`, one reason per play) when
+it is cooperative (`cooperative`), when it has fewer than two participants (`solo`), or when there is no order
+(`no_order`: not every participant has a rank, nor every participant a score). Every other play is rated, whether
+or not someone is marked as a winner. The winner flags are not used for ratings: the placement is.
+
+### Update
+
+Plays are replayed in `played_at` order, then `id` (the same order as the other statistics). For a rated play
+with participants `i` and `j` (`n` participants in all), the score of `i` against `j` is 1 if `i` is placed higher,
+0.5 if they tie and 0 otherwise. The expected score is `E_ij = 1 / (1 + 10^((R_j - R_i) / 400))` with the
+ratings `R` from **before** the play. Each participant changes by
+
+`delta_i = K * (sum over j != i of (S_ij - E_ij)) / (n - 1)`
+
+So with two players this is the usual Elo update, and with more players the change is the mean over the opponents
+(a play moves the same total however many players it has). All changes of a play are computed before any rating
+moves. The changes of a play always add up to zero.
+
+### Draws and ties
+
+A tie in position scores 0.5 for that pair. Two equal players tied: nothing moves. A tie
+for first among three players (two share 1.5): the two tied players gain against the one placed last and do not
+move against each other. Ratings are kept as exact numbers while replaying and rounded to one decimal in the response.
+
+### Scope and output
+
+- `year`, `group_id`, `game_id` and `kind` choose the plays that are replayed. Every replay starts at `START_RATING`,
+  so a year's ratings do not carry over from the previous year, and a filtered view is a rating of those plays only.
+- `player_id` narrows the output to that player (their row and history). It does not change the ratings, which
+  always use every play of the other filters, because a player's rating depends on their opponents. It is 404 for
+  a player that is not yours.
+- `players`: everyone in the filtered plays (and `player_id`), rated players first, highest rating first. A player
+  with no rated play has `rating`, `rating_change` and history `null` or empty and `rated_plays` 0; the UI shows a dash.
+- `rating_change` is the rating minus `START_RATING` (one decimal). `rated_plays` is the number of rated plays the
+  player took part in.
+- `history`: one point per rated play, oldest first: the rating after the play and the change in it. When there are
+  more than `HISTORY_MAX_POINTS`, points are taken evenly spaced (first and last kept), and `history_sampled` is true;
+  `history_total` is the full count.
+- `by_game`: each game with rated plays is replayed on its own, so a game's ratings are separate from the overall
+  ones. Players with a rated play in that game are listed, highest first; games with the most rated plays come first.
+- `plays_used` and `skipped` count the plays of the filter, before the `player_id` narrowing.
+
+### Sample size
+
+A rating on fewer than 5 rated plays (`LOW_RATING_MIN_PLAYS`, `frontend/src/features/games/sampleSize.ts`) is marked
+*few plays*, as a win rate is: a rating moves most in its first plays. The rating is still returned and shown.
+
+### Worked example
+
+Three players, A, B and C, start at 1500 and are placed 1st, 2nd and 3rd in one play. Every pair is decided, so
+A's pairwise scores against B and C are 1 and 1 against expected 0.5 each: `delta_A = 32 * (0.5 + 0.5) / 2 = +16`.
+B wins against C and loses to A: `delta_B = 32 * (-0.5 + 0.5) / 2 = 0`. C loses both: `delta_C = -16`. Result:
+A 1516.0, B 1500.0, C 1484.0.
+
+Then two players, 1516 (A) and 1484 (B), play again and A loses. `E_A = 1 / (1 + 10^(-32/400)) = 0.5459`, so
+A moves by `32 * (0 - 0.5459) = -17.4695` (1498.5305, shown 1498.5) and B by `+17.4695` (1501.4695, shown 1501.5).
+
+`tests/test_games_rating.py` checks these values by hand, plus a tie for first, the zero-sum property, the order of
+plays with the same `played_at`, solo, cooperative and no-order skips, the filters and the query count.

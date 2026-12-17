@@ -13,6 +13,10 @@ export type RivalriesOut = Schema["RivalriesOut"];
 export type RivalryCell = Schema["RivalryCell"];
 export type RivalryPair = Schema["RivalryPair"];
 export type RivalryPlayer = Schema["RivalryPlayer"];
+export type RatingsOut = Schema["RatingsOut"];
+export type PlayerRating = Schema["PlayerRating"];
+export type RatingRow = Schema["RatingRow"];
+export type GameRating = Schema["GameRating"];
 
 export interface StatsFilter {
   year?: number;
@@ -91,6 +95,34 @@ export function usePlayerPlacements(f: StatsFilter & { playerId: number }) {
           params: {
             path: { player_id: f.playerId },
             query: { year: f.year, game_id: f.gameId, group_id: f.groupId, kind: f.kind },
+          },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * `GET /api/games/ratings`: Elo ratings over the filtered plays (see `docs/games-stats.md`, "Rating").
+ * Takes the stats filters. `playerId` narrows the output to that player (their rating and history), not
+ * the plays the ratings are computed from.
+ */
+export function useRatings(f: StatsFilter) {
+  return useQuery({
+    queryKey: [
+      ...GAMES_KEY,
+      "ratings",
+      f.year ?? "all",
+      f.gameId ?? "any",
+      f.playerId ?? "any",
+      f.groupId ?? "any",
+      f.kind ?? "any",
+    ],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/games/ratings", {
+          params: {
+            query: { year: f.year, game_id: f.gameId, player_id: f.playerId, group_id: f.groupId, kind: f.kind },
           },
         }),
       ),

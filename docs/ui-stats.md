@@ -96,3 +96,17 @@ marked *few plays* with a tooltip; the figure is unchanged. This is a count of p
 separate threshold from the win-rate one. The per-count and per-game win rates are shown without that marker because
 the API does not return their decided plays. If no play has an order, the section says so and gives the reasons.
 On phones the per-game table becomes stacked cards, as the other tables do.
+
+### Ratings
+
+The game stats page has a *Ratings* section (after *Groups*, before *By game*) from `GET /api/games/ratings`, with the page's
+filters. It is a leaderboard of everyone in the filtered plays: rating, change over the period (the rating minus
+1500), and the number of rated plays. Rated players come first, highest first; an unrated player shows a dash.
+Ratings on fewer than 5 rated plays are muted and marked *few plays*, as win rates are. Its definitions are in
+[games-stats.md](games-stats.md#rating).
+
+The player page has a *Rating* section below *Where they place*. It shows the current rating (with the same marker),
+the change over the period and the rated plays, and a line chart of the rating after each rated play, with the play
+dates at its ends. The chart is an SVG drawing with an accessible summary (the count, the first and last rating, the
+lowest and the highest), and a *Show data as table* disclosure lists every point. When the history is downsampled
+the section says how many points it shows. A player with no rated play sees why.

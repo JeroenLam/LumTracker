@@ -24,3 +24,10 @@ export function streakWords(n: number, name: string): string {
 
 export const num = (n: number | null, digits = 1): string =>
   n === null ? "–" : String(Math.round(n * 10 ** digits) / 10 ** digits);
+
+/** `+16.0`, `-1.5`, `0.0`; a dash when there is no rating to change. */
+export function formatChange(change: number | null): string {
+  if (change === null) return "–";
+  if (change > 0) return `+${change.toFixed(1)}`;
+  return change.toFixed(1);
+}

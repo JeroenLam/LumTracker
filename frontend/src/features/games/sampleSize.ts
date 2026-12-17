@@ -21,3 +21,14 @@ export const LOW_PLACEMENT_MIN_PLAYS = 3;
 export function isLowPlacementSample(plays: number): boolean {
   return plays > 0 && plays < LOW_PLACEMENT_MIN_PLAYS;
 }
+
+/**
+ * A rating that rests on fewer rated plays than this is marked "few plays" (the rating is still shown).
+ * A rating moves most in its first plays, so it is not settled yet. See `docs/games-stats.md` (Rating).
+ */
+export const LOW_RATING_MIN_PLAYS = 5;
+
+/** True when a rating rests on too few rated plays. No rated play means no rating: a dash, not marked. */
+export function isLowRatingSample(ratedPlays: number): boolean {
+  return ratedPlays > 0 && ratedPlays < LOW_RATING_MIN_PLAYS;
+}
