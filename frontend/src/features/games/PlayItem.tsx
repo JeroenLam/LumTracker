@@ -37,7 +37,9 @@ export function PlayItem({ play, showGame = true }: { play: Play; showGame?: boo
       <ul aria-label="Players" className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-slate-600 dark:text-slate-400">
         {play.results.map((r) => (
           <li key={r.player_id} className={!play.cooperative && winners.has(r.player_id) ? "font-semibold text-slate-900 dark:text-slate-100" : ""}>
-            {r.player_name}
+            <Link to={mp(`/players/${r.player_id}/stats`)} className="hover:text-brand-600 hover:underline dark:hover:text-brand-500">
+              {r.player_name}
+            </Link>
             {r.rank !== null && ` (#${r.rank})`}
             {r.score !== null && `: ${r.score}`}
           </li>

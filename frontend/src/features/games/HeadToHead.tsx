@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { DataTable, Tip, type Column } from "./DataTable";
 import { formatDate } from "./format";
 import type { H2H, H2HGame } from "./statsApi";
@@ -108,6 +109,20 @@ function GameBreakdown({ h }: { h: H2H }) {
   );
 }
 
+/** The opponent's own stats page; the table on that page has no link (it is about that player). */
+const playerStatsColumn = (playerHref: (id: number) => string): Column<H2H> => ({
+  id: "player",
+  header: "Player stats",
+  render: (h) => (
+    <Link
+      to={playerHref(h.player_id)}
+      className="text-brand-700 underline-offset-2 hover:underline dark:text-brand-500"
+    >
+      {`${h.name}'s stats`}
+    </Link>
+  ),
+});
+
 const columns: Column<H2H>[] = [
   {
     id: "name",
@@ -157,7 +172,8 @@ const columns: Column<H2H>[] = [
   },
 ];
 
-export function HeadToHeadTable({ rows }: { rows: H2H[] }) {
+export function HeadToHeadTable({ rows, playerHref }: { rows: H2H[]; playerHref?: (id: number) => string }) {
+  const cols = playerHref ? [...columns, playerStatsColumn(playerHref)] : columns;
   return (
     <div className="space-y-2">
       <p className={hint}>
@@ -167,7 +183,7 @@ export function HeadToHeadTable({ rows }: { rows: H2H[] }) {
       </p>
       <DataTable
         label="Head to head"
-        columns={columns}
+        columns={cols}
         rows={rows}
         rowKey={(h) => h.player_id}
         rowName={(h) => h.name}

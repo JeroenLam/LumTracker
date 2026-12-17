@@ -1,6 +1,6 @@
 import { DataTable, type Column } from "./DataTable";
 import { formatDate } from "./format";
-import type { GameRow, GroupRow, PlayerRow } from "./statsApi";
+import type { GameRow, GroupRow, PlayerGameRow } from "./statsApi";
 import { num, pct } from "./statsFormat";
 
 const date = (iso: string | null) => (iso ? formatDate(iso) : "–");
@@ -99,36 +99,45 @@ export function GroupsTable({ rows, onPick }: { rows: GroupRow[]; onPick: (id: n
   );
 }
 
-export function PlayersTable({ rows }: { rows: PlayerRow[] }) {
-  const columns: Column<PlayerRow>[] = [
+/** One player's record per game: the plays with them, their wins and win rate, and the record versus me. */
+export function PlayerGamesTable({
+  rows,
+  onPick,
+}: {
+  rows: PlayerGameRow[];
+  onPick: (id: number) => void;
+}) {
+  const columns: Column<PlayerGameRow>[] = [
     {
       id: "name",
-      header: "Player",
+      header: "Game",
       primary: true,
-      sort: (p) => p.name.toLowerCase(),
-      render: (p) => (
-        <>
-          {p.name}
-          {p.is_me && <span className="font-normal text-slate-500"> (me)</span>}
-          {p.archived && <span className="font-normal text-slate-500"> (archived)</span>}
-        </>
+      sort: (g) => g.name.toLowerCase(),
+      render: (g) => (
+        <button
+          type="button"
+          onClick={() => onPick(g.game_id)}
+          aria-label={`Show stats for ${g.name} only`}
+          className="text-left text-brand-700 underline-offset-2 hover:underline dark:text-brand-500"
+        >
+          {g.name}
+          {g.archived && <span className="font-normal text-slate-500"> (archived)</span>}
+        </button>
       ),
     },
-    { id: "plays", header: "Plays", numeric: true, sort: (p) => p.plays, render: (p) => p.plays },
-    { id: "wins", header: "Wins", numeric: true, sort: (p) => p.wins, render: (p) => p.wins },
-    { id: "losses", header: "Losses", numeric: true, sort: (p) => p.losses, render: (p) => p.losses },
-    { id: "draws", header: "Draws", numeric: true, sort: (p) => p.draws, render: (p) => p.draws },
-    { id: "rate", header: "Win rate", numeric: true, sort: (p) => p.win_rate, render: (p) => pct(p.win_rate) },
-    { id: "rank", header: "Avg rank", numeric: true, sort: (p) => p.average_rank, render: (p) => num(p.average_rank) },
-    { id: "score", header: "Avg score", numeric: true, sort: (p) => p.average_score, render: (p) => num(p.average_score) },
-    { id: "coop", header: "Co-op", render: (p) => coop(p.cooperative_won, p.cooperative_lost) },
+    { id: "plays", header: "Plays", numeric: true, sort: (g) => g.plays, render: (g) => g.plays },
+    { id: "wins", header: "Wins", numeric: true, sort: (g) => g.wins, render: (g) => (g.wins === null ? "–" : g.wins) },
+    { id: "rate", header: "Win rate", numeric: true, sort: (g) => g.win_rate, render: (g) => pct(g.win_rate) },
+    { id: "mine", header: "My wins", numeric: true, sort: (g) => g.my_wins, render: (g) => g.my_wins },
+    { id: "draws", header: "Draws", numeric: true, sort: (g) => g.my_draws, render: (g) => g.my_draws },
+    { id: "last", header: "Last played", sort: (g) => g.last_played_at, render: (g) => date(g.last_played_at) },
   ];
   return (
     <DataTable
-      label="Stats per player"
+      label="Stats per game"
       columns={columns}
       rows={rows}
-      rowKey={(p) => p.player_id}
+      rowKey={(g) => g.game_id}
       defaultSort={{ id: "plays", dir: "desc" }}
     />
   );

@@ -1,7 +1,9 @@
 # Stats UI
 
-This page describes the Watch and Read stats. The Games module has its own page at `/games/stats`
-(head to head, per game and per player, see [games.md](games.md#stats-page)); it reuses the chart
+This page describes the Watch and Read stats. The Games module has two stats pages of its own, the game
+stats page at `/games/stats` (overview, per game, activity, head to head) and the player stats page at
+`/games/players/:id/stats` (one player's record, per game and versus you). See
+[games.md](games.md#game-stats-page) and [games.md](games.md#player-stats-page). They reuse the chart
 components in `charts.tsx` and the `formatMinutes` formatter (hours are converted to minutes).
 
 Pages `/watch/stats` and `/read/stats` (`src/pages/StatsPage.tsx`, feature code in `src/features/stats/`), backed by
@@ -34,3 +36,12 @@ Pages `/watch/stats` and `/read/stats` (`src/pages/StatsPage.tsx`, feature code 
   (Okabe-Ito `#0072B2`, lighter `#56B4E9` in dark mode).
 * An empty library (or a year with nothing tracked) shows an explanatory message instead of
   charts; a chart with no data says so.
+
+## Games stats UI
+
+Both pages keep their filters in the URL (`?year=`, `?group=`, `?kind=`, `?game=`) and share the
+filter bar (`features/games/statsParts.tsx`, URL helpers in `statsQuery.ts`). The player page adds
+`player_id` from the path, and the filters carry between the two pages (a link from the game page to a
+player keeps the period, group, kind and game; the player page links back with the same). The old
+`?player=` on the game page redirects to the player page. Tables are the shared `DataTable`, which
+turns into stacked cards on phones; charts are the Watch and Read ones above.

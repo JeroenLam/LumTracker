@@ -6,7 +6,7 @@ Code: `lumtracker/games/stats.py` (logic) and `stats_schemas.py` (response). Oth
 never included. One query loads the (play, result) rows; the figures are computed in Python, so
 the number of SQL statements does not grow with the history.
 
-The UI is described in [games.md](games.md#stats-page).
+The UI is described in [games.md](games.md#game-stats-page) (game stats) and [games.md](games.md#player-stats-page) (one player, `player_id`).
 
 ## Query
 

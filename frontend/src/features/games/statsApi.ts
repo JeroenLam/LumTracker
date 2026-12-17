@@ -47,3 +47,40 @@ export function useGameStats(f: StatsFilter) {
     placeholderData: keepPreviousData,
   });
 }
+
+/**
+ * One player's row of the per-game table, read from the `by_game` of a `player_id` query: the
+ * plays with them, and their own wins from the game's `opponents` (the top five, so `wins` and
+ * `win_rate` are `null` for a player cut from that list in a game with many players).
+ */
+export interface PlayerGameRow {
+  game_id: number;
+  name: string;
+  archived: boolean;
+  plays: number;
+  wins: number | null;
+  win_rate: number | null;
+  /** My wins in these plays (versus this player). */
+  my_wins: number;
+  /** My draws in these plays (versus this player). */
+  my_draws: number;
+  last_played_at: string | null;
+}
+
+/** `isMe`: the "me" player is not in the opponents list, so their figures are the game's own. */
+export function playerGameRows(stats: GameStatsOut, playerId: number, isMe: boolean): PlayerGameRow[] {
+  return stats.by_game.map((g) => {
+    const own = isMe ? { wins: g.my_wins, win_rate: g.my_win_rate } : g.opponents.find((o) => o.player_id === playerId);
+    return {
+      game_id: g.game_id,
+      name: g.name,
+      archived: g.archived,
+      plays: g.plays,
+      wins: own?.wins ?? null,
+      win_rate: own?.win_rate ?? null,
+      my_wins: g.my_wins,
+      my_draws: g.my_draws,
+      last_played_at: g.last_played_at,
+    };
+  });
+}
