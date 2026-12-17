@@ -114,6 +114,79 @@ ignores `group_id`, so the groups stay side by side while one of them is selecte
 are not in `groups` (they only appear in the all-groups figures), so the groups add up to the
 all-groups plays minus the untagged ones. No definition in this document changed for play groups.
 
+## Rivalries
+
+`GET /api/games/rivalries` is the who-beats-whom matrix: for every pair of players, how often each one
+placed above the other in the plays they both took part in. Code: `lumtracker/games/rivalries.py` (logic)
+and `rivalries_schemas.py` (response). It has its own query (`stats.load_plays` plus one player query), so
+the number of statements does not grow with the history. Unlike the stats above, it uses the **placement
+order** of [Placement](#placement), not the stored winner flags. The UI is in [ui-stats.md](ui-stats.md#who-beats-whom).
+
+### Query
+
+| Parameter | Meaning |
+|---|---|
+| `year` | Calendar year (UTC, 1900-2200). Omit for all time |
+| `game_id` | Only plays of this game (404 if it is not yours) |
+| `group_id` | Only plays of this play group (404 if it is not yours). Omit for all plays |
+| `kind` | Only plays of games of this kind (422 for any other value). Omit for all kinds |
+
+There is no `include_archived` and no `player_id`: archived players are always listed (the history is
+complete) and every player of the filtered plays is in the matrix.
+
+### Definitions
+
+- **Counted play:** a competitive play (`cooperative = false`) with at least two participants that passes
+  the filters. Cooperative plays and solo plays are left out of everything here.
+- **Decided pair:** a counted play with a placement order (`placement.order_positions`: rank, else score;
+  tied participants share the average of the positions they cover). Within it, A **beats** B when A's
+  position is better than B's, **ties** when the positions are equal, and loses when B's is better.
+- **Undecided pair:** a counted play with no placement order (for example only the winner flag is recorded).
+  It counts as played, but is neither a win, a loss nor a tie, as with the undecided plays elsewhere.
+- For an ordered pair (A, B): `plays` = counted plays with both; `wins` = plays A placed above B;
+  `losses` = plays B placed above A (so the cell for (B, A) has `wins` and `losses` swapped); `ties`;
+  `undecided_plays`; `decided_plays` = `wins` + `losses` + `ties`, the denominator for the decided
+  record, and `plays` = `decided_plays` + `undecided_plays`.
+- **Players:** every player of a counted play, sorted by `plays` (counted plays they took part in) desc, then
+  name, then id. Each has `decided_plays` too. Rows and columns of the matrix use this order.
+- **Cells:** one per ordered pair of listed players (`n` players give `n * (n - 1)` cells, a pair that
+  never met has zeros). The matrix is read *rows beat columns*: the cell (row, column) holds `wins` for the row
+  player.
+- **Totals:** `plays` (counted plays), `decided_plays` (with a placement order) and `undecided_plays`
+  (without). These count plays, not pairs: a three-player play is one play and three pairs.
+- **Closest rivalries** (`top_rivalries`): the unordered pairs with at least one counted play, the ten with the
+  most plays first. Among equal plays, the closest record first: smaller `|wins - losses|`, then the order of
+  `players`. The first player of each pair is the one listed earlier in `players`.
+
+### The application user (the "me" player)
+
+The matrix **includes the user** as an ordinary player, because the issue asks for every pair of players.
+The "me" player is flagged `is_me` and the UI calls it "you". Nothing else treats the user differently: a
+pair with the user is counted exactly like any other pair. The head-to-head list and the other stats keep
+their "me against the others" view; the matrix is the only place where two other players are compared.
+
+### Worked example
+
+The history of `tests/test_games_rivalries.py` (players admin = me, Ann, Bob; Azul and Brass):
+
+| Play | Game | Participants | Order | Counted |
+|---|---|---|---|---|
+| P1 Jan 1 | Azul | admin 1, Ann 2, Bob 3 (rank) | rank | yes |
+| P2 Jan 2 | Azul | admin 10, Ann 10, Bob 5 (score) | score | yes |
+| P3 Jan 3 | Azul | Ann 1, admin 2, Bob 2 (rank) | rank | yes |
+| P4 Jan 4 | Brass | winner flags only | none | yes, undecided |
+| P5 Jan 5 | Brass | three, cooperative | - | no |
+| P6 Jan 6 | Azul | admin alone (solo) | - | no |
+| P7 Feb 1 | Brass | Bob 1, Ann 2 (rank), no admin | rank | yes |
+| P8 Jun 2025 | Azul | Bob 1, admin 2 (rank) | rank | yes |
+
+Counted: 6 plays, 5 decided, 1 undecided. Pair by pair (`wins`-`losses`-`ties`, plays):
+admin v Ann 1-1-1 (4 plays: P1 admin above, P2 tie, P3 Ann above, P4 undecided); admin v Bob 2-1-1
+(5 plays: P1 and P2 admin above, P3 tie, P8 Bob above, P4 undecided); Ann v Bob 3-1-0 (5 plays: P1, P2, P3
+Ann above, P7 Bob above, P4 undecided). Players: Bob 6 plays, admin 5, Ann 5. `top_rivalries`: Bob v admin
+(margin 1), Bob v Ann (margin 2), admin v Ann (4 plays). With `year=2026` P8 drops out: admin v Bob
+becomes 2-0-1 over 4 plays. With `game_id` of Brass only P4 and P7 count.
+
 ## Sample size
 
 A win rate can rest on a handful of plays, where one more game moves it a lot. The API still returns
@@ -133,7 +206,8 @@ the rate unchanged; the frontend marks it instead.
   5 decided plays are muted and marked.
 - **Sorting** uses the same rate as before, and low-sample rows are not hidden or moved.
 - **Where:** the overview *My record* tile, the head-to-head table (both rates), the per-game table, the
-  groups summary and the player page (overview record, per-game table, head to head versus you).
+  groups summary, the player page (overview record, per-game table, head to head versus you) and the
+  who-beats-whom matrix (each pair's decided plays, see [Rivalries](#rivalries)).
 - **Not marked yet:** a player's win rate in one game on the player page when that player is not you.
   `by_game[].opponents[]` gives their wins and rate there but not their decided plays, so the frontend
   cannot count them. Marking those rows needs a `decided` count on `GameOpponent` (a backend change, not
