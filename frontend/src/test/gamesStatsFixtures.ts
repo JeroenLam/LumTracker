@@ -1,0 +1,291 @@
+import { within } from "@testing-library/react";
+import { mockApi, status, user, type Mocked } from "@/test/utils";
+
+export const auth = { "GET /api/auth/status": status({ authenticated: true, user }) };
+
+export const h2g = (game_id: number, name: string, over: Record<string, unknown> = {}) => ({
+  game_id,
+  name,
+  plays_together: 0,
+  my_wins: 0,
+  their_wins: 0,
+  draws: 0,
+  neither: 0,
+  undecided: 0,
+  my_win_rate: null,
+  their_win_rate: null,
+  cooperative_won: 0,
+  cooperative_lost: 0,
+  ...over,
+});
+
+export const h2h = (player_id: number, name: string, over: Record<string, unknown> = {}) => ({
+  player_id,
+  name,
+  archived: false,
+  plays_together: 0,
+  competitive_plays: 0,
+  decided_plays: 0,
+  my_wins: 0,
+  their_wins: 0,
+  draws: 0,
+  neither: 0,
+  undecided: 0,
+  my_win_rate: null,
+  their_win_rate: null,
+  cooperative_plays: 0,
+  cooperative_won: 0,
+  cooperative_lost: 0,
+  current_streak: 0,
+  best_streak_me: 0,
+  best_streak_them: 0,
+  last_played_at: null,
+  games: [],
+  ...over,
+});
+
+// Ann: 10 plays together, 8 competitive (4 mine, 1 hers, 2 draws, 1 neither), 2 co-op (1 won, 1 lost).
+export const ANN = h2h(2, "Ann", {
+  plays_together: 10,
+  competitive_plays: 8,
+  decided_plays: 8,
+  my_wins: 4,
+  their_wins: 1,
+  draws: 2,
+  neither: 1,
+  my_win_rate: 0.5,
+  their_win_rate: 0.125,
+  cooperative_plays: 2,
+  cooperative_won: 1,
+  cooperative_lost: 1,
+  current_streak: 2,
+  best_streak_me: 2,
+  best_streak_them: 1,
+  last_played_at: "2026-04-04T10:00:00Z",
+  games: [
+    h2g(10, "Azul", { plays_together: 8, my_wins: 4, their_wins: 1, draws: 2, neither: 1, my_win_rate: 0.5, their_win_rate: 0.125 }),
+    h2g(12, "Pandemic", { plays_together: 2, cooperative_won: 1, cooperative_lost: 1 }),
+  ],
+});
+// Bob: 5 together, 3 decided (1 mine, 1 his, 1 draw), 1 undecided, 1 co-op won.
+export const BOB = h2h(3, "Bob", {
+  plays_together: 5,
+  competitive_plays: 4,
+  decided_plays: 3,
+  my_wins: 1,
+  their_wins: 1,
+  draws: 1,
+  undecided: 1,
+  my_win_rate: 0.3333,
+  their_win_rate: 0.3333,
+  cooperative_plays: 1,
+  cooperative_won: 1,
+  current_streak: -1,
+  best_streak_me: 1,
+  best_streak_them: 1,
+  last_played_at: "2026-04-02T10:00:00Z",
+  games: [h2g(10, "Azul", { plays_together: 3, my_wins: 1, their_wins: 1, draws: 1 })],
+});
+// Cy: lost every decided play to me except none: their rate 0, mine 1.
+export const CY = h2h(4, "Cy", {
+  plays_together: 2,
+  competitive_plays: 2,
+  decided_plays: 2,
+  my_wins: 2,
+  my_win_rate: 1,
+  their_win_rate: 0,
+  current_streak: 3,
+  best_streak_me: 3,
+  last_played_at: "2026-05-01T10:00:00Z",
+  games: [h2g(11, "Brass", { plays_together: 2, my_wins: 2, my_win_rate: 1, their_win_rate: 0 })],
+});
+// Dee only played co-op with me: no win rates.
+export const DEE = h2h(5, "Dee", {
+  plays_together: 1,
+  cooperative_plays: 1,
+  cooperative_lost: 1,
+  last_played_at: "2026-01-01T10:00:00Z",
+  games: [h2g(12, "Pandemic", { plays_together: 1, cooperative_lost: 1 })],
+});
+
+export const gameStat = (game_id: number, name: string, over: Record<string, unknown> = {}) => ({
+  game_id,
+  name,
+  archived: false,
+  plays: 0,
+  my_plays: 0,
+  my_wins: 0,
+  my_losses: 0,
+  my_draws: 0,
+  my_win_rate: null,
+  cooperative_plays: 0,
+  cooperative_won: 0,
+  cooperative_lost: 0,
+  average_score: null,
+  my_average_score: null,
+  opponents: [],
+  last_played_at: null,
+  ...over,
+});
+
+export const playerStat = (player_id: number, name: string, over: Record<string, unknown> = {}) => ({
+  player_id,
+  name,
+  is_me: false,
+  archived: false,
+  plays: 0,
+  competitive_plays: 0,
+  wins: 0,
+  losses: 0,
+  draws: 0,
+  undecided: 0,
+  win_rate: null,
+  cooperative_plays: 0,
+  cooperative_won: 0,
+  cooperative_lost: 0,
+  average_score: null,
+  average_rank: null,
+  ...over,
+});
+
+export const months = Array.from({ length: 12 }, (_, i) => ({
+  period: `2026-${String(i + 1).padStart(2, "0")}`,
+  plays: i === 0 ? 2 : i === 3 ? 4 : 0,
+}));
+
+// Friends and Work split the plays; the all-groups view also has untagged plays.
+export const GROUPS = [
+  { group_id: 1, name: "Friends", archived: false, plays: 9, my_wins: 4, my_losses: 2, my_draws: 1, my_win_rate: 0.5714 },
+  { group_id: 2, name: "Work", archived: true, plays: 2, my_wins: 1, my_losses: 1, my_draws: 0, my_win_rate: 0.5 },
+];
+
+export const stats = (over: Record<string, unknown> = {}) => ({
+  filters: { year: null, game_id: null, player_id: null, include_archived: true, group_id: null },
+  groups: GROUPS,
+  has_me: true,
+  totals: {
+    plays: 13,
+    games: 3,
+    players: 5,
+    hours_played: 3.25,
+    plays_with_duration: 4,
+    my_plays: 12,
+    my_competitive_plays: 10,
+    my_wins: 5,
+    my_losses: 2,
+    my_draws: 2,
+    my_undecided: 1,
+    my_win_rate: 0.5556,
+    cooperative_plays: 2,
+    cooperative_won: 1,
+    cooperative_lost: 1,
+  },
+  head_to_head: [ANN, BOB, CY, DEE],
+  by_game: [
+    gameStat(10, "Azul", {
+      plays: 10,
+      my_plays: 9,
+      my_wins: 5,
+      my_losses: 2,
+      my_draws: 2,
+      my_win_rate: 0.5556,
+      average_score: 27.5,
+      my_average_score: 28,
+      last_played_at: "2026-04-04T10:00:00Z",
+      opponents: [{ player_id: 2, name: "Ann", plays: 8, wins: 1, win_rate: 0.125 }],
+    }),
+    gameStat(12, "Pandemic", { plays: 2, my_plays: 2, cooperative_plays: 2, cooperative_won: 1, cooperative_lost: 1 }),
+    gameStat(11, "Brass", { plays: 1, my_plays: 1, last_played_at: "2026-03-02T10:00:00Z" }),
+  ],
+  players: [
+    playerStat(1, "admin", { is_me: true, plays: 12, wins: 5, losses: 2, draws: 2, win_rate: 0.5556, average_rank: 1.5 }),
+    playerStat(2, "Ann", { plays: 10, wins: 1, losses: 3, draws: 2, win_rate: 0.1667, average_score: 30 }),
+  ],
+  activity: {
+    granularity: "year",
+    periods: [
+      { period: "2025", plays: 1 },
+      { period: "2026", plays: 12 },
+    ],
+    most_played_games: [
+      { game_id: 10, name: "Azul", plays: 10 },
+      { game_id: 12, name: "Pandemic", plays: 2 },
+    ],
+    frequent_opponents: [
+      { player_id: 2, name: "Ann", plays: 10 },
+      { player_id: 3, name: "Bob", plays: 5 },
+    ],
+    available_years: [2026, 2025],
+  },
+  ...over,
+});
+
+export const gameRow = (id: number, name: string) => ({
+  id,
+  name,
+  year: null,
+  image_url: null,
+  bgg_id: null,
+  min_players: null,
+  max_players: null,
+  playing_time_minutes: null,
+  weight: null,
+  designers: [],
+  categories: [],
+  source: "manual",
+  notes: null,
+  archived: false,
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+  play_count: 1,
+  last_played_at: null,
+  my_play_count: 1,
+  my_wins: 0,
+});
+export const playerRow = (id: number, name: string, is_me = false) => ({
+  id,
+  name,
+  colour: null,
+  archived: false,
+  is_me,
+  created_at: "2026-01-01T00:00:00Z",
+  play_count: 1,
+});
+
+export function setup(body: Mocked | ((req: Request) => Mocked) = { status: 200, body: stats() }) {
+  const urls: URL[] = [];
+  const handler = (req: Request): Mocked => {
+    urls.push(new URL(req.url));
+    return typeof body === "function" ? body(req) : body;
+  };
+  mockApi({
+    ...auth,
+    "GET /api/games/stats": handler,
+    "GET /api/games": {
+      status: 200,
+      body: { items: [gameRow(10, "Azul"), gameRow(11, "Brass"), gameRow(12, "Pandemic")], total: 3, limit: 200, offset: 0 },
+    },
+    "GET /api/games/players": {
+      status: 200,
+      body: { items: [playerRow(1, "admin", true), playerRow(2, "Ann"), playerRow(3, "Bob")] },
+    },
+    "GET /api/games/groups": {
+      status: 200,
+      body: {
+        items: [
+          { id: 1, name: "Friends", colour: null, archived: false, created_at: "2026-01-01T00:00:00Z", play_count: 9 },
+          { id: 2, name: "Work", colour: null, archived: true, created_at: "2026-01-01T00:00:00Z", play_count: 2 },
+        ],
+      },
+    },
+  });
+  return urls;
+}
+
+export const last = (urls: URL[]) => urls[urls.length - 1]!;
+
+export const firstCol = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole("rowheader")
+    .map((h) => h.textContent ?? "")
+    .filter((t) => !t.startsWith("Games with"));

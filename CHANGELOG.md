@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Games statistics are split into two pages (issue #93, see `docs/games.md` and `docs/ui-stats.md`). The game stats page at `/games/stats` keeps the overview, the per-game table, the groups summary, activity and the head-to-head table; each opponent there links to their player stats page, with the period, group, kind and game filters carried over. The new player stats page at `/games/players/:id/stats` shows one player's record across their plays (the filters stay in the URL), their per-game table and their head-to-head versus you, all from the existing `GET /api/games/stats?player_id=`; no endpoint was added. The player page is linked from the Players page (*Stats*), the head-to-head table and the player names in the play lists. The old *Players* table on the game stats page moved out (use the player links). An old `/games/stats?player=ID` link redirects to that player's page.
+
 ## [0.3.0] - 2026-12-16
 
 LumTracker is now three modules in one app: **Watch** (anime, movies and series), **Read** (manga and books)

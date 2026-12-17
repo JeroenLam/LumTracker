@@ -110,6 +110,9 @@ function PlayerRow({ player, others }: { player: Player; others: Player[] }) {
         <span className="text-sm text-slate-500">{playCount(player.play_count)}</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <Link to={mp(`/players/${player.id}/stats`)} className={secondary} aria-label={`Stats for ${player.name}`}>
+          Stats
+        </Link>
         <label className="flex min-h-11 items-center gap-2 text-sm">
           Colour
           <input

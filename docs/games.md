@@ -38,7 +38,8 @@ Code: models in `lumtracker/models/games.py`, rules in `lumtracker/games/service
 - **Archive a game** you no longer play instead of deleting it. A game with plays cannot be deleted
   (the screen explains this), so its history stays.
 - **Statistics.** **Games > Stats** (`/games/stats`) shows your win and loss figures, head-to-head
-  records and activity. The definitions are in [games-stats.md](games-stats.md).
+  records and activity. Each player has a stats page (`/games/players/:id/stats`, from the Players
+  page, the head-to-head table and the play lists). The definitions are in [games-stats.md](games-stats.md).
 
 ## Kinds
 
@@ -218,27 +219,57 @@ Home, Games, Players and Log play are mobile tabs):
 | `/games/library` | Games grid: search, sort (name, last played, most played, year), kind filter (`?kind=`), archived toggle, pagination (24), kind badge, play count, last played, my wins; *Add game* |
 | `/games/:id` | Kind badge, details, BGG link, play history, Log a play (game preselected), edit, archive/unarchive, refresh from BGG, delete (disabled with an explanation once the game has plays) |
 | `/games/players` | "Me" first; add, rename, colour, archive/unarchive, merge dialog, delete (only without plays). "Me" has no archive, merge or delete controls. Below them, the *Groups* section: add, rename, colour, archive and delete play groups (delete says that the plays are kept) |
-| `/games/stats` | [Stats page](#stats-page): win/loss figures against you, per game and player, activity |
+| `/games/stats` | [Game stats page](#game-stats-page): win/loss figures against you, per game, activity, head to head |
+| `/games/players/:id/stats` | [Player stats page](#player-stats-page): one player's record, per game and versus you |
 | `/games/plays/new`, `/games/plays/:id/edit` | The play form (`?game=` and `?player=` preselect). A *Group* select (none by default; a new play starts in the group of the last play saved in this browser, when that group is not archived) |
 
-### Stats page
+### Game stats page
 
 `/games/stats` (`features/games/GamesStatsPage.tsx`, nav entry *Stats*, under *More* on mobile) shows
 `GET /api/games/stats` with `include_archived=true`. Filters live in the URL: `?year=` (Period, the
 API's `available_years` plus *All time*), `?kind=` (Kind, *All kinds* by default; the Game picker then
-lists only games of that kind), `?group=` (Group, the active play groups and *All groups* by
-default; an archived group is listed only when the URL selects it), `?game=` and `?player=` (opponent); *Clear filters* resets them. With no
-group chosen, a *Groups* table (plays, wins, losses, draws and win rate per group, with the other
-filters applied) sits after head to head; selecting a group there sets `?group=`. Sections: overview cards (plays, hours as `3h 15m`, my W-L-D with the win rate or a dash,
-cooperative record, most played game, undecided plays with an explanation); **Head to head** (one row
-per opponent: plays together, me - them - draws with "neither" in a tooltip, my and their win rate, a
+lists only games of that kind), `?group=` (Group, the active play groups and *All groups* by default;
+an archived group is listed only when the URL selects it) and `?game=`. *Clear filters* resets them.
+With no group chosen, a *Groups* table (plays, wins, losses, draws and win rate per group, with the
+other filters applied) sits after head to head; selecting a group there sets `?group=`.
+
+Sections: overview cards (plays, hours as `3h 15m`, my W-L-D with the win rate or a dash, cooperative
+record, most played game, undecided plays with an explanation); **Head to head** (one row per
+opponent: plays together, me - them - draws with "neither" in a tooltip, my and their win rate, a
 two-sided rate bar with text alternative, signed current streak in words and best streaks,
 cooperative record kept apart, last played; sortable by plays, win rates and last played, default
-plays descending; a row expands to the per-game split `games[]`); **By game** (sortable, a game name
-sets `?game=`); **Players**; **Activity** (plays per month with a year, per year otherwise, most
-played games, frequent opponents). With no plays the page invites you to log the first one; without a
-"me" player it says so and hides the personal figures. In mobile mode tables become stacked cards
-with a *Sort by* select and 2.75rem controls.
+plays descending; a row expands to the per-game split `games[]`; a *Player stats* link opens that
+opponent's [player stats page](#player-stats-page) with the year, group, kind and game filters
+carried over); **By game** (sortable, a game name sets `?game=`); **Activity** (plays per month with a
+year, per year otherwise, most played games, frequent opponents). With no plays the page invites you
+to log the first one; without a "me" player it says so and hides the personal figures. In mobile mode
+tables become stacked cards with a *Sort by* select and 2.75rem controls.
+
+An old `/games/stats?player=ID` link (the former opponent filter) redirects to
+`/games/players/ID/stats`, keeping the other filters.
+
+### Player stats page
+
+`/games/players/:id/stats` (`features/games/PlayerStatsPage.tsx`) shows the same `GET /api/games/stats`
+with `player_id=:id`: only the plays that player took part in. The filters are the game page's
+(`?year=`, `?group=`, `?kind=`, `?game=`) and stay in the URL; a *Clear filters* keeps the player.
+A *Game stats* link at the top goes back with the same filters, and the game page's links to a player
+carry them the other way. The page has:
+
+- overview cards for that player: plays, record (wins-losses-draws with the win rate), hours of their
+  plays, average rank and score, the cooperative record and undecided plays;
+- **Head to head versus me** (not on your own page): the head-to-head row between you and them, with
+  the same columns and definitions as the game stats page;
+- **by game**: one row per game the player played in: plays, their wins and win rate (competitive
+  plays only), your wins and draws against them, and the last play. A game name sets `?game=`.
+
+The per-game row comes from the game's `opponents` list, which the API keeps to the top five by
+wins. A player outside that list in a game with more than five other players shows a dash for
+wins and win rate in that game (the plays count is still right). Your own page reads your wins
+from the game rows instead.
+
+Players are linked to these pages from the Players page (*Stats*), the head-to-head opponent links, and
+the player names in each play of a play list. A player id that is not a number goes back to the game stats.
 
 *Add game* offers a BoardGameGeek search (results flag expansions and "Already added"), a Steam
 search (*Search Steam*, results flag "Already added") and a manual form. A 503 from BGG (no token, token rejected) shows the server's message and a button to the
