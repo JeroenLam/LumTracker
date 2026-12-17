@@ -8,6 +8,7 @@ import { useGames, useGroups, usePlayers } from "./api";
 import { Tip } from "./DataTable";
 import { HeadToHeadTable } from "./HeadToHead";
 import { PlayerPlacement } from "./PlayerPlacement";
+import { PlayerRating } from "./RatingParts";
 import { PlayerGamesTable } from "./StatsTables";
 import { playerGameRows, useGameStats, type GameStatsOut } from "./statsApi";
 import { formatHours, num } from "./statsFormat";
@@ -146,6 +147,12 @@ export function PlayerStatsPage({ playerId }: { playerId: number }) {
             playerId={playerId}
             filters={{ year: f.year, gameId: f.gameId, groupId: f.groupId, kind: f.kind }}
             onPick={(id) => setParam("game", String(id))}
+          />
+        </Section>
+        <Section id="rating-h" title={`${name} rating`}>
+          <PlayerRating
+            playerId={playerId}
+            filters={{ year: f.year, gameId: f.gameId, groupId: f.groupId, kind: f.kind }}
           />
         </Section>
         {!isMe && stats.has_me && (

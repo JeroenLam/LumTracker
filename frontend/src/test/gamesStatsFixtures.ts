@@ -320,9 +320,81 @@ function bins5(counts: number[]) {
   return counts.map((plays, i) => ({ low: i / 5, high: (i + 1) / 5, plays }));
 }
 
+/**
+ * Ratings (`GET /api/games/ratings`), hand-computed for players 1 (admin, me), 2 (Ann) and 3 (Bob).
+ * Four rated plays of Azul (10), each between admin and Ann, so the change is zero-sum:
+ *   Ann:   1500 -> 1516.0 (+16.0) -> 1500.0 (-16.0) -> 1516.0 (+16.0) -> 1515.2 (-0.8)
+ *   admin: 1500 -> 1484.0 (-16.0) -> 1500.0 (+16.0) -> 1484.0 (-16.0) -> 1484.8 (+0.8)
+ * Final ratings 1515.2 and 1484.8 (change +15.2 and -15.2). Bob has no rated play (no rating, no history).
+ */
+const RATED = { plays: 4, skipped: { cooperative: 1, solo: 1, no_order: 0 } };
+export const ratingStep = (play_id: number, played_at: string, rating: number, change: number) => ({
+  play_id,
+  game_id: 10,
+  played_at,
+  rating,
+  change,
+});
+const ANN_HISTORY = [
+  ratingStep(101, "2026-01-01T10:00:00Z", 1516, 16),
+  ratingStep(102, "2026-01-02T10:00:00Z", 1500, -16),
+  ratingStep(103, "2026-01-03T10:00:00Z", 1516, 16),
+  ratingStep(104, "2026-01-04T10:00:00Z", 1515.2, -0.8),
+];
+const ADMIN_HISTORY = [
+  ratingStep(101, "2026-01-01T10:00:00Z", 1484, -16),
+  ratingStep(102, "2026-01-02T10:00:00Z", 1500, 16),
+  ratingStep(103, "2026-01-03T10:00:00Z", 1484, -16),
+  ratingStep(104, "2026-01-04T10:00:00Z", 1484.8, 0.8),
+];
+
+export const ratingRow = (
+  player_id: number,
+  name: string,
+  rating: number | null,
+  rated_plays: number,
+  change: number | null,
+) => ({ player_id, name, rating, rated_plays, rating_change: change });
+
+export const playerRating = (
+  player_id: number,
+  name: string,
+  rating: number | null,
+  rated_plays: number,
+  change: number | null,
+  history: ReturnType<typeof ratingStep>[] = [],
+) => ({
+  ...ratingRow(player_id, name, rating, rated_plays, change),
+  history,
+  history_total: history.length,
+  history_sampled: false,
+});
+
+export const ratingsOut = (over: Record<string, unknown> = {}) => ({
+  constants: { start_rating: 1500, k_factor: 32, history_max_points: 200 },
+  filters: { year: null, game_id: null, group_id: null, kind: null, player_id: null },
+  plays_used: RATED.plays,
+  skipped: RATED.skipped,
+  players: [
+    playerRating(2, "Ann", 1515.2, 4, 15.2, ANN_HISTORY),
+    playerRating(1, "admin", 1484.8, 4, -15.2, ADMIN_HISTORY),
+    playerRating(3, "Bob", null, 0, null),
+  ],
+  by_game: [
+    {
+      game_id: 10,
+      name: "Azul",
+      plays_used: RATED.plays,
+      players: [ratingRow(2, "Ann", 1515.2, 4, 15.2), ratingRow(1, "admin", 1484.8, 4, -15.2)],
+    },
+  ],
+  ...over,
+});
+
 export function setup(
   body: Mocked | ((req: Request) => Mocked) = { status: 200, body: stats() },
   placements?: Mocked | ((req: Request) => Mocked),
+  ratings: Mocked | ((req: Request) => Mocked) = { status: 200, body: ratingsOut() },
 ) {
   const urls: URL[] = [];
   const handler = (req: Request): Mocked => {
@@ -340,6 +412,7 @@ export function setup(
       status: 200,
       body: { items: [playerRow(1, "admin", true), playerRow(2, "Ann"), playerRow(3, "Bob")] },
     },
+    "GET /api/games/ratings": ratings,
     // Placements of every player the stats mock lists: Ann's, and an empty one for the others.
     ...Object.fromEntries(
       [1, 2, 3, 4, 5].map((id) => [
