@@ -114,6 +114,33 @@ ignores `group_id`, so the groups stay side by side while one of them is selecte
 are not in `groups` (they only appear in the all-groups figures), so the groups add up to the
 all-groups plays minus the untagged ones. No definition in this document changed for play groups.
 
+## Sample size
+
+A win rate can rest on a handful of plays, where one more game moves it a lot. The API still returns
+the rate unchanged; the frontend marks it instead.
+
+- **Threshold:** 5 decided plays. A rate based on fewer than 5 decided plays is *low sample*. The
+  constant `LOW_SAMPLE_MIN_DECIDED` in `frontend/src/features/games/sampleSize.ts` is the only place it
+  is defined. Exactly 5 is not marked. A rate with no decided play is a dash and is not marked either.
+- **Decided plays** are the counts the API already returns: wins + losses + draws for a player's or
+  game's record, and `decided_plays` for a head-to-head pair (the same denominator as the rate).
+- **Marker:** the text `few plays`, with a dashed outline, after the rate. The rate itself is muted
+  (grey text, and a faded bar in head to head). Colour is not the only cue.
+- **Tooltip:** a "?" control next to the marker (`Why is this marked few plays?`) opens the explanation
+  on hover, focus or tap: *"Based on N decided plays, fewer than 5. This win rate is not reliable yet and
+  can change a lot with a few more plays. The figure itself is unchanged."*
+- **Page note:** the game and player stats pages say once, under the overview, that rates on fewer than
+  5 decided plays are muted and marked.
+- **Sorting** uses the same rate as before, and low-sample rows are not hidden or moved.
+- **Where:** the overview *My record* tile, the head-to-head table (both rates), the per-game table, the
+  groups summary and the player page (overview record, per-game table, head to head versus you).
+- **Not marked yet:** a player's win rate in one game on the player page when that player is not you.
+  `by_game[].opponents[]` gives their wins and rate there but not their decided plays, so the frontend
+  cannot count them. Marking those rows needs a `decided` count on `GameOpponent` (a backend change, not
+  made for this).
+
+The rate definitions above do not change; the marker is presentation only.
+
 ## Worked example
 
 Me against Ann, in order: I win, she wins, tie (both win), Bob wins (we both lose), I win,

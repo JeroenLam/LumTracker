@@ -9,7 +9,9 @@ import { Tip } from "./DataTable";
 import { HeadToHeadTable } from "./HeadToHead";
 import { PlayerGamesTable } from "./StatsTables";
 import { playerGameRows, useGameStats, type GameStatsOut } from "./statsApi";
-import { formatHours, num, pct } from "./statsFormat";
+import { formatHours, num } from "./statsFormat";
+import { LOW_SAMPLE_MIN_DECIDED } from "./sampleSize";
+import { RateText } from "./SampleMarker";
 import { Section, StatsFilters, Tile } from "./statsParts";
 import { carriedSearch, idParam, isFiltered, readFilters, withFilter, withoutFilters } from "./statsQuery";
 import { hint, primary, secondary } from "./ui";
@@ -33,7 +35,13 @@ function Overview({ stats, playerId }: { stats: GameStatsOut; playerId: number }
       <Tile label="Plays">{row.plays}</Tile>
       <Tile
         label="Record (W-L-D)"
-        sub={row.win_rate === null ? "No decided plays" : `${pct(row.win_rate)} win rate`}
+        sub={
+          row.win_rate === null ? (
+            "No decided plays"
+          ) : (
+            <RateText rate={row.win_rate} decided={row.wins + row.losses + row.draws} label=" win rate" />
+          )
+        }
       >
         {row.wins}-{row.losses}-{row.draws}
       </Tile>
@@ -128,6 +136,10 @@ export function PlayerStatsPage({ playerId }: { playerId: number }) {
       <>
         {isMe && <p className={hint}>This is you: your record across all your plays, with the filters applied.</p>}
         <Overview stats={stats} playerId={playerId} />
+        <p className={hint}>
+          Win rates on fewer than {LOW_SAMPLE_MIN_DECIDED} decided plays are muted and marked "few plays". The
+          figure is the same; it just is not reliable yet.
+        </p>
         {!isMe && stats.has_me && (
           <Section id="versus-h" title="Head to head versus me">
             {versus.length === 0 ? (

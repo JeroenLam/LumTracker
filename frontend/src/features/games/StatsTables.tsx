@@ -1,7 +1,8 @@
 import { DataTable, type Column } from "./DataTable";
 import { formatDate } from "./format";
 import type { GameRow, GroupRow, PlayerGameRow } from "./statsApi";
-import { num, pct } from "./statsFormat";
+import { num } from "./statsFormat";
+import { RateText } from "./SampleMarker";
 
 const date = (iso: string | null) => (iso ? formatDate(iso) : "–");
 const coop = (won: number, lost: number) => (won + lost === 0 ? "–" : `${won} won - ${lost} lost`);
@@ -30,7 +31,13 @@ export function GamesTable({ rows, onPick }: { rows: GameRow[]; onPick: (id: num
     { id: "wins", header: "Wins", numeric: true, sort: (g) => g.my_wins, render: (g) => g.my_wins },
     { id: "losses", header: "Losses", numeric: true, sort: (g) => g.my_losses, render: (g) => g.my_losses },
     { id: "draws", header: "Draws", numeric: true, sort: (g) => g.my_draws, render: (g) => g.my_draws },
-    { id: "rate", header: "Win rate", numeric: true, sort: (g) => g.my_win_rate, render: (g) => pct(g.my_win_rate) },
+    {
+      id: "rate",
+      header: "Win rate",
+      numeric: true,
+      sort: (g) => g.my_win_rate,
+      render: (g) => <RateText rate={g.my_win_rate} decided={g.my_wins + g.my_losses + g.my_draws} />,
+    },
     {
       id: "score",
       header: "Avg score (mine / all)",
@@ -86,7 +93,13 @@ export function GroupsTable({ rows, onPick }: { rows: GroupRow[]; onPick: (id: n
     { id: "wins", header: "Wins", numeric: true, sort: (g) => g.my_wins, render: (g) => g.my_wins },
     { id: "losses", header: "Losses", numeric: true, sort: (g) => g.my_losses, render: (g) => g.my_losses },
     { id: "draws", header: "Draws", numeric: true, sort: (g) => g.my_draws, render: (g) => g.my_draws },
-    { id: "rate", header: "Win rate", numeric: true, sort: (g) => g.my_win_rate, render: (g) => pct(g.my_win_rate) },
+    {
+      id: "rate",
+      header: "Win rate",
+      numeric: true,
+      sort: (g) => g.my_win_rate,
+      render: (g) => <RateText rate={g.my_win_rate} decided={g.my_wins + g.my_losses + g.my_draws} />,
+    },
   ];
   return (
     <DataTable
@@ -127,7 +140,14 @@ export function PlayerGamesTable({
     },
     { id: "plays", header: "Plays", numeric: true, sort: (g) => g.plays, render: (g) => g.plays },
     { id: "wins", header: "Wins", numeric: true, sort: (g) => g.wins, render: (g) => (g.wins === null ? "–" : g.wins) },
-    { id: "rate", header: "Win rate", numeric: true, sort: (g) => g.win_rate, render: (g) => pct(g.win_rate) },
+    {
+      id: "rate",
+      header: "Win rate",
+      numeric: true,
+      sort: (g) => g.win_rate,
+      // `decided` is null for other players: the API gives their wins per game, not their decided plays.
+      render: (g) => <RateText rate={g.win_rate} decided={g.decided} />,
+    },
     { id: "mine", header: "My wins", numeric: true, sort: (g) => g.my_wins, render: (g) => g.my_wins },
     { id: "draws", header: "Draws", numeric: true, sort: (g) => g.my_draws, render: (g) => g.my_draws },
     { id: "last", header: "Last played", sort: (g) => g.last_played_at, render: (g) => date(g.last_played_at) },

@@ -60,6 +60,11 @@ export interface PlayerGameRow {
   plays: number;
   wins: number | null;
   win_rate: number | null;
+  /**
+   * Decided plays the win rate is based on. Known for the "me" row (my wins + losses + draws); `null` for
+   * other players, whose decided plays per game the API does not return (see `docs/games-stats.md`).
+   */
+  decided: number | null;
   /** My wins in these plays (versus this player). */
   my_wins: number;
   /** My draws in these plays (versus this player). */
@@ -78,6 +83,7 @@ export function playerGameRows(stats: GameStatsOut, playerId: number, isMe: bool
       plays: g.plays,
       wins: own?.wins ?? null,
       win_rate: own?.win_rate ?? null,
+      decided: isMe ? g.my_wins + g.my_losses + g.my_draws : null,
       my_wins: g.my_wins,
       my_draws: g.my_draws,
       last_played_at: g.last_played_at,

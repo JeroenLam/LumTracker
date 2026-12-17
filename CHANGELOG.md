@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Low-sample win rates are marked on the games stats pages (issue #98, see `docs/games-stats.md#sample-size` and `docs/ui-stats.md`). A win rate on fewer than 5 decided plays (one constant, `LOW_SAMPLE_MIN_DECIDED`, in `frontend/src/features/games/sampleSize.ts`) is shown muted with the text *few plays* and a tooltip saying the rate is not reliable yet. It applies to the overview record, the head-to-head table, the per-game and groups tables and the player stats page. The figures and the sorting do not change, and no row is hidden. The marker is computed in the frontend from counts the API already returns; no endpoint changed. Per-game rows of other players on the player page are not marked yet, because the API does not return their decided plays per game.
+
 ### Changed
 
 - Games statistics are split into two pages (issue #93, see `docs/games.md` and `docs/ui-stats.md`). The game stats page at `/games/stats` keeps the overview, the per-game table, the groups summary, activity and the head-to-head table; each opponent there links to their player stats page, with the period, group, kind and game filters carried over. The new player stats page at `/games/players/:id/stats` shows one player's record across their plays (the filters stay in the URL), their per-game table and their head-to-head versus you, all from the existing `GET /api/games/stats?player_id=`; no endpoint was added. The player page is linked from the Players page (*Stats*), the head-to-head table and the player names in the play lists. The old *Players* table on the game stats page moved out (use the player links). An old `/games/stats?player=ID` link redirects to that player's page.
