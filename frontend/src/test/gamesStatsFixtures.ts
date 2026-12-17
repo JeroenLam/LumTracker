@@ -320,9 +320,94 @@ function bins5(counts: number[]) {
   return counts.map((plays, i) => ({ low: i / 5, high: (i + 1) / 5, plays }));
 }
 
+// Who beats whom (`GET /api/games/rivalries`) for the three-player history of the backend test
+// (tests/test_games_rivalries.py): admin ("me", id 1), Ann (2) and Bob (3). Hand-computed there:
+// admin placed above Ann once, below once, tied once, undecided once (4 plays together, 3 decided).
+export const rivalryCell = (
+  player_id: number,
+  opponent_id: number,
+  wins: number,
+  losses: number,
+  ties: number,
+  undecided_plays: number,
+) => ({
+  player_id,
+  opponent_id,
+  plays: wins + losses + ties + undecided_plays,
+  decided_plays: wins + losses + ties,
+  wins,
+  losses,
+  ties,
+  undecided_plays,
+});
+
+const rivalryPlayer = (player_id: number, name: string, plays: number, decided_plays: number, is_me = false) => ({
+  player_id,
+  name,
+  is_me,
+  archived: false,
+  plays,
+  decided_plays,
+});
+
+// A pair's plays are its decided plays plus the one undecided play (the history's P4) every pair shares.
+const rivalryPair = (
+  player_id: number,
+  name: string,
+  opponent_id: number,
+  opponent_name: string,
+  wins: number,
+  losses: number,
+  ties: number,
+) => ({
+  player_id,
+  name,
+  opponent_id,
+  opponent_name,
+  plays: wins + losses + ties + 1,
+  decided_plays: wins + losses + ties,
+  wins,
+  losses,
+  ties,
+});
+
+export const RIVALRY_PLAYERS = [
+  rivalryPlayer(3, "Bob", 6, 5),
+  rivalryPlayer(1, "admin", 5, 4, true),
+  rivalryPlayer(2, "Ann", 5, 4),
+];
+
+/** The matrix of the three-player history: Bob first (most plays), then admin, then Ann. */
+export const rivalries = (over: Record<string, unknown> = {}) => ({
+  filters: { year: null, game_id: null, group_id: null, kind: null },
+  totals: { plays: 6, decided_plays: 5, undecided_plays: 1 },
+  players: RIVALRY_PLAYERS,
+  cells: [
+    rivalryCell(3, 1, 1, 2, 1, 1), // Bob v admin
+    rivalryCell(1, 3, 2, 1, 1, 1), // admin v Bob
+    rivalryCell(1, 2, 1, 1, 1, 1), // admin v Ann
+    rivalryCell(2, 1, 1, 1, 1, 1), // Ann v admin
+    rivalryCell(2, 3, 3, 1, 0, 1), // Ann v Bob
+    rivalryCell(3, 2, 1, 3, 0, 1), // Bob v Ann
+  ],
+  top_rivalries: [
+    rivalryPair(3, "Bob", 1, "admin", 1, 2, 1),
+    rivalryPair(3, "Bob", 2, "Ann", 1, 3, 0),
+    rivalryPair(1, "admin", 2, "Ann", 1, 1, 1),
+  ],
+  ...over,
+});
+
+/** Replaces one ordered pair's cell (and nothing else) in a matrix. */
+export const withCell = (m: ReturnType<typeof rivalries>, cell: ReturnType<typeof rivalryCell>) => ({
+  ...m,
+  cells: m.cells.map((c) => (c.player_id === cell.player_id && c.opponent_id === cell.opponent_id ? cell : c)),
+});
+
 export function setup(
   body: Mocked | ((req: Request) => Mocked) = { status: 200, body: stats() },
   placements?: Mocked | ((req: Request) => Mocked),
+  matrix: Mocked | ((req: Request) => Mocked) = { status: 200, body: rivalries() },
 ) {
   const urls: URL[] = [];
   const handler = (req: Request): Mocked => {
@@ -332,6 +417,7 @@ export function setup(
   mockApi({
     ...auth,
     "GET /api/games/stats": handler,
+    "GET /api/games/rivalries": matrix,
     "GET /api/games": {
       status: 200,
       body: { items: [gameRow(10, "Azul"), gameRow(11, "Brass"), gameRow(12, "Pandemic")], total: 3, limit: 200, offset: 0 },

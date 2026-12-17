@@ -52,6 +52,29 @@ player keeps the period, group, kind and game; the player page links back with t
 `?player=` on the game page redirects to the player page. Tables are the shared `DataTable`, which
 turns into stacked cards on phones; charts are the Watch and Read ones above.
 
+### Who beats whom
+
+The game stats page has a *Who beats whom* section after the head-to-head table, from
+`GET /api/games/rivalries` (definitions in [games-stats.md](games-stats.md#rivalries)). It takes the period,
+group, kind and game filters of the page and is requested separately, so an error there leaves the rest of the
+page in place.
+
+- **Matrix:** a table, rows beat columns. Each cell reads `wins-losses` and, under it, the ties when there are
+  any. The diagonal is a dash ("Same player"). A cell with no decided play reads a dash. The application user is
+  labelled "(you)" in the headers and in the text.
+- **Colour:** the background is blue when the row player placed above more often, orange when less often, and
+  darker for a clear lead (3 in 4 decided plays or more, or 1 in 4 or fewer). The numbers carry the same
+  information, so colour is not the only cue. The page text explains the reading.
+- **Detail:** each cell has its full reading as a hover title and as screen reader text: plays placed above in
+  each direction, ties, undecided plays and the plays together.
+- **Few plays:** a pair with fewer than 5 decided plays is muted and marked *few plays* with the same explanation
+  as the win rates (`LowSample`, threshold `LOW_SAMPLE_MIN_DECIDED`).
+- **Closest rivalries:** a list under the matrix, the most-played pairs with the closest record first, as text
+  (for example "5 plays together: Bob placed above admin (you) 1 times, admin (you) above Bob 2 times, 1 tied").
+  It is also the list view on a phone; the matrix itself scrolls sideways when it is wider than the screen.
+- **Where:** `features/games/RivalryMatrix.tsx` (components), `rivalryFormat.ts` (labels, tone and cell text),
+  `statsApi.ts` (`useRivalries`). The matrix is not shown on the player page.
+
 ### Player placement
 
 The player page has a *Where they place* section below the overview, from `GET /api/games/players/{id}/placements`
