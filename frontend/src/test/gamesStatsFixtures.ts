@@ -252,7 +252,78 @@ export const playerRow = (id: number, name: string, is_me = false) => ({
   play_count: 1,
 });
 
-export function setup(body: Mocked | ((req: Request) => Mocked) = { status: 200, body: stats() }) {
+/**
+ * Placement of Ann (`GET /api/games/players/2/placements`), hand-computed. Six used plays, one per row:
+ *   2 players: Azul 0, Azul 0, Brass 1             (raw 1, 1, 2)
+ *   3 players: Azul 0.75                           (raw 2.5)
+ *   4 players: Brass 0.5                           (raw 2.5)
+ *   5 players: Azul 0.25                           (raw 2)
+ * Overall average 2.5 / 6 = 0.4167 (raw 11 / 6 = 1.83); histogram 2, 0, 1, 0, 0, 1, 0, 1, 0, 1.
+ * Skipped: one no-order play and one cooperative play. No 6+ play, so that bucket is empty.
+ */
+export const annPlacement = (over: Record<string, unknown> = {}) => ({
+  player_id: 2,
+  name: "Ann",
+  filters: { year: null, game_id: null, group_id: null, kind: null },
+  plays: 6,
+  skipped: { no_order: 1, cooperative: 1, solo: 0 },
+  histogram: bins10([2, 0, 1, 0, 0, 1, 0, 1, 0, 1]),
+  average_normalised: 0.4167,
+  average_raw: 1.83,
+  players_average_raw: 3,
+  win_rate: 0.5,
+  by_player_count: [
+    { min_players: 2, max_players: 2, plays: 3, average_normalised: 0.3333, average_raw: 1.33, win_rate: 0.6667, histogram: bins5([2, 0, 0, 0, 1]) },
+    { min_players: 3, max_players: 3, plays: 1, average_normalised: 0.75, average_raw: 2.5, win_rate: 1, histogram: bins5([0, 0, 0, 1, 0]) },
+    { min_players: 4, max_players: 4, plays: 1, average_normalised: 0.5, average_raw: 2.5, win_rate: 0, histogram: bins5([0, 0, 1, 0, 0]) },
+    { min_players: 5, max_players: 5, plays: 1, average_normalised: 0.25, average_raw: 2, win_rate: null, histogram: bins5([0, 1, 0, 0, 0]) },
+    { min_players: 6, max_players: null, plays: 0, average_normalised: null, average_raw: null, win_rate: null, histogram: bins5([0, 0, 0, 0, 0]) },
+  ],
+  by_game: [
+    { game_id: 10, name: "Azul", plays: 4, average_normalised: 0.25, win_rate: 0.5 },
+    { game_id: 11, name: "Brass", plays: 2, average_normalised: 0.75, win_rate: 0.5 },
+  ],
+  ...over,
+});
+
+/** A player with no used play: every figure empty. */
+export const emptyPlacement = (player_id: number) =>
+  annPlacement({
+    player_id,
+    name: `Player ${player_id}`,
+    plays: 0,
+    skipped: { no_order: 0, cooperative: 0, solo: 0 },
+    histogram: bins10([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    average_normalised: null,
+    average_raw: null,
+    players_average_raw: null,
+    win_rate: null,
+    by_player_count: [2, 3, 4, 5, 6].map((n, i) => ({
+      min_players: n,
+      max_players: i === 4 ? null : n,
+      plays: 0,
+      average_normalised: null,
+      average_raw: null,
+      win_rate: null,
+      histogram: bins5([0, 0, 0, 0, 0]),
+    })),
+    by_game: [],
+  });
+
+/** Ten equal bins over [0, 1]. */
+function bins10(counts: number[]) {
+  return counts.map((plays, i) => ({ low: i / 10, high: (i + 1) / 10, plays }));
+}
+
+/** Five equal bins over [0, 1]: `counts[i]` plays in `[i/5, (i+1)/5)`. */
+function bins5(counts: number[]) {
+  return counts.map((plays, i) => ({ low: i / 5, high: (i + 1) / 5, plays }));
+}
+
+export function setup(
+  body: Mocked | ((req: Request) => Mocked) = { status: 200, body: stats() },
+  placements?: Mocked | ((req: Request) => Mocked),
+) {
   const urls: URL[] = [];
   const handler = (req: Request): Mocked => {
     urls.push(new URL(req.url));
@@ -269,6 +340,13 @@ export function setup(body: Mocked | ((req: Request) => Mocked) = { status: 200,
       status: 200,
       body: { items: [playerRow(1, "admin", true), playerRow(2, "Ann"), playerRow(3, "Bob")] },
     },
+    // Placements of every player the stats mock lists: Ann's, and an empty one for the others.
+    ...Object.fromEntries(
+      [1, 2, 3, 4, 5].map((id) => [
+        `GET /api/games/players/${id}/placements`,
+        placements ?? { status: 200, body: id === 2 ? annPlacement() : emptyPlacement(id) },
+      ]),
+    ),
     "GET /api/games/groups": {
       status: 200,
       body: {

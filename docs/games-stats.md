@@ -237,3 +237,6 @@ so `average_normalised` = 53/132 = 0.4015. Raw placements sum to 23, `average_ra
 5 players (P9) 0.5 and 0.0; 6+ (P10, P11) 0.5 and 0.5. `by_game`: Azul 9 plays, 0.4167, 6 / 11 =
 0.5455; Brass 2 plays, 0.3333, 1 / 3 = 0.3333.
 With `group_id` of a group holding P1 to P6 only: `plays` 6, `average_normalised` 0.375, `win_rate` 0.5.
+
+The player stats page shows these figures (histogram, count view, per-game table); see
+[ui-stats.md](ui-stats.md#player-placement).

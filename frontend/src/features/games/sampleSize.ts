@@ -11,3 +11,13 @@ export const LOW_SAMPLE_MIN_DECIDED = 5;
 export function isLowSample(decided: number | null): boolean {
   return decided !== null && decided > 0 && decided < LOW_SAMPLE_MIN_DECIDED;
 }
+
+/**
+ * A placement average that rests on fewer used plays than this is marked "few plays" (the average is
+ * still shown). Placement has its own threshold: it counts plays, not decided plays. See `docs/ui-stats.md`.
+ */
+export const LOW_PLACEMENT_MIN_PLAYS = 3;
+
+export function isLowPlacementSample(plays: number): boolean {
+  return plays > 0 && plays < LOW_PLACEMENT_MIN_PLAYS;
+}

@@ -51,3 +51,25 @@ filter bar (`features/games/statsParts.tsx`, URL helpers in `statsQuery.ts`). Th
 player keeps the period, group, kind and game; the player page links back with the same). The old
 `?player=` on the game page redirects to the player page. Tables are the shared `DataTable`, which
 turns into stacked cards on phones; charts are the Watch and Read ones above.
+
+### Player placement
+
+The player page has a *Where they place* section below the overview, from `GET /api/games/players/{id}/placements`
+(definitions in [games-stats.md](games-stats.md#placement)). It takes the same filters as the page (period, group,
+kind, game) and is requested separately, so an error there does not hide the rest of the page.
+
+- **Summary:** plays with a placement, with the skipped plays by reason (no order, cooperative, solo) in words; the
+  average normalised placement (0 = first, 1 = last) with a scale; the average raw position with the average number
+  of players.
+- **Histogram:** 10 bins of normalised placement, empty bins included. Each bar prints its count, and the chart's
+  text alternative lists every bin as `0.0–0.1: 2`, so the values do not depend on colour.
+- **By player count:** cards for 2, 3, 4, 5 and 6+ players, each with the plays, the average and the average position,
+  the win rate and a small 5-bin histogram (its values are in the text alternative). An empty count says so.
+- **By game:** a sortable table (plays with a placement, average placement, win rate). Selecting a game sets the game
+  filter, as in the per-game table above it.
+
+A placement average on fewer than 3 used plays (`LOW_PLACEMENT_MIN_PLAYS` in `features/games/sampleSize.ts`) is
+marked *few plays* with a tooltip; the figure is unchanged. This is a count of plays, not decided plays, so it is a
+separate threshold from the win-rate one. The per-count and per-game win rates are shown without that marker because
+the API does not return their decided plays. If no play has an order, the section says so and gives the reasons.
+On phones the per-game table becomes stacked cards, as the other tables do.
