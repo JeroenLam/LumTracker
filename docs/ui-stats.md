@@ -39,6 +39,12 @@ Pages `/watch/stats` and `/read/stats` (`src/pages/StatsPage.tsx`, feature code 
 
 ## Games stats UI
 
+Win rates on fewer than 5 decided plays are muted and marked with the text *few plays*, with a tooltip
+that the rate is not reliable yet. The threshold is one constant in `features/games/sampleSize.ts`; the
+rules and the wording are in [games-stats.md](games-stats.md#sample-size). The marker shows in the overview
+record, the head-to-head table (both rates and the bar), the per-game and groups tables and the player page.
+Sorting is unchanged and no row is hidden.
+
 Both pages keep their filters in the URL (`?year=`, `?group=`, `?kind=`, `?game=`) and share the
 filter bar (`features/games/statsParts.tsx`, URL helpers in `statsQuery.ts`). The player page adds
 `player_id` from the path, and the filters carry between the two pages (a link from the game page to a

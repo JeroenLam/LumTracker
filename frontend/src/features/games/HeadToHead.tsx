@@ -3,6 +3,8 @@ import { DataTable, Tip, type Column } from "./DataTable";
 import { formatDate } from "./format";
 import type { H2H, H2HGame } from "./statsApi";
 import { pct, streakLabel, streakWords } from "./statsFormat";
+import { isLowSample } from "./sampleSize";
+import { RateText } from "./SampleMarker";
 import { hint } from "./ui";
 
 const ME_BAR = "bg-[#0072B2] dark:bg-[#56B4E9]";
@@ -137,18 +139,28 @@ const columns: Column<H2H>[] = [
   },
   { id: "plays", header: "Plays together", numeric: true, sort: (h) => h.plays_together, render: (h) => h.plays_together },
   { id: "record", header: "Me - them - draws", render: (h) => <Record h={h} /> },
-  { id: "mine", header: "My win rate", numeric: true, sort: (h) => h.my_win_rate, render: (h) => pct(h.my_win_rate) },
+  {
+    id: "mine",
+    header: "My win rate",
+    numeric: true,
+    sort: (h) => h.my_win_rate,
+    render: (h) => <RateText rate={h.my_win_rate} decided={h.decided_plays} />,
+  },
   {
     id: "theirs",
     header: "Their win rate",
     numeric: true,
     sort: (h) => h.their_win_rate,
-    render: (h) => pct(h.their_win_rate),
+    render: (h) => <RateText rate={h.their_win_rate} decided={h.decided_plays} />,
   },
   {
     id: "bar",
     header: "Win rates",
-    render: (h) => <RateBar mine={h.my_win_rate} theirs={h.their_win_rate} name={h.name} />,
+    render: (h) => (
+      <span className={isLowSample(h.decided_plays) ? "opacity-60" : undefined}>
+        <RateBar mine={h.my_win_rate} theirs={h.their_win_rate} name={h.name} />
+      </span>
+    ),
   },
   {
     id: "streak",

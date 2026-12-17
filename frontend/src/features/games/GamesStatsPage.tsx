@@ -11,7 +11,9 @@ import { Tip } from "./DataTable";
 import { HeadToHeadTable } from "./HeadToHead";
 import { GamesTable, GroupsTable } from "./StatsTables";
 import { useGameStats, type GameStatsOut } from "./statsApi";
-import { formatHours, pct } from "./statsFormat";
+import { formatHours } from "./statsFormat";
+import { LOW_SAMPLE_MIN_DECIDED } from "./sampleSize";
+import { RateText } from "./SampleMarker";
 import { Section, StatsFilters, Tile } from "./statsParts";
 import { carriedSearch, idParam, isFiltered, readFilters, withFilter, withoutFilters } from "./statsQuery";
 import { hint, primary, secondary } from "./ui";
@@ -32,7 +34,17 @@ function Overview({ stats, onPickGame }: { stats: GameStatsOut; onPickGame: (id:
         <>
           <Tile
             label="My record (W-L-D)"
-            sub={t.my_win_rate === null ? "No decided plays" : `${pct(t.my_win_rate)} win rate`}
+            sub={
+              t.my_win_rate === null ? (
+                "No decided plays"
+              ) : (
+                <RateText
+                  rate={t.my_win_rate}
+                  decided={t.my_wins + t.my_losses + t.my_draws}
+                  label=" win rate"
+                />
+              )
+            }
           >
             {t.my_wins}-{t.my_losses}-{t.my_draws}
           </Tile>
@@ -157,6 +169,10 @@ export function GamesStatsPage() {
           </p>
         )}
         <Overview stats={stats} onPickGame={(id) => setParam("game", String(id))} />
+        <p className={hint}>
+          Win rates on fewer than {LOW_SAMPLE_MIN_DECIDED} decided plays are muted and marked "few plays". The
+          figure is the same; it just is not reliable yet.
+        </p>
         {stats.has_me && (
           <Section id="h2h-h" title="Head to head">
             <p className={hint}>
