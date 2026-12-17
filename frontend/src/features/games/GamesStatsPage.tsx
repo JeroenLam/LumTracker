@@ -9,6 +9,7 @@ import { useModulePath } from "@/modules/useCurrentModule";
 import { useGames, useGroups } from "./api";
 import { Tip } from "./DataTable";
 import { HeadToHeadTable } from "./HeadToHead";
+import { RivalryMatrix } from "./RivalryMatrix";
 import { GamesTable, GroupsTable } from "./StatsTables";
 import { useGameStats, type GameStatsOut } from "./statsApi";
 import { formatHours } from "./statsFormat";
@@ -187,6 +188,9 @@ export function GamesStatsPage() {
             )}
           </Section>
         )}
+        <Section id="rivalries-h" title="Who beats whom">
+          <RivalryMatrix filter={{ year: f.year, gameId: f.gameId, groupId: f.groupId, kind: f.kind }} />
+        </Section>
         {f.groupId === undefined && stats.groups.length > 0 && (
           <Section id="groups-h" title="Groups">
             <p className={hint}>Each play group with the other filters applied. Select one to see only its plays.</p>

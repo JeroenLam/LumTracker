@@ -9,6 +9,10 @@ export type GameRow = Schema["GameStats"];
 export type PlayerRow = Schema["PlayerStats"];
 export type GroupRow = Schema["PlayGroupStats"];
 export type PlacementOut = Schema["PlacementOut"];
+export type RivalriesOut = Schema["RivalriesOut"];
+export type RivalryCell = Schema["RivalryCell"];
+export type RivalryPair = Schema["RivalryPair"];
+export type RivalryPlayer = Schema["RivalryPlayer"];
 
 export interface StatsFilter {
   year?: number;
@@ -43,6 +47,23 @@ export function useGameStats(f: StatsFilter) {
               include_archived: true,
             },
           },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * `GET /api/games/rivalries`: the who-beats-whom matrix (see `docs/games-stats.md`, Rivalries). Takes the
+ * period, game, group and kind filters; the archived players are always included, as on the other pages.
+ */
+export function useRivalries(f: StatsFilter) {
+  return useQuery({
+    queryKey: [...GAMES_KEY, "rivalries", f.year ?? "all", f.gameId ?? "any", f.groupId ?? "any", f.kind ?? "any"],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/games/rivalries", {
+          params: { query: { year: f.year, game_id: f.gameId, group_id: f.groupId, kind: f.kind } },
         }),
       ),
     placeholderData: keepPreviousData,
