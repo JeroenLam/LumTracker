@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Games statistics are split into two pages (issue #93, see `docs/games.md` and `docs/ui-stats.md`). The game stats page at `/games/stats` keeps the overview, the per-game table, the groups summary, activity and the head-to-head table; each opponent there links to their player stats page, with the period, group, kind and game filters carried over. The new player stats page at `/games/players/:id/stats` shows one player's record across their plays (the filters stay in the URL), their per-game table and their head-to-head versus you, all from the existing `GET /api/games/stats?player_id=`; no endpoint was added. The player page is linked from the Players page (*Stats*), the head-to-head table and the player names in the play lists. The old *Players* table on the game stats page moved out (use the player links). An old `/games/stats?player=ID` link redirects to that player's page.
+### Added
+
+- Placement statistics for a player (issue #94, part of #67, see `docs/games-stats.md`, section Placement). `GET /api/games/players/{player_id}/placements` places the player in each play, by rank (else by score), with tied positions sharing the average, and normalises it to (p - 1) / (n - 1), so 0 is first and 1 is last. It returns the used and skipped plays (no order, cooperative, solo), a 10-bin histogram of normalised placement, averages, the win rate, a breakdown by player count (2, 3, 4, 5 and 6+) with a 5-bin histogram each, and a breakdown by game. It takes the filters `year`, `game_id`, `group_id` and `kind`. No migration; existing statistics definitions are unchanged.
 
 ## [0.3.0] - 2026-12-16
 

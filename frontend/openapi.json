@@ -3537,6 +3537,53 @@
         "title": "GamePage",
         "type": "object"
       },
+      "GamePlacement": {
+        "properties": {
+          "average_normalised": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Normalised"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          }
+        },
+        "required": [
+          "game_id",
+          "name",
+          "plays",
+          "average_normalised",
+          "win_rate"
+        ],
+        "title": "GamePlacement",
+        "type": "object"
+      },
       "GameStats": {
         "properties": {
           "archived": {
@@ -6589,6 +6636,219 @@
         "title": "PasswordChangeIn",
         "type": "object"
       },
+      "PlacementBin": {
+        "description": "One bin of normalised placement: ``[low, high)``, the last bin also includes ``high`` (1).",
+        "properties": {
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "low",
+          "high",
+          "plays"
+        ],
+        "title": "PlacementBin",
+        "type": "object"
+      },
+      "PlacementFilters": {
+        "properties": {
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "board",
+                  "video",
+                  "web",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "year",
+          "game_id",
+          "group_id",
+          "kind"
+        ],
+        "title": "PlacementFilters",
+        "type": "object"
+      },
+      "PlacementOut": {
+        "properties": {
+          "average_normalised": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Normalised"
+          },
+          "average_raw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Raw"
+          },
+          "by_game": {
+            "items": {
+              "$ref": "#/components/schemas/GamePlacement"
+            },
+            "title": "By Game",
+            "type": "array"
+          },
+          "by_player_count": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerCountBucket"
+            },
+            "title": "By Player Count",
+            "type": "array"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/PlacementFilters"
+          },
+          "histogram": {
+            "items": {
+              "$ref": "#/components/schemas/PlacementBin"
+            },
+            "title": "Histogram",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "players_average_raw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Players Average Raw"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "skipped": {
+            "$ref": "#/components/schemas/PlacementSkipped"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "filters",
+          "plays",
+          "skipped",
+          "histogram",
+          "average_normalised",
+          "average_raw",
+          "players_average_raw",
+          "win_rate",
+          "by_player_count",
+          "by_game"
+        ],
+        "title": "PlacementOut",
+        "type": "object"
+      },
+      "PlacementSkipped": {
+        "description": "Plays the player took part in that have no placement, by reason (one reason per play).",
+        "properties": {
+          "cooperative": {
+            "title": "Cooperative",
+            "type": "integer"
+          },
+          "no_order": {
+            "title": "No Order",
+            "type": "integer"
+          },
+          "solo": {
+            "title": "Solo",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "no_order",
+          "cooperative",
+          "solo"
+        ],
+        "title": "PlacementSkipped",
+        "type": "object"
+      },
       "PlayCreate": {
         "additionalProperties": false,
         "properties": {
@@ -7259,6 +7519,81 @@
           "player_name"
         ],
         "title": "PlayWinnerOut",
+        "type": "object"
+      },
+      "PlayerCountBucket": {
+        "description": "Placement over the plays with a number of participants in ``[min_players, max_players]``.",
+        "properties": {
+          "average_normalised": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Normalised"
+          },
+          "average_raw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Raw"
+          },
+          "histogram": {
+            "items": {
+              "$ref": "#/components/schemas/PlacementBin"
+            },
+            "title": "Histogram",
+            "type": "array"
+          },
+          "max_players": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Players"
+          },
+          "min_players": {
+            "title": "Min Players",
+            "type": "integer"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          }
+        },
+        "required": [
+          "min_players",
+          "max_players",
+          "plays",
+          "average_normalised",
+          "average_raw",
+          "win_rate",
+          "histogram"
+        ],
+        "title": "PlayerCountBucket",
         "type": "object"
       },
       "PlayerCreate": {
@@ -12147,6 +12482,129 @@
           }
         },
         "summary": "Merge Player",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/games/players/{player_id}/placements": {
+      "get": {
+        "description": "Where the player places in plays, normalised for the player count; docs/games-stats.md.",
+        "operationId": "player_placements_api_games_players__player_id__placements_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Calendar year (UTC).",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2200,
+                  "minimum": 1900,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Calendar year (UTC).",
+              "title": "Year"
+            }
+          },
+          {
+            "description": "Only plays of this game.",
+            "in": "query",
+            "name": "game_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of this game.",
+              "title": "Game Id"
+            }
+          },
+          {
+            "description": "Only plays of this play group (404 if not yours). Omit for all plays.",
+            "in": "query",
+            "name": "group_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of this play group (404 if not yours). Omit for all plays.",
+              "title": "Group Id"
+            }
+          },
+          {
+            "description": "Only plays of games of this kind (board, video, web, other).",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "board",
+                    "video",
+                    "web",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of games of this kind (board, video, web, other).",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Player Placements",
         "tags": [
           "games"
         ]
