@@ -8,6 +8,7 @@ export type H2HGame = Schema["HeadToHeadGame"];
 export type GameRow = Schema["GameStats"];
 export type PlayerRow = Schema["PlayerStats"];
 export type GroupRow = Schema["PlayGroupStats"];
+export type PlacementOut = Schema["PlacementOut"];
 
 export interface StatsFilter {
   year?: number;
@@ -41,6 +42,34 @@ export function useGameStats(f: StatsFilter) {
               kind: f.kind,
               include_archived: true,
             },
+          },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * `GET /api/games/players/{player_id}/placements`: where one player places in the plays (normalised for
+ * the player count, see `docs/games-stats.md`). Takes the same filters as the stats; `playerId` is required.
+ */
+export function usePlayerPlacements(f: StatsFilter & { playerId: number }) {
+  return useQuery({
+    queryKey: [
+      ...GAMES_KEY,
+      "placements",
+      f.playerId,
+      f.year ?? "all",
+      f.gameId ?? "any",
+      f.groupId ?? "any",
+      f.kind ?? "any",
+    ],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/games/players/{player_id}/placements", {
+          params: {
+            path: { player_id: f.playerId },
+            query: { year: f.year, game_id: f.gameId, group_id: f.groupId, kind: f.kind },
           },
         }),
       ),

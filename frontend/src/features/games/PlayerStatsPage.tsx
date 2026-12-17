@@ -7,6 +7,7 @@ import { useModulePath } from "@/modules/useCurrentModule";
 import { useGames, useGroups, usePlayers } from "./api";
 import { Tip } from "./DataTable";
 import { HeadToHeadTable } from "./HeadToHead";
+import { PlayerPlacement } from "./PlayerPlacement";
 import { PlayerGamesTable } from "./StatsTables";
 import { playerGameRows, useGameStats, type GameStatsOut } from "./statsApi";
 import { formatHours, num } from "./statsFormat";
@@ -140,6 +141,13 @@ export function PlayerStatsPage({ playerId }: { playerId: number }) {
           Win rates on fewer than {LOW_SAMPLE_MIN_DECIDED} decided plays are muted and marked "few plays". The
           figure is the same; it just is not reliable yet.
         </p>
+        <Section id="placement-h" title={`Where ${name} places`}>
+          <PlayerPlacement
+            playerId={playerId}
+            filters={{ year: f.year, gameId: f.gameId, groupId: f.groupId, kind: f.kind }}
+            onPick={(id) => setParam("game", String(id))}
+          />
+        </Section>
         {!isMe && stats.has_me && (
           <Section id="versus-h" title="Head to head versus me">
             {versus.length === 0 ? (
