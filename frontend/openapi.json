@@ -8603,6 +8603,273 @@
         "title": "ResultOut",
         "type": "object"
       },
+      "RivalriesOut": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/RivalryCell"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/RivalryFilters"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/RivalryPlayer"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "top_rivalries": {
+            "items": {
+              "$ref": "#/components/schemas/RivalryPair"
+            },
+            "title": "Top Rivalries",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/RivalryTotals"
+          }
+        },
+        "required": [
+          "filters",
+          "totals",
+          "players",
+          "cells",
+          "top_rivalries"
+        ],
+        "title": "RivalriesOut",
+        "type": "object"
+      },
+      "RivalryCell": {
+        "description": "Record of ``player_id`` against ``opponent_id`` (rows beat columns); every ordered pair.",
+        "properties": {
+          "decided_plays": {
+            "title": "Decided Plays",
+            "type": "integer"
+          },
+          "losses": {
+            "title": "Losses",
+            "type": "integer"
+          },
+          "opponent_id": {
+            "title": "Opponent Id",
+            "type": "integer"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "ties": {
+            "title": "Ties",
+            "type": "integer"
+          },
+          "undecided_plays": {
+            "title": "Undecided Plays",
+            "type": "integer"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "opponent_id",
+          "plays",
+          "decided_plays",
+          "wins",
+          "losses",
+          "ties",
+          "undecided_plays"
+        ],
+        "title": "RivalryCell",
+        "type": "object"
+      },
+      "RivalryFilters": {
+        "properties": {
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "board",
+                  "video",
+                  "web",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "year",
+          "game_id",
+          "group_id",
+          "kind"
+        ],
+        "title": "RivalryFilters",
+        "type": "object"
+      },
+      "RivalryPair": {
+        "description": "An unordered pair of players, with the record of ``player_id`` against ``opponent_id``.",
+        "properties": {
+          "decided_plays": {
+            "title": "Decided Plays",
+            "type": "integer"
+          },
+          "losses": {
+            "title": "Losses",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "opponent_id": {
+            "title": "Opponent Id",
+            "type": "integer"
+          },
+          "opponent_name": {
+            "title": "Opponent Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "ties": {
+            "title": "Ties",
+            "type": "integer"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "opponent_id",
+          "opponent_name",
+          "plays",
+          "decided_plays",
+          "wins",
+          "losses",
+          "ties"
+        ],
+        "title": "RivalryPair",
+        "type": "object"
+      },
+      "RivalryPlayer": {
+        "description": "A player who took part in a counted play. The \"me\" player is included, flagged ``is_me``.",
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "decided_plays": {
+            "title": "Decided Plays",
+            "type": "integer"
+          },
+          "is_me": {
+            "title": "Is Me",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "is_me",
+          "archived",
+          "plays",
+          "decided_plays"
+        ],
+        "title": "RivalryPlayer",
+        "type": "object"
+      },
+      "RivalryTotals": {
+        "properties": {
+          "decided_plays": {
+            "title": "Decided Plays",
+            "type": "integer"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "undecided_plays": {
+            "title": "Undecided Plays",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plays",
+          "decided_plays",
+          "undecided_plays"
+        ],
+        "title": "RivalryTotals",
+        "type": "object"
+      },
       "RuleCreate": {
         "description": "Create a rule. It is created **disabled** unless ``enabled`` is sent.",
         "properties": {
@@ -12918,6 +13185,120 @@
           }
         },
         "summary": "Update Play",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/games/rivalries": {
+      "get": {
+        "description": "Who beats whom: wins, losses and ties between every pair of players; docs/games-stats.md.",
+        "operationId": "rivalry_matrix_api_games_rivalries_get",
+        "parameters": [
+          {
+            "description": "Calendar year (UTC).",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2200,
+                  "minimum": 1900,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Calendar year (UTC).",
+              "title": "Year"
+            }
+          },
+          {
+            "description": "Only plays of this game.",
+            "in": "query",
+            "name": "game_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of this game.",
+              "title": "Game Id"
+            }
+          },
+          {
+            "description": "Only plays of this play group (404 if not yours). Omit for all plays.",
+            "in": "query",
+            "name": "group_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of this play group (404 if not yours). Omit for all plays.",
+              "title": "Group Id"
+            }
+          },
+          {
+            "description": "Only plays of games of this kind (board, video, web, other).",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "board",
+                    "video",
+                    "web",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of games of this kind (board, video, web, other).",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RivalriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rivalry Matrix",
         "tags": [
           "games"
         ]

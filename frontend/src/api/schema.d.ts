@@ -602,6 +602,26 @@ export interface paths {
         patch: operations["update_play_api_games_plays__play_id__patch"];
         trace?: never;
     };
+    "/api/games/rivalries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rivalry Matrix
+         * @description Who beats whom: wins, losses and ties between every pair of players; docs/games-stats.md.
+         */
+        get: operations["rivalry_matrix_api_games_rivalries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games/search-bgg": {
         parameters: {
             query?: never;
@@ -4954,6 +4974,101 @@ export interface components {
             /** Year */
             year: number | null;
         };
+        /** RivalriesOut */
+        RivalriesOut: {
+            /** Cells */
+            cells: components["schemas"]["RivalryCell"][];
+            filters: components["schemas"]["RivalryFilters"];
+            /** Players */
+            players: components["schemas"]["RivalryPlayer"][];
+            /** Top Rivalries */
+            top_rivalries: components["schemas"]["RivalryPair"][];
+            totals: components["schemas"]["RivalryTotals"];
+        };
+        /**
+         * RivalryCell
+         * @description Record of ``player_id`` against ``opponent_id`` (rows beat columns); every ordered pair.
+         */
+        RivalryCell: {
+            /** Decided Plays */
+            decided_plays: number;
+            /** Losses */
+            losses: number;
+            /** Opponent Id */
+            opponent_id: number;
+            /** Player Id */
+            player_id: number;
+            /** Plays */
+            plays: number;
+            /** Ties */
+            ties: number;
+            /** Undecided Plays */
+            undecided_plays: number;
+            /** Wins */
+            wins: number;
+        };
+        /** RivalryFilters */
+        RivalryFilters: {
+            /** Game Id */
+            game_id: number | null;
+            /** Group Id */
+            group_id: number | null;
+            /** Kind */
+            kind: ("board" | "video" | "web" | "other") | null;
+            /** Year */
+            year: number | null;
+        };
+        /**
+         * RivalryPair
+         * @description An unordered pair of players, with the record of ``player_id`` against ``opponent_id``.
+         */
+        RivalryPair: {
+            /** Decided Plays */
+            decided_plays: number;
+            /** Losses */
+            losses: number;
+            /** Name */
+            name: string;
+            /** Opponent Id */
+            opponent_id: number;
+            /** Opponent Name */
+            opponent_name: string;
+            /** Player Id */
+            player_id: number;
+            /** Plays */
+            plays: number;
+            /** Ties */
+            ties: number;
+            /** Wins */
+            wins: number;
+        };
+        /**
+         * RivalryPlayer
+         * @description A player who took part in a counted play. The "me" player is included, flagged ``is_me``.
+         */
+        RivalryPlayer: {
+            /** Archived */
+            archived: boolean;
+            /** Decided Plays */
+            decided_plays: number;
+            /** Is Me */
+            is_me: boolean;
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: number;
+            /** Plays */
+            plays: number;
+        };
+        /** RivalryTotals */
+        RivalryTotals: {
+            /** Decided Plays */
+            decided_plays: number;
+            /** Plays */
+            plays: number;
+            /** Undecided Plays */
+            undecided_plays: number;
+        };
         /**
          * RuleCreate
          * @description Create a rule. It is created **disabled** unless ``enabled`` is sent.
@@ -7004,6 +7119,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rivalry_matrix_api_games_rivalries_get: {
+        parameters: {
+            query?: {
+                /** @description Calendar year (UTC). */
+                year?: number | null;
+                /** @description Only plays of this game. */
+                game_id?: number | null;
+                /** @description Only plays of this play group (404 if not yours). Omit for all plays. */
+                group_id?: number | null;
+                /** @description Only plays of games of this kind (board, video, web, other). */
+                kind?: ("board" | "video" | "web" | "other") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RivalriesOut"];
                 };
             };
             /** @description Validation Error */

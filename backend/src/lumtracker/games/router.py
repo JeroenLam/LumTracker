@@ -24,6 +24,8 @@ from lumtracker.games import service
 from lumtracker.games.bgg import BggClient, GameDetails, get_bgg_client
 from lumtracker.games.placement import placements
 from lumtracker.games.placement_schemas import PlacementOut
+from lumtracker.games.rivalries import rivalries
+from lumtracker.games.rivalries_schemas import RivalriesOut
 from lumtracker.games.schemas import (
     ArchivedFilter,
     BggAdd,
@@ -539,6 +541,36 @@ async def stats(
         game_id=game_id,
         player_id=player_id,
         include_archived=include_archived,
+        group_id=group_id,
+        kind=kind,
+    )
+
+
+@router.get("/rivalries", response_model=RivalriesOut)
+async def rivalry_matrix(
+    session: DbSession,
+    user: CurrentUser,
+    year: Annotated[int | None, Query(ge=1900, le=2200, description="Calendar year (UTC).")] = None,
+    game_id: Annotated[int | None, Query(description="Only plays of this game.")] = None,
+    group_id: Annotated[
+        int | None,
+        Query(description="Only plays of this play group (404 if not yours). Omit for all plays."),
+    ] = None,
+    kind: Annotated[
+        GameKind | None,
+        Query(description="Only plays of games of this kind (board, video, web, other)."),
+    ] = None,
+) -> RivalriesOut:
+    """Who beats whom: wins, losses and ties between every pair of players; docs/games-stats.md."""
+    if game_id is not None:
+        await _owned_game(session, user, game_id)
+    if group_id is not None:
+        await _owned_group(session, user, group_id)
+    return await rivalries(
+        session,
+        user.id,
+        year=year,
+        game_id=game_id,
         group_id=group_id,
         kind=kind,
     )
