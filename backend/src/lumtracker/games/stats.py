@@ -116,20 +116,18 @@ class _Tally:
         return _rate(self.c[WIN], self.decided)
 
 
-async def games_stats(
+async def load_plays(
     session: AsyncSession,
     user_id: int,
     *,
-    year: int | None = None,
     game_id: int | None = None,
-    player_id: int | None = None,
-    include_archived: bool = True,
-    group_id: int | None = None,
     kind: GameKind | None = None,
-) -> GamesStatsOut:
-    me_id = await session.scalar(
-        select(Player.id).where(Player.user_id == user_id, Player.is_me.is_(True))
-    )
+    include_archived: bool = True,
+) -> dict[int, _Play]:
+    """Every play of the user after the game filters (chronological), with its results.
+
+    One statement. Also used by the placement statistics (``games/placement.py``).
+    """
     stmt = (
         select(
             Play.id,
@@ -159,6 +157,30 @@ async def games_stats(
         if p is None:
             p = plays[pid] = _Play(pid, gid, at, dur, coop, grp)
         p.results.append(_R(rpid, score, rank, win))
+    return plays
+
+
+async def games_stats(
+    session: AsyncSession,
+    user_id: int,
+    *,
+    year: int | None = None,
+    game_id: int | None = None,
+    player_id: int | None = None,
+    include_archived: bool = True,
+    group_id: int | None = None,
+    kind: GameKind | None = None,
+) -> GamesStatsOut:
+    me_id = await session.scalar(
+        select(Player.id).where(Player.user_id == user_id, Player.is_me.is_(True))
+    )
+    plays = await load_plays(
+        session,
+        user_id,
+        game_id=game_id,
+        kind=kind,
+        include_archived=include_archived,
+    )
     scoped = [p for p in plays.values() if player_id is None or _in(p, player_id)]
     in_group = [p for p in scoped if group_id is None or p.group_id == group_id]
     available_years = sorted({p.played_at.astimezone(UTC).year for p in in_group}, reverse=True)

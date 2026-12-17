@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Placement statistics for a player (issue #94, part of #67, see `docs/games-stats.md`, section Placement). `GET /api/games/players/{player_id}/placements` places the player in each play, by rank (else by score), with tied positions sharing the average, and normalises it to (p - 1) / (n - 1), so 0 is first and 1 is last. It returns the used and skipped plays (no order, cooperative, solo), a 10-bin histogram of normalised placement, averages, the win rate, a breakdown by player count (2, 3, 4, 5 and 6+) with a 5-bin histogram each, and a breakdown by game. It takes the filters `year`, `game_id`, `group_id` and `kind`. No migration; existing statistics definitions are unchanged.
+
 ## [0.3.0] - 2026-12-16
 
 LumTracker is now three modules in one app: **Watch** (anime, movies and series), **Read** (manga and books)

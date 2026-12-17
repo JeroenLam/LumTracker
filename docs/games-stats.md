@@ -122,3 +122,91 @@ Plays together 10; my_wins 4, their_wins 1, draws 2, neither 1, decided 8; my wi
 hers 1/8 = 0.125; streaks: wins, loss, draw, neither, win, draw, win, win give current 2, best
 mine 2, best hers 1. `tests/test_games_stats.py` seeds a 13-play history and checks every figure
 against hand-computed values.
+
+## Placement
+
+`GET /api/games/players/{player_id}/placements` shows where one player (any player of the user,
+the "me" player included) places in the plays they took part in, normalised for the number of
+participants. Code: `lumtracker/games/placement.py` (logic) and `placement_schemas.py` (response).
+It has its own query (one statement, the same loader as the stats page); the figures are computed
+in Python, so the number of statements does not grow with the history. 404 for a player, game or
+group that is not yours; 422 for an unknown `kind`.
+
+Filters: `year`, `game_id`, `group_id` and `kind`, with the same validation and meaning as in
+[Query](#query). `include_archived` does not apply here.
+
+### Placement of one play
+
+Only plays the player took part in are looked at; a play without the player is not counted at all.
+In this order, the first rule that applies decides:
+
+1. **cooperative**: the play is cooperative (`skipped.cooperative`), whatever its ranks or scores.
+2. **solo**: fewer than two participants (`skipped.solo`).
+3. **no order**: the order below does not exist (`skipped.no_order`).
+
+Otherwise the play is used. The **order** is by rank (lower is better) when *every* participant has
+a rank; else by score (higher is better) when *every* participant has a score; else there is no
+order. A rank beats a score when both are recorded. Participants that are tied share the average of
+the positions they cover: two tied for first are both 1.5, and three tied for first are all 2.
+
+Each used play gives the player:
+
+- **raw placement** `p`: the player's position (1 = first, possibly a half-integer for a tie).
+- **normalised placement** `(p - 1) / (n - 1)` with `n` the number of participants (at least two):
+  0 is first, 1 is last, 0.5 the middle. Computed exactly, rounded only in the response.
+
+### Figures
+
+- `plays`: used plays. `skipped`: the player's plays that were skipped, by reason (one reason per play).
+- `histogram`: 10 equal bins over normalised placement, one count per used play. Bin `i` is
+  `[i/10, (i+1)/10)` (`low`, `high`, `plays`); the last bin also includes 1. A placement exactly on a
+  bin edge goes into the upper bin (0.5 is in the bin from 0.5 to 0.6).
+- `average_normalised` (4 decimals), `average_raw` (2 decimals): means over the used plays.
+- `players_average_raw`: the mean number of participants over the used plays (2 decimals), so
+  `average_raw` can be read against the typical table size.
+- `win_rate`: the stats-page definition ([Definitions](#definitions)) over **all** the player's plays
+  in the filter, skipped ones included (a solo win counts, a cooperative play does not). 4 decimals.
+- `by_player_count`: five entries in this order: exact 2, 3, 4, 5, then `6+` with `min_players` 6
+  and `max_players` `null`. Each has `plays` (used plays with that many participants),
+  `average_normalised`, `average_raw`, `win_rate` (over every play of that count, skipped ones
+  included, cooperative plays left out as usual) and a `histogram` with 5 equal bins over [0, 1].
+  A solo play is in no entry (its win counts only in the overall `win_rate`).
+- `by_game`: one entry per game the player took part in (in the filter): `game_id`, `name`, `plays`
+  (used plays of that game), `average_normalised` and `win_rate` (over every play of the game, as
+  above). Sorted by `plays` desc, then name.
+
+All averages are `null` when there is no used play (and the histogram is then all zeros). A
+`win_rate` is `null` when the player has no decided play in its scope.
+
+### Worked example
+
+With me as the player, in 2026 (`tests/test_games_placement.py`, class `World`): 16 plays, of which
+11 are used. Ranks and scores as in the tests:
+
+| Play | Game | Participants | Order | My position | Normalised | Outcome |
+|---|---|---|---|---|---|---|
+| P1 | Azul | 3 | rank | 1 | 0 | win |
+| P2 | Azul | 3 | rank, tie for 1st with Ann | 1.5 | 0.25 | win |
+| P3 | Azul | 3 | score (Ann 20, me 10, Bob 5) | 2 | 0.5 | loss |
+| P4 | Azul | 2 | score, tie 7-7 (both win) | 1.5 | 0.5 | draw |
+| P5 | Azul | 2 | rank (Ann 1, me 2) | 2 | 1 | loss |
+| P6 | Azul | 2 | rank | 1 | 0 | win |
+| P7 | Brass | 4 | score | 1 | 0 | win |
+| P8 | Brass | 4 | rank (me 3) | 3 | 2/3 | loss |
+| P9 | Azul | 5 | all rank 1 (all win) | 3 | 0.5 | draw |
+| P10 | Azul | 6 | rank (me 6) | 6 | 1 | loss |
+| P11 | Azul | 7 | score (me highest) | 1 | 0 | win |
+| P12 | Azul | 1 (solo) | - | - | skipped: solo | win |
+| P13 | Azul | 3, cooperative | - | - | skipped: cooperative | won |
+| P14 | Azul | 3 | none (only the winner flag) | - | skipped: no order | win |
+| P15 | Brass | 2 | none | - | skipped: no order | loss |
+
+Results: `plays` 11; `skipped` no_order 2, cooperative 1, solo 1. Normalised values sum to 53/12,
+so `average_normalised` = 53/132 = 0.4015. Raw placements sum to 23, `average_raw` = 2.09;
+`players_average_raw` = 41/11 = 3.73. `histogram` = 4, 0, 1, 0, 0, 3, 1, 0, 0, 2 (the
+4 plays at 0, the 2 at 1 in the last bin). `win_rate` = 7 wins / (7 + 5 losses + 2 draws)
+= 0.5. `by_player_count`: 2 players (P4, P5, P6, plus P15 in the rate) 0.5 and rate 0.25;
+3 players (P1, P2, P3, plus P14) 0.25 and 0.75; 4 players (P7, P8) 0.3333 and 0.5;
+5 players (P9) 0.5 and 0.0; 6+ (P10, P11) 0.5 and 0.5. `by_game`: Azul 9 plays, 0.4167, 6 / 11 =
+0.5455; Brass 2 plays, 0.3333, 1 / 3 = 0.3333.
+With `group_id` of a group holding P1 to P6 only: `plays` 6, `average_normalised` 0.375, `win_rate` 0.5.

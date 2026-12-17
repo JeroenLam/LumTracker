@@ -536,6 +536,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games/players/{player_id}/placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Player Placements
+         * @description Where the player places in plays, normalised for the player count; docs/games-stats.md.
+         */
+        get: operations["player_placements_api_games_players__player_id__placements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games/plays": {
         parameters: {
             query?: never;
@@ -3251,6 +3271,19 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** GamePlacement */
+        GamePlacement: {
+            /** Average Normalised */
+            average_normalised: number | null;
+            /** Game Id */
+            game_id: number;
+            /** Name */
+            name: string;
+            /** Plays */
+            plays: number;
+            /** Win Rate */
+            win_rate: number | null;
+        };
         /** GameStats */
         GameStats: {
             /** Archived */
@@ -4280,6 +4313,66 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /**
+         * PlacementBin
+         * @description One bin of normalised placement: ``[low, high)``, the last bin also includes ``high`` (1).
+         */
+        PlacementBin: {
+            /** High */
+            high: number;
+            /** Low */
+            low: number;
+            /** Plays */
+            plays: number;
+        };
+        /** PlacementFilters */
+        PlacementFilters: {
+            /** Game Id */
+            game_id: number | null;
+            /** Group Id */
+            group_id: number | null;
+            /** Kind */
+            kind: ("board" | "video" | "web" | "other") | null;
+            /** Year */
+            year: number | null;
+        };
+        /** PlacementOut */
+        PlacementOut: {
+            /** Average Normalised */
+            average_normalised: number | null;
+            /** Average Raw */
+            average_raw: number | null;
+            /** By Game */
+            by_game: components["schemas"]["GamePlacement"][];
+            /** By Player Count */
+            by_player_count: components["schemas"]["PlayerCountBucket"][];
+            filters: components["schemas"]["PlacementFilters"];
+            /** Histogram */
+            histogram: components["schemas"]["PlacementBin"][];
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: number;
+            /** Players Average Raw */
+            players_average_raw: number | null;
+            /** Plays */
+            plays: number;
+            skipped: components["schemas"]["PlacementSkipped"];
+            /** Win Rate */
+            win_rate: number | null;
+        };
+        /**
+         * PlacementSkipped
+         * @description Plays the player took part in that have no placement, by reason (one reason per play).
+         */
+        PlacementSkipped: {
+            /** Cooperative */
+            cooperative: number;
+            /** No Order */
+            no_order: number;
+            /** Solo */
+            solo: number;
+        };
         /** PlayCreate */
         PlayCreate: {
             /**
@@ -4491,6 +4584,26 @@ export interface components {
             player_id: number;
             /** Player Name */
             player_name: string;
+        };
+        /**
+         * PlayerCountBucket
+         * @description Placement over the plays with a number of participants in ``[min_players, max_players]``.
+         */
+        PlayerCountBucket: {
+            /** Average Normalised */
+            average_normalised: number | null;
+            /** Average Raw */
+            average_raw: number | null;
+            /** Histogram */
+            histogram: components["schemas"]["PlacementBin"][];
+            /** Max Players */
+            max_players: number | null;
+            /** Min Players */
+            min_players: number;
+            /** Plays */
+            plays: number;
+            /** Win Rate */
+            win_rate: number | null;
         };
         /** PlayerCreate */
         PlayerCreate: {
@@ -6682,6 +6795,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlayerMergeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    player_placements_api_games_players__player_id__placements_get: {
+        parameters: {
+            query?: {
+                /** @description Calendar year (UTC). */
+                year?: number | null;
+                /** @description Only plays of this game. */
+                game_id?: number | null;
+                /** @description Only plays of this play group (404 if not yours). Omit for all plays. */
+                group_id?: number | null;
+                /** @description Only plays of games of this kind (board, video, web, other). */
+                kind?: ("board" | "video" | "web" | "other") | null;
+            };
+            header?: never;
+            path: {
+                player_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementOut"];
                 };
             };
             /** @description Validation Error */
