@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-17
+
 ### Added
 
 - Who-beats-whom matrix on the game stats page (issue #97, part of #67, see `docs/games-stats.md`, section Rivalries, and `docs/ui-stats.md`, section Who beats whom). `GET /api/games/rivalries` (filters `year`, `game_id`, `group_id`, `kind`) gives, for every pair of players in the filtered competitive plays, the plays one placed above the other, the ties and the undecided plays (placement order: rank, else score; cooperative and solo plays are left out), with the players, every ordered pair as a cell and the ten most-played pairs with the closest record first. The page shows an accessible table (rows beat columns, wins-losses in each cell, a colour scale that is also written as text, the full reading on hover and for screen readers), pairs with fewer than 5 decided plays are marked *few plays*, and a *Closest rivalries* list gives the same figures as text. The application user is included as a player, flagged "(you)". Existing statistics do not change. OpenAPI regenerated.
