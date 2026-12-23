@@ -71,6 +71,7 @@ query ($q: String, $type: MediaType, $limit: Int) {
 
 _CARD_FIELDS = """
       id
+      idMal
       type
       format
       countryOfOrigin
@@ -413,6 +414,7 @@ class AniListProvider(MetadataProvider):
                     year=(item.get("startDate") or {}).get("year"),
                     cover_url=(item.get("coverImage") or {}).get("large"),
                     url=item.get("siteUrl"),
+                    cross_references={"mal": str(item["idMal"])} if item.get("idMal") else {},
                 )
             )
             if len(results) >= limit:

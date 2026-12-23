@@ -334,6 +334,7 @@ class JikanProvider(MetadataProvider):
             cover_url=_cover(item),
             description=clean_synopsis(item.get("synopsis")),
             url=item.get("url"),
+            cross_references={"mal": str(item["mal_id"])},
         )
 
     # -- discovery -------------------------------------------------------------------

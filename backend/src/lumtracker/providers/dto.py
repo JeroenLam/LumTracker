@@ -110,6 +110,9 @@ class SearchResult(_Frozen):
     authors: tuple[str, ...] = ()
     #: ISBN-10 / ISBN-13 numbers the hit is known under (books), digits only, upper-case.
     isbns: tuple[str, ...] = ()
+    #: Ids this hit is known under in other namespaces (``{"mal": "5114"}``). Two hits that
+    #: share one are the same work, whatever their titles say.
+    cross_references: dict[str, str] = Field(default_factory=dict)
 
 
 class MediaDetails(_Frozen):

@@ -290,3 +290,28 @@ def test_group_threshold_splits() -> None:
     j = _r("jikan", "2", "Naruto Shippuuden")
     assert group_search_results([a, j], threshold=0.99) == [[a], [j]]
     assert group_search_results([a, j], threshold=0.9) == [[a, j]]
+
+
+def test_group_search_results_merges_on_shared_mal_id_despite_different_titles() -> None:
+    from lumtracker.models.enums import MediaType
+    from lumtracker.providers.dto import SearchResult
+
+    anilist = SearchResult(
+        provider="anilist",
+        external_id="16498",
+        media_type=MediaType.ANIME,
+        title="Shingeki no Kyojin",
+        cross_references={"mal": "16498"},
+    )
+    jikan = SearchResult(
+        provider="jikan",
+        external_id="16498",
+        media_type=MediaType.ANIME,
+        title="Attack on Titan",
+        cross_references={"mal": "16498"},
+    )
+    other = SearchResult(
+        provider="jikan", external_id="1", media_type=MediaType.ANIME, title="Cowboy Bebop"
+    )
+    groups = group_search_results([anilist, jikan, other])
+    assert [[r.provider for r in g] for g in groups] == [["anilist", "jikan"], ["jikan"]]
