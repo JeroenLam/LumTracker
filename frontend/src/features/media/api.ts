@@ -183,6 +183,34 @@ export function useCreateManualBook() {
   });
 }
 
+export type ManualSeriesBody = Schema["ManualSeriesIn"];
+export type ManualSeriesPatch = Schema["ManualSeriesPatch"];
+
+/** Create an anime or series no provider lists (`POST /api/media/manual/series`); add it to a library afterwards. */
+export function useCreateManualSeries() {
+  return useMutation({
+    mutationFn: async (body: ManualSeriesBody) => unwrap(await api.POST("/api/media/manual/series", { body })),
+  });
+}
+
+/** Change a hand-made series (`PATCH /api/media/{id}/manual-series`); the answer is the refreshed media. */
+export function useUpdateManualSeries(mediaId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: ManualSeriesPatch) =>
+      unwrap(
+        await api.PATCH("/api/media/{media_id}/manual-series", {
+          params: { path: { media_id: mediaId } },
+          body,
+        }),
+      ),
+    onSuccess: (media) => {
+      qc.setQueryData(["media", mediaId], media);
+      void qc.invalidateQueries({ queryKey: ["library"] });
+    },
+  });
+}
+
 /** The existing book's id when the server refused a duplicate ISBN (`409`), else `null`. */
 export function duplicateMediaId(error: unknown): number | null {
   if (!(error instanceof ApiError) || error.status !== 409) return null;

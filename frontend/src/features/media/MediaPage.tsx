@@ -17,6 +17,7 @@ import { hasTmdbId } from "@/features/streaming/hasTmdbId";
 import { LibraryPanel } from "./LibraryPanel";
 import { RefreshNowButton } from "./RefreshNowButton";
 import { UnitList } from "./UnitList";
+import { ManualSeriesEpisodes } from "./ManualSeriesEpisodes";
 import { BookDetail } from "./BookDetail";
 import { BookFlashToast } from "./BookFlashToast";
 import type { BookFlash } from "./CantFindBook";
@@ -49,16 +50,13 @@ export function MediaPage() {
   // A manga opened under /watch (or an anime under /read) belongs to the other module.
   const owner = moduleOfMediaType(media.data.media_type);
   if (owner && owner.id !== module.id) return <Navigate to={`${owner.basePath}/media/${id}${search}${hash}`} replace />;
-  if (media.data.media_type === "book") {
-    const flash = (state as { flash?: BookFlash } | null)?.flash;
-    return (
-      <>
-        {flash && <BookFlashToast flash={flash} />}
-        <BookDetail media={media.data} />
-      </>
-    );
-  }
-  return <Detail media={media.data} />;
+  const flash = (state as { flash?: BookFlash } | null)?.flash;
+  return (
+    <>
+      {flash && <BookFlashToast flash={flash} />}
+      {media.data.media_type === "book" ? <BookDetail media={media.data} /> : <Detail media={media.data} />}
+    </>
+  );
 }
 
 function Detail({ media }: { media: MediaDetail }) {
@@ -152,6 +150,9 @@ function Detail({ media }: { media: MediaDetail }) {
       )}
 
       <LibraryPanel media={media} entry={entry} />
+      {media.source === "manual" && (media.media_type === "anime" || media.media_type === "series") && (
+        <ManualSeriesEpisodes media={media} />
+      )}
       <MediaIntegrations mediaId={media.id} />
 
       <GroupsPanel mediaId={media.id} entryId={media.library_entry_id} />

@@ -79,6 +79,23 @@ Like manual books, a hand-added series is a shared catalogue entry: **any signed
 it**, and every user who has it in a library sees the change. Check the title before adding one, and
 note that a duplicate is refused for any user.
 
+## In the app
+
+On **Watch**, the search page shows a *Can't find it?* section for anime and series searches (the
+*All* and *Anime* or *Series* tabs; not for movies or books). *Add a series manually* opens the form
+prefilled with the search text. Fields: type (anime or series), title, year, status, announced total,
+seasons (one line per season, `number: episodes`, for example `1: 8`), description and cover URL. A
+season line that is not `number: episodes`, a season number outside 1 to 99, an episode count outside
+1 to 2000 or a season listed twice is a field error that names the line, and nothing is sent. A series
+with the same title and type as one already in LumTracker offers the existing entry instead. On success
+the series page opens with a confirmation; add it to a library from there to track its episodes.
+
+On the page of a hand-made anime or series (`source = manual`) an **Episodes** panel shows each
+season's episodes out, the announced total and the status. It sends only what changed: a new total
+(blank means unknown), a new status, a new count for a season, or a new season (its number and its
+episodes out). Counts only go up; a lower count is refused by the server and its message is shown.
+Season names stay *Season N*.
+
 ## Limits
 
 * Episodes are only added by the number of episodes, with no titles, air dates or durations.
