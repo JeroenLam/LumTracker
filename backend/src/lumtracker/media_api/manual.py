@@ -209,18 +209,21 @@ def _duplicate(found: ExternalId) -> JSONResponse:
     )
 
 
-async def _cache_cover(
-    images: ImageCache | None, url: str, warnings: list[str]
+async def cache_cover(
+    images: ImageCache | None, url: str, warnings: list[str], what: str = "book"
 ) -> MediaImage | None:
-    """Cache the cover through the image pipeline; a failure is a warning, never an error."""
+    """Cache the cover through the image pipeline; a failure is a warning, never an error.
+
+    ``what`` names the item in the warning (books and manual series share this).
+    """
     if images is None:
         # Caching is switched off: keep the URL, as provider covers are kept.
         return MediaImage(kind=ImageKind.COVER, url=url, provider="manual")
     try:
         local = await images.fetch(url)
     except Exception as exc:  # any fetch or validation failure only costs the cover
-        logger.info("Manual book cover %s not saved: %s", url, exc)
-        warnings.append(f"The cover could not be saved ({exc}); the book was created without it")
+        logger.info("Manual %s cover %s not saved: %s", what, url, exc)
+        warnings.append(f"The cover could not be saved ({exc}); the {what} was created without it")
         return None
     return MediaImage(kind=ImageKind.COVER, url=url, local_path=local, provider="manual")
 
@@ -292,7 +295,7 @@ async def add_manual_media(
     ]
     media.credits = await _author_credits(session, body.authors)
     if body.cover_url:
-        cover = await _cache_cover(images, body.cover_url, warnings)
+        cover = await cache_cover(images, body.cover_url, warnings)
         if cover is not None:
             media.images = [cover]
     session.add(media)

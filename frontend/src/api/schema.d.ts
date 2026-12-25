@@ -1615,6 +1615,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/media/manual/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Manual Series Route
+         * @description Create an anime or series no provider lists (``source = manual``), with its episodes out.
+         *
+         *     ``409`` with ``error.details.media_id`` when a manual series of the same type and title
+         *     (case-insensitive) exists. A cover that cannot be downloaded is a warning. Episodes are
+         *     counted as released; see ``docs/manual-series.md``.
+         */
+        post: operations["create_manual_series_route_api_media_manual_series_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/media/{media_id}": {
         parameters: {
             query?: never;
@@ -1681,6 +1705,29 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/media/{media_id}/manual-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Manual Series Route
+         * @description Set the announced total, the release status or the episodes out per season.
+         *
+         *     Omitted fields are unchanged. Episodes are added, never removed (``422``). ``404`` for an
+         *     unknown media, ``422`` when it is not a manual anime or series.
+         */
+        patch: operations["patch_manual_series_route_api_media__media_id__manual_series_patch"];
         trace?: never;
     };
     "/api/media/{media_id}/refresh": {
@@ -4011,6 +4058,42 @@ export interface components {
             warnings: string[];
         };
         /**
+         * ManualSeriesIn
+         * @description What the user typed for a series. Blank strings are treated as not given.
+         */
+        ManualSeriesIn: {
+            /** Announced Total */
+            announced_total?: number | null;
+            /** Cover Url */
+            cover_url?: string | null;
+            /** Description */
+            description?: string | null;
+            /** @default anime */
+            media_type: components["schemas"]["MediaType"];
+            /** @default releasing */
+            release_status: components["schemas"]["ReleaseStatus"];
+            /** Seasons */
+            seasons?: components["schemas"]["SeasonIn"][];
+            /** Title */
+            title: string;
+            /** Year */
+            year?: number | null;
+        };
+        /**
+         * ManualSeriesPatch
+         * @description Changes to a manual series. Use ``model_fields_set``: an omitted field is left alone.
+         *
+         *     ``announced_total`` may be ``null`` (unknown). ``release_status`` and ``seasons`` cannot be
+         *     ``null``; ``seasons`` sets the episodes out for each listed season and never removes rows.
+         */
+        ManualSeriesPatch: {
+            /** Announced Total */
+            announced_total?: number | null;
+            release_status?: components["schemas"]["ReleaseStatus"] | null;
+            /** Seasons */
+            seasons?: components["schemas"]["SeasonIn"][] | null;
+        };
+        /**
          * MarkResult
          * @description Outcome of a bulk unit marking.
          */
@@ -5298,6 +5381,16 @@ export interface components {
          * @enum {string}
          */
         Season: "winter" | "spring" | "summer" | "fall";
+        /**
+         * SeasonIn
+         * @description Episodes out for one season (season numbers start at 1; specials are not added here).
+         */
+        SeasonIn: {
+            /** Episodes */
+            episodes: number;
+            /** Number */
+            number: number;
+        };
         /**
          * SeasonScoreIn
          * @description Body of ``PUT /{entry_id}/seasons/{season_number}/score``.
@@ -9266,6 +9359,39 @@ export interface operations {
             };
         };
     };
+    create_manual_series_route_api_media_manual_series_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualSeriesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualMediaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_media_api_media__media_id__get: {
         parameters: {
             query?: never;
@@ -9346,6 +9472,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaIntegrationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_manual_series_route_api_media__media_id__manual_series_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualSeriesPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaDetailOut"];
                 };
             };
             /** @description Validation Error */
