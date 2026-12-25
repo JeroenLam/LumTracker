@@ -17,6 +17,12 @@ from lumtracker.db import get_session
 from lumtracker.library.released import latest_chapter_of
 from lumtracker.library.router import MediaSummary
 from lumtracker.media_api.manual import ManualBookIn, ManualMediaOut, create_manual_book
+from lumtracker.media_api.manual_series import (
+    ManualSeriesIn,
+    ManualSeriesPatch,
+    create_manual_series,
+    patch_manual_series,
+)
 from lumtracker.models import (
     CreatorKind,
     CreditRole,
@@ -263,3 +269,37 @@ async def create_manual(
     """
     images = request.app.state.images
     return await create_manual_book(session, images, body)
+
+
+@router.post("/manual/series", response_model=ManualMediaOut, status_code=201)
+async def create_manual_series_route(
+    body: ManualSeriesIn,
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(current_user)],
+) -> ManualMediaOut | JSONResponse:
+    """Create an anime or series no provider lists (``source = manual``), with its episodes out.
+
+    ``409`` with ``error.details.media_id`` when a manual series of the same type and title
+    (case-insensitive) exists. A cover that cannot be downloaded is a warning. Episodes are
+    counted as released; see ``docs/manual-series.md``.
+    """
+    images = request.app.state.images
+    return await create_manual_series(session, images, body)
+
+
+@router.patch("/{media_id}/manual-series", response_model=MediaDetailOut)
+async def patch_manual_series_route(
+    media_id: int,
+    body: ManualSeriesPatch,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(current_user)],
+    language: TitlePreference,
+) -> MediaDetailOut:
+    """Set the announced total, the release status or the episodes out per season.
+
+    Omitted fields are unchanged. Episodes are added, never removed (``422``). ``404`` for an
+    unknown media, ``422`` when it is not a manual anime or series.
+    """
+    await patch_manual_series(session, media_id, body)
+    return await load_media_detail(session, media_id, user.id, language)

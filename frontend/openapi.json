@@ -5509,6 +5509,128 @@
         "title": "ManualMediaOut",
         "type": "object"
       },
+      "ManualSeriesIn": {
+        "description": "What the user typed for a series. Blank strings are treated as not given.",
+        "properties": {
+          "announced_total": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Announced Total"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "media_type": {
+            "$ref": "#/components/schemas/MediaType",
+            "default": "anime"
+          },
+          "release_status": {
+            "$ref": "#/components/schemas/ReleaseStatus",
+            "default": "releasing"
+          },
+          "seasons": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonIn"
+            },
+            "title": "Seasons",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 512,
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "ManualSeriesIn",
+        "type": "object"
+      },
+      "ManualSeriesPatch": {
+        "description": "Changes to a manual series. Use ``model_fields_set``: an omitted field is left alone.\n\n``announced_total`` may be ``null`` (unknown). ``release_status`` and ``seasons`` cannot be\n``null``; ``seasons`` sets the episodes out for each listed season and never removes rows.",
+        "properties": {
+          "announced_total": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Announced Total"
+          },
+          "release_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seasons": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SeasonIn"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seasons"
+          }
+        },
+        "title": "ManualSeriesPatch",
+        "type": "object"
+      },
       "MarkResult": {
         "description": "Outcome of a bulk unit marking.",
         "properties": {
@@ -9461,6 +9583,29 @@
         ],
         "title": "Season",
         "type": "string"
+      },
+      "SeasonIn": {
+        "description": "Episodes out for one season (season numbers start at 1; specials are not added here).",
+        "properties": {
+          "episodes": {
+            "maximum": 2000.0,
+            "minimum": 1.0,
+            "title": "Episodes",
+            "type": "integer"
+          },
+          "number": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "episodes"
+        ],
+        "title": "SeasonIn",
+        "type": "object"
       },
       "SeasonScoreIn": {
         "description": "Body of ``PUT /{entry_id}/seasons/{season_number}/score``.",
@@ -17109,6 +17254,48 @@
         ]
       }
     },
+    "/api/media/manual/series": {
+      "post": {
+        "description": "Create an anime or series no provider lists (``source = manual``), with its episodes out.\n\n``409`` with ``error.details.media_id`` when a manual series of the same type and title\n(case-insensitive) exists. A cover that cannot be downloaded is a warning. Episodes are\ncounted as released; see ``docs/manual-series.md``.",
+        "operationId": "create_manual_series_route_api_media_manual_series_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualSeriesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualMediaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Manual Series Route",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/media/{media_id}": {
       "get": {
         "description": "Titles, genres, images, external ids, units and relations of one media item.\n\n``title`` follows the caller's title language; ``titles`` lists every stored title with its\nkind so the UI can show the alternates.",
@@ -17239,6 +17426,59 @@
         "summary": "Media Integrations",
         "tags": [
           "integrations"
+        ]
+      }
+    },
+    "/api/media/{media_id}/manual-series": {
+      "patch": {
+        "description": "Set the announced total, the release status or the episodes out per season.\n\nOmitted fields are unchanged. Episodes are added, never removed (``422``). ``404`` for an\nunknown media, ``422`` when it is not a manual anime or series.",
+        "operationId": "patch_manual_series_route_api_media__media_id__manual_series_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualSeriesPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Manual Series Route",
+        "tags": [
+          "media"
         ]
       }
     },

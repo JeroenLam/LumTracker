@@ -1,0 +1,86 @@
+# Manual series
+
+A series or anime that no provider lists can be added by hand. The typical case is a fan edit that
+keeps adding episodes, such as the One Pace fan edit of One Piece: no provider has it, and the
+number of episodes out grows over time. It is an ordinary `Media` (`anime` or `series`) with
+**`source = manual`** (`media.source`, `NULL` for everything the providers supplied). Its episodes
+are the same kind of rows a provider series has, so progress, the library and the calendar treat it
+like any other series.
+
+**Create:** `POST /api/media/manual/series` (signed in; any user, like provider adds and manual
+books, since media is shared).
+
+| Field | Rule |
+|---|---|
+| `title` | required, trimmed, at most 512 characters; a duplicate is refused (see below) |
+| `media_type` | `anime` (the default) or `series`. Other types answer `422` |
+| `year` | optional, 1 to 9999; stored as `start_date` = 1 January of that year |
+| `description` | optional, at most 20 000 characters |
+| `cover_url` | optional `http` or `https` URL; cached through the image pipeline (see below) |
+| `release_status` | `releasing` (the default), `finished`, `hiatus` or `cancelled`. `not_yet_released` answers `422` |
+| `announced_total` | optional integer of 1 or more; stored as `unit_count`. `null` (the default) means the total is unknown |
+| `seasons` | optional list of `{number, episodes}`: season numbers 1 to 99, each listed once; episodes 1 to 2000 per season. Default: none |
+
+The answer is `201` with `{id, media_type, title, warnings}`. Add the series to a library with
+`POST /api/library` and that `id`, then track progress as for any series.
+
+* **Episodes:** each season listed in `seasons` gets one episode row per episode out, numbered 1 to
+  `episodes`. Rows have kind `episode`, no `released_at` (so each one counts as released) and no
+  announcement yet, and they record when they were first stored. Specials (season 0) are not
+  added this way.
+* **Duplicates:** a manual series with the same title (case-insensitive, surrounding spaces ignored)
+  and the same media type answers **`409`** with the existing series in `error.details.media_id`,
+  and nothing is created. The same title as a series of the other type, or as a provider's
+  series, is not a duplicate.
+* **Covers:** the URL goes through the image cache with its usual checks. A cover that cannot be
+  saved is a **warning** in `warnings`, and the series is created without it. With the cache
+  switched off the URL is kept.
+
+## Adding episodes and changing the total
+
+`PATCH /api/media/{id}/manual-series` changes a manual series. Every field is optional, and an
+omitted field is left as it is:
+
+| Field | Effect |
+|---|---|
+| `announced_total` | sets `unit_count`; `null` makes the total unknown again |
+| `release_status` | sets the status; `null` and `not_yet_released` answer `422` |
+| `seasons` | `{number, episodes}` per season: the episodes out in that season become `episodes`. A season that does not exist yet is created |
+
+* **Episodes are only added.** A count lower than the one stored answers **`422`** ("Episodes cannot
+  be removed"), and so does the whole request, other fields included. Rows are never deleted, because
+  progress and the released count are attached to them. A count equal to the stored one changes
+  nothing.
+* The answer is `200` with the media detail (the same as `GET /api/media/{id}`).
+* `404` for an unknown media id. `422` when the media is not a manual anime or series (a provider
+  series, or a manual book).
+
+**Example.** A releasing series with two seasons of 8 and 21 episodes has 8 + 21 = 29 episodes out,
+so the library shows 29 released. A `PATCH` with `{"seasons": [{"number": 2, "episodes": 22}]}` adds
+one episode in season 2, and the library then shows 8 + 22 = 30.
+
+## Released counts
+
+The released count (what progress is measured against) comes from the same rules as every other
+series: [`library/released.py`](../backend/src/lumtracker/library/released.py). A releasing series
+counts its episode rows that are out; a `finished` one counts its announced total when it is known,
+else its rows. Nothing about manual series changes those rules. Use `announced_total` for a series
+whose total is known in advance, and `seasons` for the episodes that are out now.
+
+## Refresh
+
+A manual series is never refreshed from providers. `POST /api/media/{id}/refresh` answers `409`;
+the bulk refresh and the scheduler skip it, and a direct call to the aggregation refresh is a
+no-op. Its episodes change only through the `PATCH` above.
+
+## Shared entries
+
+Like manual books, a hand-added series is a shared catalogue entry: **any signed-in user can edit
+it**, and every user who has it in a library sees the change. Check the title before adding one, and
+note that a duplicate is refused for any user.
+
+## Limits
+
+* Episodes are only added by the number of episodes, with no titles, air dates or durations.
+* Manual series are anime or series only. Manga and books have their own paths
+  ([Books](books.md#manual-books)).
