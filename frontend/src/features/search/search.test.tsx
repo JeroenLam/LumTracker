@@ -378,7 +378,10 @@ describe("add to library", () => {
     renderApp("/watch/search?q=frieren");
     expect(await screen.findByText("In library")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /Add/ }),
+      within(screen.getByRole("list", { name: "Search results" })).queryByRole(
+        "button",
+        { name: /Add/ },
+      ),
     ).not.toBeInTheDocument();
   });
 });

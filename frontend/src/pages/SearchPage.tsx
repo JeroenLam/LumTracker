@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PageTitle } from "@/components/PageTitle";
 import { useSearchParams } from "react-router-dom";
 import { CantFindBook } from "@/features/media/CantFindBook";
+import { CantFindSeries } from "@/features/media/CantFindSeries";
 import { MediaTypeTabs } from "@/features/search/MediaTypeTabs";
 import { SearchResults } from "@/features/search/SearchResults";
 import { useDebouncedValue } from "@/features/search/useDebouncedValue";
@@ -80,6 +81,9 @@ export function SearchPage() {
       <SearchResults q={urlQuery.trim()} type={type} />
       {module.id === "read" && urlQuery.trim() !== "" && (type === null || type === "book") && (
         <CantFindBook query={urlQuery.trim()} />
+      )}
+      {module.id === "watch" && urlQuery.trim() !== "" && (type === null || type === "anime" || type === "series") && (
+        <CantFindSeries query={urlQuery.trim()} initialType={type === "series" ? "series" : "anime"} />
       )}
     </section>
   );

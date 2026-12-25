@@ -80,7 +80,7 @@ export function isbnProblem(raw: string, length: 10 | 13): string | null {
 
 const LANGUAGE = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
 
-function isHttpUrl(raw: string): boolean {
+export function isHttpUrl(raw: string): boolean {
   try {
     const url = new URL(raw);
     return (url.protocol === "http:" || url.protocol === "https:") && url.hostname !== "";
