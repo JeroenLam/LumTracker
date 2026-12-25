@@ -27,6 +27,7 @@ Using LumTracker day to day.
 - [Calendar](calendar.md) and [Calendar UI](ui-calendar.md): what airs this week, and the iCalendar feed.
 - [Groups](groups.md) and [Franchises](franchise.md): combining seasons, movies and spin-offs.
 - [Movies and series](movies-series.md) and [Where to watch](streaming.md).
+- [Manual series](manual-series.md): an anime or series no provider lists (a fan edit), with its episodes added by hand.
 - [Automation](automation.md): rules that react to a new episode or chapter.
 - [Notifications](notifications.md): what is sent when something new appears.
 - [Stats](stats.md) and [Stats UI](ui-stats.md): how the figures are computed.

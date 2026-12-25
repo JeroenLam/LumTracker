@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Series and anime added by hand, the same way books are (issue #107, see `docs/manual-series.md`). `POST /api/media/manual/series` creates a manual anime or series (`source = manual`, never refreshed from providers) with an optional announced total, release status, year, description, cover and seasons (each season's episodes out, stored as released episode rows). A manual series with the same title and type (case-insensitive) is a `409` with the existing `media_id`; a failed cover is a warning. `PATCH /api/media/{id}/manual-series` sets the announced total (`null` for unknown), the release status or the episodes out per season, adds episodes but never removes them (`422`), and returns the media detail. The library counts the episodes out through the existing released rules. OpenAPI regenerated.
+
 ## [0.3.1] - 2026-12-17
 
 ### Added
