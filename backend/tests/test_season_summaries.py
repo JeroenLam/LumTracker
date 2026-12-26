@@ -84,6 +84,7 @@ def test_summary_counts_state_score_and_year(auth_client: TestClient) -> None:
         "state": "completed",
         "score": 85,
         "year": 2021,
+        "season_name": None,
     }
     assert got[1]["state"] in ("not_started", "watching") and got[1]["year"] == 2019
     assert got[0] == {
@@ -93,6 +94,7 @@ def test_summary_counts_state_score_and_year(auth_client: TestClient) -> None:
         "state": "not_started",
         "score": None,
         "year": 2020,
+        "season_name": None,
     }
 
 

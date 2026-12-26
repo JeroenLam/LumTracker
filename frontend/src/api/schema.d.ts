@@ -1752,6 +1752,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/media/{media_id}/season-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Season Names
+         * @description Set or clear the user's name of each listed season of an anime or series.
+         *
+         *     Any anime or series (provider or manual). A blank or ``null`` name clears it. Names only:
+         *     episodes are never changed. ``404`` for an unknown media, ``422`` for another media type or a
+         *     bad season number. ``season_names`` in the answer lists the names that are set.
+         */
+        put: operations["put_season_names_api_media__media_id__season_names_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/media/{media_id}/watch": {
         parameters: {
             query?: never;
@@ -4198,6 +4222,10 @@ export interface components {
             release_status: components["schemas"]["ReleaseStatus"];
             /** Season */
             season: string | null;
+            /** Season Names */
+            season_names?: {
+                [key: string]: string;
+            };
             /** Season Year */
             season_year: number | null;
             source: components["schemas"]["MediaSource"] | null;
@@ -5384,12 +5412,35 @@ export interface components {
         /**
          * SeasonIn
          * @description Episodes out for one season (season numbers start at 1; specials are not added here).
+         *
+         *     ``name`` is the season's optional name (an arc, say). Blank or ``null`` means no name. In a
+         *     PATCH, an omitted ``name`` leaves the stored name alone, and ``""`` or ``null`` clears it.
          */
         SeasonIn: {
             /** Episodes */
             episodes: number;
+            /** Name */
+            name?: string | null;
             /** Number */
             number: number;
+        };
+        /**
+         * SeasonNameIn
+         * @description One season's name. Blank or ``null`` clears the stored name.
+         */
+        SeasonNameIn: {
+            /** Name */
+            name?: string | null;
+            /** Number */
+            number: number;
+        };
+        /**
+         * SeasonNamesIn
+         * @description Body of ``PUT /api/media/{id}/season-names``: names only, never episodes.
+         */
+        SeasonNamesIn: {
+            /** Seasons */
+            seasons: components["schemas"]["SeasonNameIn"][];
         };
         /**
          * SeasonScoreIn
@@ -5430,6 +5481,11 @@ export interface components {
              * @description The user's season score, 0-100
              */
             score: number | null;
+            /**
+             * Season Name
+             * @description The season's name (manual series), or null
+             */
+            season_name?: string | null;
             /**
              * Season Number
              * @description 0 is the specials
@@ -9530,6 +9586,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_season_names_api_media__media_id__season_names_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeasonNamesIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

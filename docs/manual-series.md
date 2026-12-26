@@ -1,7 +1,7 @@
 # Manual series
 
 A series or anime that no provider lists can be added by hand. The typical case is a fan edit that
-keeps adding episodes, such as the One Pace fan edit of One Piece: no provider has it, and the
+keeps adding episodes, such as a fan edit that keeps adding episodes: no provider has it, and the
 number of episodes out grows over time. It is an ordinary `Media` (`anime` or `series`) with
 **`source = manual`** (`media.source`, `NULL` for everything the providers supplied). Its episodes
 are the same kind of rows a provider series has, so progress, the library and the calendar treat it
@@ -58,6 +58,28 @@ omitted field is left as it is:
 **Example.** A releasing series with two seasons of 8 and 21 episodes has 8 + 21 = 29 episodes out,
 so the library shows 29 released. A `PATCH` with `{"seasons": [{"number": 2, "episodes": 22}]}` adds
 one episode in season 2, and the library then shows 8 + 22 = 30.
+
+## Season names
+
+A season can have a name, such as an arc of a fan edit (a fan edit names its arcs, for example). Names
+are stored in `media_season` (migration `0023`), one optional row per named season, keyed by media.
+Renaming never changes an episode row.
+
+* **Hand-made series:** `POST /api/media/manual/series` takes an optional `name` per entry of
+  `seasons`, and `PATCH /api/media/{id}/manual-series` takes it per entry too. An omitted `name` in a
+  `PATCH` leaves the stored name alone; `""` or `null` clears it. Names are trimmed, and a blank name
+  stores nothing. A name is at most 256 characters (longer is `422`).
+* **Any anime or series** (provider or manual): `PUT /api/media/{id}/season-names` with
+  `{"seasons": [{"number": 1, "name": "First Season Name"}]}`. Only the listed seasons change, a blank or
+  `null` name clears it, and episodes are never touched. The answer is `200` with the media detail.
+  `404` for an unknown media, `422` for any other media type, a season number outside 1 to 99, a name
+  over 256 characters, or a season listed twice.
+* **Reading names:** the media detail returns `season_names`, a map of season number (as a string in
+  JSON) to name, listing only the seasons that have one. The library's per-season rows carry
+  `season_name`, the resolved name, or `null` when there is none.
+* **Precedence:** a source's own season name wins over the user's name, and the user's name wins over
+  "Season N". No provider stores season names yet, so today the user's name is the one shown. The
+  "Season N" fallback is for the app to show; the API returns `null` when neither name exists.
 
 ## Released counts
 

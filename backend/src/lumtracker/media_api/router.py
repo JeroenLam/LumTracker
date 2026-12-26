@@ -7,7 +7,7 @@ from typing import Annotated, Self
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -23,6 +23,7 @@ from lumtracker.media_api.manual_series import (
     create_manual_series,
     patch_manual_series,
 )
+from lumtracker.media_seasons import SeasonNamesIn, season_names_for, set_season_names
 from lumtracker.models import (
     CreatorKind,
     CreditRole,
@@ -139,9 +140,17 @@ class MediaDetailOut(BaseModel):
     relations: list[RelationOut]
     #: The signed-in user's library entry for this work, if any.
     library_entry_id: int | None
+    #: Season number to name, for the seasons that have one (``docs/manual-series.md``).
+    season_names: dict[int, str] = Field(default_factory=dict)
 
     @classmethod
-    def of(cls, m: Media, library_entry_id: int | None, language: TitleLanguage) -> Self:
+    def of(
+        cls,
+        m: Media,
+        library_entry_id: int | None,
+        language: TitleLanguage,
+        season_names: dict[int, str] | None = None,
+    ) -> Self:
         return cls(
             id=m.id,
             media_type=m.media_type,
@@ -213,6 +222,7 @@ class MediaDetailOut(BaseModel):
                 for r in m.relations
             ],
             library_entry_id=library_entry_id,
+            season_names=dict(season_names or {}),
         )
 
 
@@ -236,7 +246,8 @@ async def load_media_detail(
             LibraryEntry.user_id == user_id, LibraryEntry.media_id == media_id
         )
     )
-    return MediaDetailOut.of(media, entry_id, language)
+    names = await season_names_for(session, [media_id])
+    return MediaDetailOut.of(media, entry_id, language, names.get(media_id))
 
 
 @router.get("/{media_id}", response_model=MediaDetailOut)
@@ -286,6 +297,24 @@ async def create_manual_series_route(
     """
     images = request.app.state.images
     return await create_manual_series(session, images, body)
+
+
+@router.put("/{media_id}/season-names", response_model=MediaDetailOut)
+async def put_season_names(
+    media_id: int,
+    body: SeasonNamesIn,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(current_user)],
+    language: TitlePreference,
+) -> MediaDetailOut:
+    """Set or clear the user's name of each listed season of an anime or series.
+
+    Any anime or series (provider or manual). A blank or ``null`` name clears it. Names only:
+    episodes are never changed. ``404`` for an unknown media, ``422`` for another media type or a
+    bad season number. ``season_names`` in the answer lists the names that are set.
+    """
+    await set_season_names(session, media_id, body)
+    return await load_media_detail(session, media_id, user.id, language)
 
 
 @router.patch("/{media_id}/manual-series", response_model=MediaDetailOut)

@@ -5982,6 +5982,13 @@
             ],
             "title": "Season"
           },
+          "season_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Season Names",
+            "type": "object"
+          },
           "season_year": {
             "anyOf": [
               {
@@ -9585,13 +9592,25 @@
         "type": "string"
       },
       "SeasonIn": {
-        "description": "Episodes out for one season (season numbers start at 1; specials are not added here).",
+        "description": "Episodes out for one season (season numbers start at 1; specials are not added here).\n\n``name`` is the season's optional name (an arc, say). Blank or ``null`` means no name. In a\nPATCH, an omitted ``name`` leaves the stored name alone, and ``\"\"`` or ``null`` clears it.",
         "properties": {
           "episodes": {
             "maximum": 2000.0,
             "minimum": 1.0,
             "title": "Episodes",
             "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           },
           "number": {
             "maximum": 99.0,
@@ -9605,6 +9624,51 @@
           "episodes"
         ],
         "title": "SeasonIn",
+        "type": "object"
+      },
+      "SeasonNameIn": {
+        "description": "One season's name. Blank or ``null`` clears the stored name.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "number": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number"
+        ],
+        "title": "SeasonNameIn",
+        "type": "object"
+      },
+      "SeasonNamesIn": {
+        "description": "Body of ``PUT /api/media/{id}/season-names``: names only, never episodes.",
+        "properties": {
+          "seasons": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonNameIn"
+            },
+            "title": "Seasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "seasons"
+        ],
+        "title": "SeasonNamesIn",
         "type": "object"
       },
       "SeasonScoreIn": {
@@ -9671,6 +9735,18 @@
             ],
             "description": "The user's season score, 0-100",
             "title": "Score"
+          },
+          "season_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The season's name (manual series), or null",
+            "title": "Season Name"
           },
           "season_number": {
             "description": "0 is the specials",
@@ -17522,6 +17598,59 @@
         "summary": "Refresh Media",
         "tags": [
           "refresh"
+        ]
+      }
+    },
+    "/api/media/{media_id}/season-names": {
+      "put": {
+        "description": "Set or clear the user's name of each listed season of an anime or series.\n\nAny anime or series (provider or manual). A blank or ``null`` name clears it. Names only:\nepisodes are never changed. ``404`` for an unknown media, ``422`` for another media type or a\nbad season number. ``season_names`` in the answer lists the names that are set.",
+        "operationId": "put_season_names_api_media__media_id__season_names_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeasonNamesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Season Names",
+        "tags": [
+          "media"
         ]
       }
     },

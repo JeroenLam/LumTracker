@@ -133,6 +133,9 @@ class SeasonSummaryOut(BaseModel):
     state: service.SeasonState
     score: int | None = Field(description="The user's season score, 0-100")
     year: int | None = Field(description="Year of the earliest known release in the season")
+    season_name: str | None = Field(
+        default=None, description="The season's name (manual series), or null"
+    )
 
     @classmethod
     def of(cls, s: service.SeasonSummary) -> Self:
@@ -143,6 +146,7 @@ class SeasonSummaryOut(BaseModel):
             state=s.state,
             score=s.score,
             year=s.year,
+            season_name=s.season_name,
         )
 
 
