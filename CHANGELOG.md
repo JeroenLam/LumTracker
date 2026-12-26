@@ -7,11 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
 ### Added
 
 - Win-loss results page for the Games module at `/games/results` (linked from the game stats page). It has the same filters as the game stats page and shows only the wins, losses, draws and win rates: an overview, a table by game and a table against each player. See `docs/ui-stats.md`, section Win-loss results.
 - Series and anime added by hand, the same way books are (issue #107, see `docs/manual-series.md`). `POST /api/media/manual/series` creates a manual anime or series (`source = manual`, never refreshed from providers) with an optional announced total, release status, year, description, cover and seasons (each season's episodes out, stored as released episode rows). A manual series with the same title and type (case-insensitive) is a `409` with the existing `media_id`; a failed cover is a warning. `PATCH /api/media/{id}/manual-series` sets the announced total (`null` for unknown), the release status or the episodes out per season, adds episodes but never removes them (`422`), and returns the media detail. The library counts the episodes out through the existing released rules. OpenAPI regenerated.
 - Series and anime added by hand in the app (issue #108, see `docs/manual-series.md`, section In the app). On Watch search results (anime, series and all-types searches) a *Can't find it?* action opens a form prefilled with the search text: type, title, year, status, announced total, seasons (one `number: episodes` line each) and description and cover. A duplicate offers the existing entry. On a hand-made anime or series page an *Episodes* panel sets the announced total, the status and each season's episodes out, or adds a season; it sends only the changed values and shows the server's message when a count would go down. Frontend only; no endpoint changed.
+
+### Changed
+
+- The Docker image is built on Python 3.15 (`python:3.15-slim`, Dependabot #99). The backend still runs and is tested on Python 3.13 in CI.
+- Dependency updates: eslint 10.17.0, typescript-eslint 8.76.0, vite 8.4.5, `@types/react` 19.3.4, and the backend group (fastapi 0.168.4, apscheduler 3.11.4, mypy 2.5.0 and others). The mypy 2.5 errors that came with the update are fixed in the tests and in `home/service.py`, with no behaviour change.
+
+### Fixed
+
+- Search matches an AniList title and a MAL title for the same work as one result, through the shared MAL id and alternate titles.
 
 ## [0.3.1] - 2026-12-17
 
