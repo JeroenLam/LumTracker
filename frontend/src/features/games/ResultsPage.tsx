@@ -26,13 +26,7 @@ function Overview({ stats }: { stats: GameStatsOut }) {
       <Tile label="Draws">{t.my_draws}</Tile>
       <Tile
         label="Win rate"
-        sub={
-          t.my_win_rate === null ? (
-            "No decided plays"
-          ) : (
-            <RateText rate={t.my_win_rate} decided={n} label={` of ${n} decided`} />
-          )
-        }
+        sub={n === 0 ? "No decided plays" : `${n} decided ${n === 1 ? "play" : "plays"}`}
       >
         {t.my_win_rate === null ? "–" : <RateText rate={t.my_win_rate} decided={n} />}
       </Tile>
