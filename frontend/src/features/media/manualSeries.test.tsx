@@ -146,7 +146,7 @@ describe("validating the add form", () => {
 describe("Can't find it? on anime and series searches", () => {
   it("offers the action on a Watch anime search and prefills the title", async () => {
     const api = mockApi({ ...auth, "GET /api/search": ok(noResults) });
-    renderApp("/watch/search?q=One%20Pace&type=anime");
+    renderApp("/watch/search?q=Sample%20Series&type=anime");
     await userEvent.click(await screen.findByRole("button", { name: "Add a series manually" }));
     const form = await screen.findByRole("form", { name: "Add a series manually" });
     expect(within(form).getByLabelText(/Title/)).toHaveValue("Sample Series");
@@ -156,11 +156,11 @@ describe("Can't find it? on anime and series searches", () => {
 
   it("offers the action on an all-types Watch search and on the series tab", async () => {
     mockApi({ ...auth, "GET /api/search": ok(noResults) });
-    const first = renderApp("/watch/search?q=One%20Pace");
+    const first = renderApp("/watch/search?q=Sample%20Series");
     expect(await screen.findByRole("button", { name: "Add a series manually" })).toBeInTheDocument();
     first.unmount();
 
-    renderApp("/watch/search?q=One%20Pace&type=series");
+    renderApp("/watch/search?q=Sample%20Series&type=series");
     await userEvent.click(await screen.findByRole("button", { name: "Add a series manually" }));
     const form = await screen.findByRole("form", { name: "Add a series manually" });
     expect(within(form).getByLabelText("Type")).toHaveValue("series");
@@ -184,7 +184,7 @@ describe("Can't find it? on anime and series searches", () => {
 describe("adding a series by hand", () => {
   async function openForm(extra: Record<string, Mocked | ((req: Request) => Mocked)>) {
     const api = mockApi({ ...auth, "GET /api/search": ok(noResults), ...extra });
-    renderApp("/watch/search?q=One%20Pace&type=anime");
+    renderApp("/watch/search?q=Sample%20Series&type=anime");
     await userEvent.click(await screen.findByRole("button", { name: "Add a series manually" }));
     const form = await screen.findByRole("form", { name: "Add a series manually" });
     return { api, form };
@@ -245,7 +245,7 @@ describe("adding a series by hand", () => {
   it("shows the form full-screen on a phone", async () => {
     mockViewport({ narrow: true, touch: true });
     mockApi({ ...auth, "GET /api/search": ok(noResults) });
-    renderApp("/watch/search?q=One%20Pace&type=anime");
+    renderApp("/watch/search?q=Sample%20Series&type=anime");
     await userEvent.click(await screen.findByRole("button", { name: "Add a series manually" }));
     const dialog = await screen.findByRole("dialog", { name: "Add a series manually" });
     expect(within(dialog).getByLabelText(/Title/)).toHaveValue("Sample Series");
