@@ -30,9 +30,9 @@ SEASONS = [{"number": 1, "episodes": 8}, {"number": 2, "episodes": 21}]
 def series_body(**overrides: Any) -> dict[str, Any]:
     body: dict[str, Any] = {
         "media_type": "anime",
-        "title": "One Pace",
+        "title": "Sample Series",
         "year": 1999,
-        "description": "The One Piece fan edit.",
+        "description": "A sample fan edit.",
         "release_status": "releasing",
         "seasons": SEASONS,
     }
@@ -139,8 +139,8 @@ def test_create_with_seasons_stores_one_released_episode_per_row(manual_client: 
     assert item["source"] == "manual"
     assert item["media_type"] == "anime"
     assert item["release_status"] == "releasing"
-    assert item["title"] == "One Pace" and item["start_date"] == "1999-01-01"
-    assert item["description"] == "The One Piece fan edit."
+    assert item["title"] == "Sample Series" and item["start_date"] == "1999-01-01"
+    assert item["description"] == "A sample fan edit."
     assert item["unit_count"] is None  # no announced total: unknown, as for a fan edit
     assert item["library_entry_id"] is None
     assert item["images"] == [] and item["external_ids"] == []
@@ -199,7 +199,7 @@ def test_library_shows_the_episodes_out_as_the_total(manual_client: TestClient) 
 def test_duplicate_title_and_type_is_409_with_the_existing_id(manual_client: TestClient) -> None:
     c = manual_client
     first = create(c)
-    again = c.post("/api/media/manual/series", json=series_body(title="one PACE  "))
+    again = c.post("/api/media/manual/series", json=series_body(title="sample SERIES  "))
     assert again.status_code == 409, again.text
     assert again.json()["error"]["details"]["media_id"] == first
     # Refused requests create nothing.
@@ -225,7 +225,7 @@ def test_a_provider_series_with_the_same_title_is_not_a_duplicate(
         async with factory() as s:
             media = await s.get(Media, provider_id)
             assert media is not None
-            media.title = "One Pace"
+            media.title = "Sample Series"
             await s.commit()
 
     asyncio.run(rename())
@@ -499,3 +499,144 @@ def test_every_stored_unit_is_an_episode(manual_client: TestClient) -> None:
     c = manual_client
     media_id = create(c)
     assert {u["kind"] for u in detail(c, media_id)["units"]} == {UnitKind.EPISODE.value}
+
+
+# --- season names (issue #111) ----------------------------------------------------------
+
+
+def season_names(c: TestClient, media_id: int) -> dict[str, str]:
+    result: dict[str, str] = detail(c, media_id)["season_names"]
+    return result
+
+
+def patch_seasons(c: TestClient, media_id: int, seasons: list[dict[str, Any]]) -> Any:
+    return c.patch(f"/api/media/{media_id}/manual-series", json={"seasons": seasons})
+
+
+def test_create_with_names_stores_them_trimmed(manual_client: TestClient) -> None:
+    c = manual_client
+    media_id = create(
+        c,
+        seasons=[
+            {"number": 1, "episodes": 8, "name": "  First Season Name  "},
+            {"number": 2, "episodes": 21, "name": "Second Season Name"},
+        ],
+    )
+    assert season_names(c, media_id) == {"1": "First Season Name", "2": "Second Season Name"}
+    # Names never change the episode rows: 8 + 21 = 29 as before.
+    assert len(stored_units(c, media_id)) == 29
+
+
+def test_names_are_optional_and_blank_means_none(manual_client: TestClient) -> None:
+    c = manual_client
+    plain = create(c)
+    assert season_names(c, plain) == {}
+    assert detail(c, plain)["units"]  # the episodes are unaffected by having no names
+    blanks = create(
+        c,
+        title="Blank Names",
+        seasons=[
+            {"number": 1, "episodes": 2, "name": "   "},
+            {"number": 2, "episodes": 3, "name": ""},
+            {"number": 3, "episodes": 4, "name": None},
+        ],
+    )
+    assert season_names(c, blanks) == {}
+
+
+def test_a_name_over_256_characters_is_422(manual_client: TestClient) -> None:
+    c = manual_client
+    too_long = "x" * 257
+    r = c.post(
+        "/api/media/manual/series",
+        json=series_body(seasons=[{"number": 1, "episodes": 1, "name": too_long}]),
+    )
+    assert r.status_code == 422, r.text
+    # Nothing was created: the title is free for a valid request.
+    ok = c.post("/api/media/manual/series", json=series_body())
+    assert ok.status_code == 201, ok.text
+    exactly = "x" * 256
+    r = c.post(
+        "/api/media/manual/series",
+        json=series_body(title="Exact", seasons=[{"number": 1, "episodes": 1, "name": exactly}]),
+    )
+    assert r.status_code == 201, r.text
+    assert season_names(c, r.json()["id"]) == {"1": exactly}
+
+
+def test_patch_renames_a_season_and_keeps_its_episodes(manual_client: TestClient) -> None:
+    c = manual_client
+    media_id = create(
+        c,
+        seasons=[
+            {"number": 1, "episodes": 8, "name": "First Season Name"},
+            {"number": 2, "episodes": 21},
+        ],
+    )
+    before = stored_units(c, media_id)
+    r = patch_seasons(c, media_id, [{"number": 1, "episodes": 8, "name": "First Season Name (edit)"}])
+    assert r.status_code == 200, r.text
+    assert season_names(c, media_id) == {"1": "First Season Name (edit)"}
+    assert stored_units(c, media_id) == before  # no episode row was touched
+
+
+def test_patch_sets_a_name_on_a_season_without_one(manual_client: TestClient) -> None:
+    c = manual_client
+    media_id = create(c)
+    before = stored_units(c, media_id)
+    r = patch_seasons(c, media_id, [{"number": 2, "episodes": 21, "name": "Third Season Name"}])
+    assert r.status_code == 200, r.text
+    assert season_names(c, media_id) == {"2": "Third Season Name"}
+    assert stored_units(c, media_id) == before
+
+
+def test_patch_without_a_name_key_leaves_the_name(manual_client: TestClient) -> None:
+    c = manual_client
+    media_id = create(c, seasons=[{"number": 1, "episodes": 8, "name": "First Season Name"}])
+    r = patch_seasons(c, media_id, [{"number": 1, "episodes": 9}])
+    assert r.status_code == 200, r.text
+    assert episodes_by_season(c, media_id)[1] == [float(n) for n in range(1, 10)]
+    assert season_names(c, media_id) == {"1": "First Season Name"}
+
+
+def test_patch_empty_string_or_null_clears_a_name(manual_client: TestClient) -> None:
+    c = manual_client
+    media_id = create(
+        c,
+        seasons=[
+            {"number": 1, "episodes": 8, "name": "First Season Name"},
+            {"number": 2, "episodes": 21, "name": "Second Season Name"},
+        ],
+    )
+    before = stored_units(c, media_id)
+    r = patch_seasons(c, media_id, [{"number": 1, "episodes": 8, "name": ""}])
+    assert r.status_code == 200, r.text
+    assert season_names(c, media_id) == {"2": "Second Season Name"}
+    r = patch_seasons(c, media_id, [{"number": 2, "episodes": 21, "name": None}])
+    assert r.status_code == 200, r.text
+    assert season_names(c, media_id) == {}
+    assert stored_units(c, media_id) == before  # clearing a name keeps every episode
+
+
+def test_patch_blank_name_is_treated_as_clearing(manual_client: TestClient) -> None:
+    c = manual_client
+    media_id = create(c, seasons=[{"number": 1, "episodes": 8, "name": "First Season Name"}])
+    r = patch_seasons(c, media_id, [{"number": 1, "episodes": 8, "name": "   "}])
+    assert r.status_code == 200, r.text
+    assert season_names(c, media_id) == {}
+
+
+def test_refused_patch_leaves_names_alone(manual_client: TestClient) -> None:
+    c = manual_client
+    media_id = create(c, seasons=[{"number": 2, "episodes": 21, "name": "Second Season Name"}])
+    # A lower count is refused, so the rename in the same request must not happen either.
+    r = patch_seasons(c, media_id, [{"number": 2, "episodes": 5, "name": "Renamed"}])
+    assert r.status_code == 422, r.text
+    assert season_names(c, media_id) == {"2": "Second Season Name"}
+
+
+def test_patch_name_on_a_provider_series_is_422(manual_client: TestClient) -> None:
+    c = manual_client
+    provider_id = add_provider_media(c)
+    r = patch_seasons(c, provider_id, [{"number": 1, "episodes": 1, "name": "Arc"}])
+    assert r.status_code == 422, r.text

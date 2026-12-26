@@ -30,6 +30,7 @@ from lumtracker.library.released import (
     unit_rows_for,
     units_out_for,
 )
+from lumtracker.media_seasons import resolve_season_name, season_names_for
 from lumtracker.models import (
     Genre,
     LibraryEntry,
@@ -475,6 +476,8 @@ class SeasonSummary:
     state: SeasonState
     score: int | None
     year: int | None
+    #: The season's name (``media_season``), or ``None`` when it has none.
+    season_name: str | None = None
 
 
 def _season_state(completed: int, total: int) -> SeasonState:
@@ -525,6 +528,7 @@ async def season_summaries(
     seasonal = {m: seasons for m, seasons in per_season.items() if any(sn > 0 for sn in seasons)}
     if not seasonal:
         return {}
+    names = await season_names_for(session, seasonal.keys())
     done: dict[tuple[int, int], int] = {
         (entry_id, season): n
         for entry_id, season, n in await session.execute(
@@ -558,6 +562,8 @@ async def season_summaries(
                 state=_season_state(done.get((entry.id, sn), 0), total),
                 score=scores.get((entry.id, sn)),
                 year=year,
+                # No source season names are stored yet, so the user's name is the one shown.
+                season_name=resolve_season_name(None, names.get(entry.media_id, {}).get(sn)),
             )
             for sn, (total, year) in sorted(seasons.items(), key=lambda kv: (kv[0] == 0, kv[0]))
         ]

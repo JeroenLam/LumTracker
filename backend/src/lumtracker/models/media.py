@@ -296,6 +296,25 @@ class MediaUnit(Base):
     media: Mapped[Media] = relationship(back_populates="units")
 
 
+class MediaSeason(Base):
+    """An optional name for one season of a media item (``"Arc name"`` of a fan edit, issue #111).
+
+    Only seasons that have a name have a row. Episodes stay in ``media_unit``; renaming never
+    touches them. Keyed by media, so it works for any media, not only hand-made series.
+    """
+
+    __tablename__ = "media_season"
+    __table_args__ = (
+        UniqueConstraint("media_id", "season_number", name="uq_media_season_media_number"),
+        CheckConstraint("season_number >= 1", name="season_number_min"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    media_id: Mapped[int] = mapped_column(cascade_fk("media.id"), index=True)
+    season_number: Mapped[int] = mapped_column(Integer)
+    name: Mapped[str] = mapped_column(String(256))
+
+
 class MediaRelation(Base):
     """Directed relation between two media items (sequel, adaptation, ...)."""
 

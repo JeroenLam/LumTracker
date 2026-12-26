@@ -23,8 +23,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from lumtracker.aggregation.images import ImageCache
 from lumtracker.errors import error_response
 from lumtracker.media_api.manual import ManualMediaOut, cache_cover
+from lumtracker.media_seasons import (
+    MAX_SEASON_NAME,
+    MAX_SEASON_NUMBER,
+    apply_season_names,
+    clean_season_name,
+)
 from lumtracker.models import (
     Media,
+    MediaSeason,
     MediaSource,
     MediaType,
     MediaUnit,
@@ -35,15 +42,26 @@ from lumtracker.models.types import utcnow
 
 #: The media types a series can be added as.
 SERIES_TYPES = (MediaType.ANIME, MediaType.SERIES)
-MAX_SEASON_NUMBER = 99
 MAX_EPISODES = 2000
 
 
 class SeasonIn(BaseModel):
-    """Episodes out for one season (season numbers start at 1; specials are not added here)."""
+    """Episodes out for one season (season numbers start at 1; specials are not added here).
+
+    ``name`` is the season's optional name (an arc, say). Blank or ``null`` means no name. In a
+    PATCH, an omitted ``name`` leaves the stored name alone, and ``""`` or ``null`` clears it.
+    """
 
     number: int = Field(ge=1, le=MAX_SEASON_NUMBER)
     episodes: int = Field(ge=1, le=MAX_EPISODES)
+    name: str | None = Field(default=None, max_length=MAX_SEASON_NAME)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _name(cls, value: object) -> object:
+        if value is None or isinstance(value, str):
+            return clean_season_name(value)
+        return value
 
 
 def _unique_seasons(seasons: list[SeasonIn]) -> list[SeasonIn]:
@@ -215,6 +233,11 @@ async def create_manual_series(
     session.add(media)
     await session.flush()
     media_id = media.id
+    for season in body.seasons:
+        if season.name is not None:
+            session.add(
+                MediaSeason(media_id=media_id, season_number=season.number, name=season.name)
+            )
     await session.commit()
     return ManualMediaOut(
         id=media_id, media_type=body.media_type, title=body.title, warnings=warnings
@@ -263,4 +286,10 @@ async def patch_manual_series(
         # Numbers above the stored maximum only, so no row is ever written twice.
         for number in range(stored.get(season.number, 0) + 1, season.episodes + 1):
             session.add(_episode(media_id, season.number, number, now))
+    # Names never touch episode rows. Only a season whose ``name`` was sent is changed.
+    await apply_season_names(
+        session,
+        media_id,
+        [(s.number, s.name) for s in requested if "name" in s.model_fields_set],
+    )
     await session.commit()
