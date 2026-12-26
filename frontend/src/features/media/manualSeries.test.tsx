@@ -11,7 +11,7 @@ const auth = {
 const ok = (body: unknown): Mocked => ({ status: 200, body });
 const created = (id: number, warnings: string[] = []): Mocked => ({
   status: 201,
-  body: { id, media_type: "anime", title: "One Pace", warnings },
+  body: { id, media_type: "anime", title: "Sample Series", warnings },
 });
 const duplicate = (mediaId: number): Mocked => ({
   status: 409,
@@ -20,11 +20,11 @@ const duplicate = (mediaId: number): Mocked => ({
       code: "conflict",
       message: "A manual series with this title already exists",
       request_id: null,
-      details: { media_id: mediaId, title: "One Pace" },
+      details: { media_id: mediaId, title: "Sample Series" },
     },
   },
 });
-const noResults = { query: "One Pace", results: [], message: null, providers: [] };
+const noResults = { query: "Sample Series", results: [], message: null, providers: [] };
 
 /** A hand-made series as `GET /api/media/:id` answers it. */
 function manualSeries(over: Record<string, unknown> = {}) {
@@ -33,8 +33,8 @@ function manualSeries(over: Record<string, unknown> = {}) {
     media_type: "anime",
     format: null,
     release_status: "releasing",
-    title: "One Pace",
-    original_title: "One Pace",
+    title: "Sample Series",
+    original_title: "Sample Series",
     description: null,
     start_date: "2012-01-01",
     end_date: null,
@@ -98,7 +98,7 @@ describe("validating the add form", () => {
   it("builds the request body from the form", () => {
     const checked = validateManualSeries({
       ...EMPTY_MANUAL_SERIES,
-      title: "  One Pace ",
+      title: "  Sample Series ",
       year: "2012",
       status: "releasing",
       announcedTotal: "",
@@ -109,7 +109,7 @@ describe("validating the add form", () => {
     expect(checked.errors).toBeNull();
     expect(checked.body).toEqual({
       media_type: "anime",
-      title: "One Pace",
+      title: "Sample Series",
       year: 2012,
       description: null,
       cover_url: "https://covers.example.org/one-pace.jpg",
@@ -146,21 +146,21 @@ describe("validating the add form", () => {
 describe("Can't find it? on anime and series searches", () => {
   it("offers the action on a Watch anime search and prefills the title", async () => {
     const api = mockApi({ ...auth, "GET /api/search": ok(noResults) });
-    renderApp("/watch/search?q=One%20Pace&type=anime");
+    renderApp("/watch/search?q=Sample%20Series&type=anime");
     await userEvent.click(await screen.findByRole("button", { name: "Add a series manually" }));
     const form = await screen.findByRole("form", { name: "Add a series manually" });
-    expect(within(form).getByLabelText(/Title/)).toHaveValue("One Pace");
+    expect(within(form).getByLabelText(/Title/)).toHaveValue("Sample Series");
     expect(within(form).getByLabelText("Type")).toHaveValue("anime");
     expect(api.calls.some((c) => c.key === "POST /api/media/manual/series")).toBe(false);
   });
 
   it("offers the action on an all-types Watch search and on the series tab", async () => {
     mockApi({ ...auth, "GET /api/search": ok(noResults) });
-    const first = renderApp("/watch/search?q=One%20Pace");
+    const first = renderApp("/watch/search?q=Sample%20Series");
     expect(await screen.findByRole("button", { name: "Add a series manually" })).toBeInTheDocument();
     first.unmount();
 
-    renderApp("/watch/search?q=One%20Pace&type=series");
+    renderApp("/watch/search?q=Sample%20Series&type=series");
     await userEvent.click(await screen.findByRole("button", { name: "Add a series manually" }));
     const form = await screen.findByRole("form", { name: "Add a series manually" });
     expect(within(form).getByLabelText("Type")).toHaveValue("series");
@@ -184,7 +184,7 @@ describe("Can't find it? on anime and series searches", () => {
 describe("adding a series by hand", () => {
   async function openForm(extra: Record<string, Mocked | ((req: Request) => Mocked)>) {
     const api = mockApi({ ...auth, "GET /api/search": ok(noResults), ...extra });
-    renderApp("/watch/search?q=One%20Pace&type=anime");
+    renderApp("/watch/search?q=Sample%20Series&type=anime");
     await userEvent.click(await screen.findByRole("button", { name: "Add a series manually" }));
     const form = await screen.findByRole("form", { name: "Add a series manually" });
     return { api, form };
@@ -217,13 +217,13 @@ describe("adding a series by hand", () => {
     await userEvent.type(within(form).getByLabelText("Seasons"), "1: 8{enter}2: 21{enter}3: 10");
     await userEvent.click(within(form).getByRole("button", { name: "Add series" }));
 
-    expect(await screen.findByRole("heading", { level: 1, name: "One Pace" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Sample Series" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Series added. Add it to your library to track its episodes.");
     expect(screen.getByText(/the series was created without it/)).toBeInTheDocument();
     const post = api.calls.find((c) => c.key === "POST /api/media/manual/series");
     expect(post?.body).toMatchObject({
       media_type: "anime",
-      title: "One Pace",
+      title: "Sample Series",
       release_status: "releasing",
       announced_total: null,
       seasons: [
@@ -245,9 +245,9 @@ describe("adding a series by hand", () => {
   it("shows the form full-screen on a phone", async () => {
     mockViewport({ narrow: true, touch: true });
     mockApi({ ...auth, "GET /api/search": ok(noResults) });
-    renderApp("/watch/search?q=One%20Pace&type=anime");
+    renderApp("/watch/search?q=Sample%20Series&type=anime");
     await userEvent.click(await screen.findByRole("button", { name: "Add a series manually" }));
     const dialog = await screen.findByRole("dialog", { name: "Add a series manually" });
-    expect(within(dialog).getByLabelText(/Title/)).toHaveValue("One Pace");
+    expect(within(dialog).getByLabelText(/Title/)).toHaveValue("Sample Series");
   });
 });
