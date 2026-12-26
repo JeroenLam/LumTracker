@@ -480,6 +480,7 @@ export function setup(
   placements?: Mocked | ((req: Request) => Mocked),
   matrix: Mocked | ((req: Request) => Mocked) = { status: 200, body: rivalries() },
   ratings: Mocked | ((req: Request) => Mocked) = { status: 200, body: ratingsOut() },
+  overall: Mocked | ((req: Request) => Mocked) = { status: 200, body: overallOut() },
 ) {
   const urls: URL[] = [];
   const handler = (req: Request): Mocked => {
@@ -499,6 +500,7 @@ export function setup(
       body: { items: [playerRow(1, "admin", true), playerRow(2, "Ann"), playerRow(3, "Bob")] },
     },
     "GET /api/games/ratings": ratings,
+    "GET /api/games/stats/overall": overall,
     // Placements of every player the stats mock lists: Ann's, and an empty one for the others.
     ...Object.fromEntries(
       [1, 2, 3, 4, 5].map((id) => [
@@ -526,3 +528,52 @@ export const firstCol = (table: HTMLElement) =>
     .getAllByRole("rowheader")
     .map((h) => h.textContent ?? "")
     .filter((t) => !t.startsWith("Games with"));
+
+/** One row of `GET /api/games/stats/overall`; `favourite_game` and the figures default to a player with plays. */
+export const overallRow = (player_id: number, name: string, over: Record<string, unknown> = {}) => ({
+  player_id,
+  name,
+  is_me: false,
+  archived: false,
+  plays: 0,
+  wins: 0,
+  losses: 0,
+  draws: 0,
+  win_rate: null,
+  average_position_8: null,
+  favourite_game: null,
+  ...over,
+});
+
+/** Sample of `GET /api/games/stats/overall`: the server order (plays, then name). Neutral names only. */
+export const overallOut = (over: Record<string, unknown> = {}) => ({
+  filters: { year: null, game_id: null, group_id: null, kind: null, include_archived: true },
+  has_me: true,
+  players: [
+    overallRow(1, "admin", {
+      is_me: true,
+      plays: 12,
+      wins: 5,
+      losses: 2,
+      draws: 2,
+      win_rate: 0.5556,
+      average_position_8: 2.1,
+      favourite_game: { game_id: 10, name: "Azul", plays: 9 },
+    }),
+    overallRow(2, "Ann", {
+      plays: 10,
+      wins: 1,
+      losses: 3,
+      draws: 2,
+      win_rate: 0.1667,
+      average_position_8: 4.25,
+      favourite_game: { game_id: 10, name: "Azul", plays: 8 },
+    }),
+    // Three plays with no decided result and no play with an order: the win rate and position are dashes.
+    overallRow(3, "Bob", {
+      plays: 3,
+      favourite_game: { game_id: 12, name: "Pandemic", plays: 3 },
+    }),
+  ],
+  ...over,
+});

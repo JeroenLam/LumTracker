@@ -12,7 +12,7 @@ function tabs() {
 }
 
 describe("stats tab bar", () => {
-  it("has the three stats pages, with My stats current on the main page", async () => {
+  it("has the four stats pages, with My stats current on the main page", async () => {
     setup();
     renderApp("/games/stats");
     await screen.findByRole("table", { name: "Head to head" });
@@ -20,6 +20,7 @@ describe("stats tab bar", () => {
       ["My stats", "/games/stats", "page"],
       ["Game stats", "/games/stats/games", null],
       ["Player stats", "/games/stats/players", null],
+      ["Overall", "/games/stats/overall", null],
     ]);
   });
 
