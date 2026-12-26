@@ -18,7 +18,7 @@ The statistics are split over pages under `/games/stats`. Every page has the sam
 | My stats | `/games/stats` | Your totals and record (wins, losses, draws, win rate), head to head, groups, activity |
 | Game stats | `/games/stats/games` | The figures per game (select a game to filter), who beats whom, ratings |
 | Player stats | `/games/stats/players` | Every player in the filtered plays: plays, wins, losses, draws, win rate, average rank and score. A name opens `/games/players/:id/stats` |
-| Overall | `/games/stats/overall` | Not in this release. Planned with issue #113 (`GET /api/games/stats/overall`) |
+| Overall | `/games/stats/overall` | Every player in the filtered plays: plays, wins, losses, draws, win rate, average finishing position out of 8 and favourite game. Column headers sort. Reads `GET /api/games/stats/overall` (see All players) |
 
 `/games/results` (the former win-loss summary) redirects to My stats with its filters. An old
 `/games/stats?player=ID` link redirects to that player's page.
