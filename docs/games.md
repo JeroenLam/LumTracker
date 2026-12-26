@@ -219,31 +219,35 @@ Home, Games, Players and Log play are mobile tabs):
 | `/games/library` | Games grid: search, sort (name, last played, most played, year), kind filter (`?kind=`), archived toggle, pagination (24), kind badge, play count, last played, my wins; *Add game* |
 | `/games/:id` | Kind badge, details, BGG link, play history, Log a play (game preselected), edit, archive/unarchive, refresh from BGG, delete (disabled with an explanation once the game has plays) |
 | `/games/players` | "Me" first; add, rename, colour, archive/unarchive, merge dialog, delete (only without plays). "Me" has no archive, merge or delete controls. Below them, the *Groups* section: add, rename, colour, archive and delete play groups (delete says that the plays are kept) |
-| `/games/stats` | [Game stats page](#game-stats-page): win/loss figures against you, per game, activity, head to head |
+| `/games/stats` | [My stats](#game-stats-page): your totals and record, head to head, groups, activity |
+| `/games/stats/games` | [Game stats](#game-stats-page): per game, who beats whom, ratings |
+| `/games/stats/players` | [Player stats list](#game-stats-page): every player's figures, each name opens their page |
+| `/games/results` | Redirects to `/games/stats` (the win-loss summary now lives on My stats) |
 | `/games/players/:id/stats` | [Player stats page](#player-stats-page): one player's record, per game and versus you |
 | `/games/plays/new`, `/games/plays/:id/edit` | The play form (`?game=` and `?player=` preselect). A *Group* select (none by default; a new play starts in the group of the last play saved in this browser, when that group is not archived) |
 
 ### Game stats page
 
-`/games/stats` (`features/games/GamesStatsPage.tsx`, nav entry *Stats*, under *More* on mobile) shows
-`GET /api/games/stats` with `include_archived=true`. Filters live in the URL: `?year=` (Period, the
-API's `available_years` plus *All time*), `?kind=` (Kind, *All kinds* by default; the Game picker then
-lists only games of that kind), `?group=` (Group, the active play groups and *All groups* by default;
-an archived group is listed only when the URL selects it) and `?game=`. *Clear filters* resets them.
-With no group chosen, a *Groups* table (plays, wins, losses, draws and win rate per group, with the
-other filters applied) sits after head to head; selecting a group there sets `?group=`.
+The stats pages are under `/games/stats`, one tab each (see [games-stats.md](games-stats.md#pages)). The
+nav entry *Stats* opens **My stats** (`features/games/GamesStatsPage.tsx`, under *More* on mobile). The
+tab bar (`StatsFrame.tsx`) goes to **Game stats** (`GameStatsPage.tsx`) and **Player stats**
+(`PlayerStatsListPage.tsx`). Every page reads the same `GET /api/games/stats` with `include_archived=true`.
+Filters live in the URL: `?year=` (Period, the API's `available_years` plus *All time*), `?kind=` (Kind,
+*All kinds* by default; the Game picker then lists only games of that kind), `?group=` (Group, the active
+play groups and *All groups* by default; an archived group is listed only when the URL selects it) and
+`?game=`. *Clear filters* resets them.
 
-Sections: overview cards (plays, hours as `3h 15m`, my W-L-D with the win rate or a dash, cooperative
-record, most played game, undecided plays with an explanation); **Head to head** (one row per
-opponent: plays together, me - them - draws with "neither" in a tooltip, my and their win rate, a
-two-sided rate bar with text alternative, signed current streak in words and best streaks,
-cooperative record kept apart, last played; sortable by plays, win rates and last played, default
-plays descending; a row expands to the per-game split `games[]`; a *Player stats* link opens that
-opponent's [player stats page](#player-stats-page) with the year, group, kind and game filters
-carried over); **By game** (sortable, a game name sets `?game=`); **Activity** (plays per month with a
-year, per year otherwise, most played games, frequent opponents). With no plays the page invites you
-to log the first one; without a "me" player it says so and hides the personal figures. In mobile mode
-tables become stacked cards with a *Sort by* select and 2.75rem controls.
+My stats: overview cards (plays, hours as `3h 15m`, my W-L-D with the win rate or a dash, cooperative
+record, most played game, undecided plays with an explanation); **Head to head** (one row per opponent:
+plays together, me - them - draws with "neither" in a tooltip, my and their win rate, a two-sided rate bar
+with text alternative, signed current streak and best streaks, cooperative record kept apart, last played;
+sortable, a row expands to the per-game split; a *Player stats* link opens that opponent's player page with
+the filters carried over); **Groups** (hidden while a group is selected; a group name sets `?group=`);
+**Activity** (plays per month with a year, per year otherwise, most played games, frequent opponents). With
+no plays the page invites you to log the first one; without a "me" player it says so and hides the personal
+figures. Game stats: **By game** (sortable, a game name sets `?game=`), **Who beats whom** and **Ratings**.
+Player stats: one row per player, sortable; in mobile mode the tables become stacked cards with a *Sort by*
+select and 2.75rem controls.
 
 An old `/games/stats?player=ID` link (the former opponent filter) redirects to
 `/games/players/ID/stats`, keeping the other filters.

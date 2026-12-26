@@ -114,7 +114,7 @@ describe("games stats page", () => {
 
   it("lists the games, sorts them and filters by a clicked game via ?game=", async () => {
     const urls = setup();
-    const { router } = renderApp("/games/stats");
+    const { router } = renderApp("/games/stats/games");
     const table = await screen.findByRole("table", { name: "Stats per game" });
     expect(firstCol(table)).toEqual(["Azul", "Pandemic", "Brass"]);
     const azul = within(table).getByRole("button", { name: "Show stats for Azul only" }).closest("tr")!;

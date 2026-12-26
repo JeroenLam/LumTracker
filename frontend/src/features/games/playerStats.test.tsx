@@ -137,13 +137,19 @@ describe("player stats page", () => {
     expect(last(urls).searchParams.get("player_id")).toBe("2");
   });
 
-  it("links back to the game stats with the filters kept", async () => {
+  it("shows the tab bar with the player list current and the filters kept on every tab", async () => {
     setup({ status: 200, body: annPayload() });
     renderApp(`${PLAYER_PAGE}?year=2025&game=10&group=1&kind=board`);
     await screen.findByRole("heading", { name: "Player stats: Ann" });
-    expect(screen.getByRole("link", { name: "← Game stats" })).toHaveAttribute(
+    const tabs = screen.getByRole("navigation", { name: "Stats pages" });
+    expect(within(tabs).getByRole("link", { name: "Player stats" })).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: "My stats" })).toHaveAttribute(
       "href",
       "/games/stats?year=2025&game=10&group=1&kind=board",
+    );
+    expect(within(tabs).getByRole("link", { name: "Game stats" })).toHaveAttribute(
+      "href",
+      "/games/stats/games?year=2025&game=10&group=1&kind=board",
     );
   });
 
@@ -175,7 +181,7 @@ describe("player stats page", () => {
     });
     renderApp(PLAYER_PAGE);
     expect(await screen.findByText("Ann is not in any play yet.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to game stats" })).toHaveAttribute("href", "/games/stats");
+    expect(screen.getByRole("link", { name: "Back to player stats" })).toHaveAttribute("href", "/games/stats/players");
   });
 
   it("shows your own record without a versus-me section", async () => {
@@ -197,11 +203,11 @@ describe("player stats page", () => {
     expect(within(azul).getAllByRole("cell")[1]).toHaveTextContent("4");
   });
 
-  it("sends a bad player id back to the game stats", async () => {
+  it("sends a bad player id back to the player list", async () => {
     setup();
     const { router } = renderApp("/games/players/abc/stats");
-    await screen.findByRole("heading", { name: "Game stats" });
-    expect(router.state.location.pathname).toBe("/games/stats");
+    await screen.findByRole("heading", { name: "Player stats" });
+    expect(router.state.location.pathname).toBe("/games/stats/players");
   });
 
   it("shows the per-game table as stacked cards on a phone", async () => {

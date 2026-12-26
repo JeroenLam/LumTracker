@@ -14,8 +14,9 @@ import { AutomationPage } from "@/pages/AutomationPage";
 import { CalendarPage } from "@/pages/CalendarPage";
 import { GamePage } from "@/features/games/GamePage";
 import { GamesHomePage } from "@/features/games/GamesHomePage";
-import { GamesStatsRoute } from "@/features/games/GamesStatsPage";
-import { ResultsPage } from "@/features/games/ResultsPage";
+import { GamesStatsRoute, ResultsRedirect } from "@/features/games/GamesStatsPage";
+import { GameStatsPage } from "@/features/games/GameStatsPage";
+import { PlayerStatsListPage } from "@/features/games/PlayerStatsListPage";
 import { PlayerStatsRoute } from "@/features/games/PlayerStatsPage";
 import { GamesLibraryPage } from "@/features/games/GamesLibraryPage";
 import { PlayersPage } from "@/features/games/PlayersPage";
@@ -59,7 +60,9 @@ const gamesRoutes: RouteObject[] = [
   { path: "library", element: <GamesLibraryPage /> },
   { path: "players", element: <PlayersPage /> },
   { path: "stats", element: <GamesStatsRoute /> },
-  { path: "results", element: <ResultsPage /> },
+  { path: "stats/games", element: <GameStatsPage /> },
+  { path: "stats/players", element: <PlayerStatsListPage /> },
+  { path: "results", element: <ResultsRedirect /> },
   { path: "players/:id/stats", element: <PlayerStatsRoute /> },
   { path: "plays/new", element: <PlayFormPage /> },
   { path: "plays/:id/edit", element: <PlayFormPage /> },

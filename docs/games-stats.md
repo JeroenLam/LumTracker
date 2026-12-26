@@ -8,6 +8,21 @@ the number of SQL statements does not grow with the history.
 
 The UI is described in [games.md](games.md#game-stats-page) (game stats) and [games.md](games.md#player-stats-page) (one player, `player_id`).
 
+## Pages
+
+The statistics are split over pages under `/games/stats`. Every page has the same tab bar and filter bar
+(`?year=`, `?game=`, `?group=`, `?kind=`); switching tab keeps the filters in the URL.
+
+| Page | Route | Shows |
+|---|---|---|
+| My stats | `/games/stats` | Your totals and record (wins, losses, draws, win rate), head to head, groups, activity |
+| Game stats | `/games/stats/games` | The figures per game (select a game to filter), who beats whom, ratings |
+| Player stats | `/games/stats/players` | Every player in the filtered plays: plays, wins, losses, draws, win rate, average rank and score. A name opens `/games/players/:id/stats` |
+| Overall | `/games/stats/overall` | Not in this release. Planned with issue #113 (`GET /api/games/stats/overall`) |
+
+`/games/results` (the former win-loss summary) redirects to My stats with its filters. An old
+`/games/stats?player=ID` link redirects to that player's page.
+
 ## Query
 
 | Parameter | Meaning |

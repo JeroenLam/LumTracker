@@ -1,8 +1,8 @@
 # Stats UI
 
-This page describes the Watch and Read stats. The Games module has two stats pages of its own, the game
-stats page at `/games/stats` (overview, per game, activity, head to head) and the player stats page at
-`/games/players/:id/stats` (one player's record, per game and versus you). See
+This page describes the Watch and Read stats. The Games module has its own stats pages under `/games/stats`
+(My stats, Game stats and Player stats, with a tab bar), and the player page at `/games/players/:id/stats`
+(one player's record, per game and versus you). See
 [games.md](games.md#game-stats-page) and [games.md](games.md#player-stats-page). They reuse the chart
 components in `charts.tsx` and the `formatMinutes` formatter (hours are converted to minutes).
 
@@ -39,16 +39,10 @@ Pages `/watch/stats` and `/read/stats` (`src/pages/StatsPage.tsx`, feature code 
 
 ## Win-loss results
 
-`/games/results` (linked as *Win-loss summary* from the game stats page) shows only the figures a
-player asks for most: wins, losses, draws and win rates. It takes the same filters as the game stats
-page (year, game, group and kind, in the URL), read from the same `GET /api/games/stats` response.
-
-- An overview of your wins, losses, draws and overall win rate.
-- *By game*: your wins, losses, draws and win rate in each game.
-- *Against each player*: your wins, their wins, draws and your win rate against each opponent.
-
-Nothing else is shown (no hours, activity, rivalries or ratings). Win rates on fewer than 5 decided
-plays are marked "few plays", as on the other pages, and undecided plays stay out of every figure.
+The win-loss summary is part of **My stats** (`/games/stats`): your wins, losses, draws and win rate in the
+overview, and your record against each opponent in the head to head table. The old `/games/results` page
+redirects there with its filters. Win rates on fewer than 5 decided plays are marked "few plays", and
+undecided plays stay out of every figure.
 
 ## Games stats UI
 

@@ -22,7 +22,7 @@ function cellAt(table: HTMLElement, row: string, col: string): HTMLElement {
 describe("who beats whom matrix", () => {
   it("renders an accessible table with rows beating columns", async () => {
     setup();
-    renderApp("/games/stats");
+    renderApp("/games/stats/games");
     const table = await screen.findByRole("table", { name: "Who beats whom" });
     expect(table.parentElement).toHaveClass("overflow-x-auto");
     // The corner, then one column per player; the application user is "(you)".
@@ -50,7 +50,7 @@ describe("who beats whom matrix", () => {
   it("marks only the pairs with fewer than 5 decided plays", async () => {
     // Every pair is below 5 decided plays in the history, so all six ordered pairs are marked.
     setup();
-    renderApp("/games/stats");
+    renderApp("/games/stats/games");
     const table = await screen.findByRole("table", { name: "Who beats whom" });
     expect(within(table).getAllByText("few plays")).toHaveLength(6);
   });
@@ -61,7 +61,7 @@ describe("who beats whom matrix", () => {
       status: 200,
       body: withCell(rivalries(), rivalryCell(1, 3, 3, 1, 1, 0)),
     });
-    renderApp("/games/stats");
+    renderApp("/games/stats/games");
     const table = await screen.findByRole("table", { name: "Who beats whom" });
     expect(within(cellAt(table, "admin (you)", "Bob")).queryByText("few plays")).toBeNull();
     expect(within(cellAt(table, "Bob", "admin (you)")).getByText("few plays")).toBeInTheDocument();
@@ -70,7 +70,7 @@ describe("who beats whom matrix", () => {
 
   it("lists the closest rivalries as text, most plays first", async () => {
     setup();
-    renderApp("/games/stats");
+    renderApp("/games/stats/games");
     const list = await screen.findByRole("list", { name: "Closest rivalries" });
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(3);
@@ -88,7 +88,7 @@ describe("who beats whom matrix", () => {
       seen.push(new URL(req.url));
       return { status: 200, body: rivalries() };
     });
-    renderApp("/games/stats?year=2026&game=10&group=1&kind=board");
+    renderApp("/games/stats/games?year=2026&game=10&group=1&kind=board");
     await screen.findByRole("table", { name: "Who beats whom" });
     const url = seen[seen.length - 1]!;
     expect(url.searchParams.get("year")).toBe("2026");
@@ -99,10 +99,9 @@ describe("who beats whom matrix", () => {
 
   it("keeps the rest of the page when the matrix fails", async () => {
     setup(undefined, undefined, { status: 500, body: { error: { code: "x", message: "matrix broke" } } });
-    renderApp("/games/stats");
+    renderApp("/games/stats/games");
     expect(await screen.findByRole("alert")).toHaveTextContent("matrix broke");
-    expect(screen.getByLabelText("Overview")).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: "Head to head" })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Stats per game" })).toBeInTheDocument();
   });
 
   it("says so when there are fewer than two players", async () => {
@@ -110,7 +109,7 @@ describe("who beats whom matrix", () => {
       status: 200,
       body: rivalries({ players: [RIVALRY_PLAYERS[1]], cells: [], top_rivalries: [] }),
     });
-    renderApp("/games/stats");
+    renderApp("/games/stats/games");
     expect(await screen.findByText("Two or more players are needed for a rivalry.")).toBeInTheDocument();
     expect(screen.queryByRole("table", { name: "Who beats whom" })).toBeNull();
   });
@@ -118,7 +117,7 @@ describe("who beats whom matrix", () => {
   it("renders the matrix at a phone width too", async () => {
     mockViewport({ narrow: true, touch: true });
     setup();
-    renderApp("/games/stats");
+    renderApp("/games/stats/games");
     expect(await screen.findByRole("table", { name: "Who beats whom" })).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Closest rivalries" })).toBeInTheDocument();
   });

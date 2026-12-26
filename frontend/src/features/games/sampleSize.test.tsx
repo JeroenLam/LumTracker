@@ -93,7 +93,7 @@ describe("low-sample win rates on the game stats page", () => {
         ],
       }),
     });
-    renderApp("/games/stats");
+    renderApp("/games/stats/games");
     const table = await screen.findByRole("table", { name: "Stats per game" });
     const azul = within(table).getByRole("button", { name: "Show stats for Azul only" }).closest("tr")!;
     expect(within(azul).getByText(MARK)).toBeInTheDocument(); // 4 decided
