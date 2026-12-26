@@ -1,6 +1,6 @@
 [project]
 name = "lumtracker"
-version = "0.4.0"
+version = "0.4.1"
 description = "Self-hosted tracker for anime, manga, books, movies, series and board games"
 requires-python = ">=3.13"
 dependencies = [

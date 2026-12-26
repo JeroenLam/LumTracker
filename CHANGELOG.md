@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-26
+
 ### Added
 
 - Season names (issue #111, see `docs/manual-series.md`, section Season names). A season can carry an optional name, such as an arc of a fan edit. Migration `0023` adds `media_season`. `POST /api/media/manual/series` and `PATCH /api/media/{id}/manual-series` accept `name` per season (a blank or `null` name clears it on a PATCH). `PUT /api/media/{id}/season-names` names the seasons of any anime or series, provider or manual, and never changes episodes. The media detail returns `season_names`, and the library's per-season rows return `season_name` (the resolved name, or `null`). The source's name wins over the user's when one is ever stored.
