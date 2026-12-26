@@ -702,6 +702,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games/stats/overall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overall Stats Route
+         * @description Per-player wins, losses, draws, average position and favourite game; docs/games-stats.md.
+         */
+        get: operations["overall_stats_route_api_games_stats_overall_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games/{game_id}": {
         parameters: {
             query?: never;
@@ -3135,6 +3155,18 @@ export interface components {
             url: string | null;
         };
         /**
+         * FavouriteGame
+         * @description The game a player has played most in the filter (ties: name, then game id).
+         */
+        FavouriteGame: {
+            /** Game Id */
+            game_id: number;
+            /** Name */
+            name: string;
+            /** Plays */
+            plays: number;
+        };
+        /**
          * FeedCreated
          * @description Response that creates or rotates the token: the only time the URL is revealed.
          */
@@ -4438,6 +4470,41 @@ export interface components {
         OrderBody: {
             /** Entry Ids */
             entry_ids: number[];
+        };
+        /**
+         * OverallPlayerStats
+         * @description One player's figures over every play they took part in (``GET /api/games/stats/overall``).
+         */
+        OverallPlayerStats: {
+            /** Archived */
+            archived: boolean;
+            /** Average Position 8 */
+            average_position_8: number | null;
+            /** Draws */
+            draws: number;
+            favourite_game: components["schemas"]["FavouriteGame"] | null;
+            /** Is Me */
+            is_me: boolean;
+            /** Losses */
+            losses: number;
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: number;
+            /** Plays */
+            plays: number;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Wins */
+            wins: number;
+        };
+        /** OverallStatsOut */
+        OverallStatsOut: {
+            filters: components["schemas"]["StatsFilters"];
+            /** Has Me */
+            has_me: boolean;
+            /** Players */
+            players: components["schemas"]["OverallPlayerStats"][];
         };
         /**
          * Page
@@ -7587,6 +7654,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GamesStatsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overall_stats_route_api_games_stats_overall_get: {
+        parameters: {
+            query?: {
+                /** @description Calendar year (UTC). */
+                year?: number | null;
+                /** @description Only plays of this game. */
+                game_id?: number | null;
+                /** @description Include archived games and players (default true). */
+                include_archived?: boolean;
+                /** @description Only plays of this play group (404 if not yours). Omit for all plays. */
+                group_id?: number | null;
+                /** @description Only plays of games of this kind (board, video, web, other). */
+                kind?: ("board" | "video" | "web" | "other") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverallStatsOut"];
                 };
             };
             /** @description Validation Error */
