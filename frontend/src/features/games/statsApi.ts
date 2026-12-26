@@ -17,6 +17,9 @@ export type RatingsOut = Schema["RatingsOut"];
 export type PlayerRating = Schema["PlayerRating"];
 export type RatingRow = Schema["RatingRow"];
 export type GameRating = Schema["GameRating"];
+export type OverallOut = Schema["OverallStatsOut"];
+export type OverallRow = Schema["OverallPlayerStats"];
+export type FavouriteGame = Schema["FavouriteGame"];
 
 export interface StatsFilter {
   year?: number;
@@ -50,6 +53,26 @@ export function useGameStats(f: StatsFilter) {
               kind: f.kind,
               include_archived: true,
             },
+          },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * `GET /api/games/stats/overall`: one row per player with a play in the filter (wins, losses, draws, the
+ * average finishing position out of 8 and the favourite game). Takes the stats filters but no `player_id`;
+ * archived games and players are always included, as on the other pages (see `docs/games-stats.md`, All players).
+ */
+export function useOverallStats(f: Omit<StatsFilter, "playerId">) {
+  return useQuery({
+    queryKey: [...GAMES_KEY, "overall", f.year ?? "all", f.gameId ?? "any", f.groupId ?? "any", f.kind ?? "any"],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/games/stats/overall", {
+          params: {
+            query: { year: f.year, game_id: f.gameId, group_id: f.groupId, kind: f.kind, include_archived: true },
           },
         }),
       ),

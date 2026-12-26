@@ -11,12 +11,13 @@ import { primary, secondary } from "./ui";
 import type { StatsView } from "./useStatsView";
 
 /** The stats pages. `players` is the player list and also a player's own page. */
-export type StatsTab = "mine" | "games" | "players";
+export type StatsTab = "mine" | "games" | "players" | "overall";
 
 const TABS: { id: StatsTab; label: string; path: string }[] = [
   { id: "mine", label: "My stats", path: "/stats" },
   { id: "games", label: "Game stats", path: "/stats/games" },
   { id: "players", label: "Player stats", path: "/stats/players" },
+  { id: "overall", label: "Overall", path: "/stats/overall" },
 ];
 
 /** The tab bar of the stats pages. It keeps the filters of the URL and wraps on a narrow screen. */
@@ -71,25 +72,29 @@ export function NoPlays({ filtered, onClear }: { filtered: boolean; onClear: () 
 
 /**
  * The frame of every stats page: the title, the tab bar, the filter bar, then the page body. The
- * body gets the loaded stats; a loading or failed request is shown in its place.
+ * body gets the loaded stats; a loading or failed request is shown in its place. A page that loads
+ * its own request (not the game stats of the view) passes it as `query`.
  */
-export function StatsFrame({
+export function StatsFrame<T = GameStatsOut>({
   title,
   current,
   view,
+  query,
   children,
 }: {
   title: string;
   current: StatsTab;
   view: StatsView;
-  children: (stats: GameStatsOut) => ReactNode;
+  query?: { data?: T; isError: boolean; error: unknown };
+  children: (stats: T) => ReactNode;
 }) {
-  const { sp, f, filtered, query, stats, years, games, groups, setParam, clear } = view;
+  const { sp, f, filtered, years, games, groups, setParam, clear } = view;
+  const source = query ?? (view.query as { data?: T; isError: boolean; error: unknown });
   let body: ReactNode;
-  if (!stats) {
-    body = query.isError ? <ErrorMessage error={query.error} /> : <Spinner label={`Loading ${title.toLowerCase()}`} />;
+  if (!source.data) {
+    body = source.isError ? <ErrorMessage error={source.error} /> : <Spinner label={`Loading ${title.toLowerCase()}`} />;
   } else {
-    body = children(stats);
+    body = children(source.data);
   }
   return (
     <section className="space-y-4">

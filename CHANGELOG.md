@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Overall statistics page (issue #115, see `docs/games-stats.md`, section All players). The new **Overall** tab (`/games/stats/overall`) shows every player with their plays, wins, losses, draws, win rate, average finishing position out of 8 (two decimals, a dash when there is no order) and favourite game. The filters stay in the URL when switching tabs, and the column headers sort the table. Frontend only; no endpoint changed.
 - All-players statistics (issue #113, see `docs/games-stats.md`, section All players). `GET /api/games/stats/overall` takes the same filters as `GET /api/games/stats` (except `player_id`) and returns `players` (one row per player with a play in the filter: `plays`, `wins`, `losses`, `draws`, `win_rate`, `average_position_8` on an 8-player scale, and `favourite_game`) plus `filters` and `has_me`. OpenAPI regenerated.
 
 ### Changed

@@ -16,6 +16,7 @@ import { GamePage } from "@/features/games/GamePage";
 import { GamesHomePage } from "@/features/games/GamesHomePage";
 import { GamesStatsRoute, ResultsRedirect } from "@/features/games/GamesStatsPage";
 import { GameStatsPage } from "@/features/games/GameStatsPage";
+import { OverallStatsPage } from "@/features/games/OverallStatsPage";
 import { PlayerStatsListPage } from "@/features/games/PlayerStatsListPage";
 import { PlayerStatsRoute } from "@/features/games/PlayerStatsPage";
 import { GamesLibraryPage } from "@/features/games/GamesLibraryPage";
@@ -62,6 +63,7 @@ const gamesRoutes: RouteObject[] = [
   { path: "stats", element: <GamesStatsRoute /> },
   { path: "stats/games", element: <GameStatsPage /> },
   { path: "stats/players", element: <PlayerStatsListPage /> },
+  { path: "stats/overall", element: <OverallStatsPage /> },
   { path: "results", element: <ResultsRedirect /> },
   { path: "players/:id/stats", element: <PlayerStatsRoute /> },
   { path: "plays/new", element: <PlayFormPage /> },
