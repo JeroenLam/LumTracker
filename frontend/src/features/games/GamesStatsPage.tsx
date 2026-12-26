@@ -234,6 +234,11 @@ export function GamesStatsPage() {
   return (
     <section className="space-y-4">
       <PageTitle>Game stats</PageTitle>
+      <p className="text-sm">
+        <Link to={`${mp("/results")}${carriedSearch(sp)}`} className="font-medium text-brand-700 underline dark:text-brand-500">
+          Win-loss summary
+        </Link>
+      </p>
       <StatsFilters
         values={f}
         years={years}

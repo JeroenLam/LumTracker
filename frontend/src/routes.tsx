@@ -15,6 +15,7 @@ import { CalendarPage } from "@/pages/CalendarPage";
 import { GamePage } from "@/features/games/GamePage";
 import { GamesHomePage } from "@/features/games/GamesHomePage";
 import { GamesStatsRoute } from "@/features/games/GamesStatsPage";
+import { ResultsPage } from "@/features/games/ResultsPage";
 import { PlayerStatsRoute } from "@/features/games/PlayerStatsPage";
 import { GamesLibraryPage } from "@/features/games/GamesLibraryPage";
 import { PlayersPage } from "@/features/games/PlayersPage";
@@ -58,6 +59,7 @@ const gamesRoutes: RouteObject[] = [
   { path: "library", element: <GamesLibraryPage /> },
   { path: "players", element: <PlayersPage /> },
   { path: "stats", element: <GamesStatsRoute /> },
+  { path: "results", element: <ResultsPage /> },
   { path: "players/:id/stats", element: <PlayerStatsRoute /> },
   { path: "plays/new", element: <PlayFormPage /> },
   { path: "plays/:id/edit", element: <PlayFormPage /> },

@@ -37,6 +37,19 @@ Pages `/watch/stats` and `/read/stats` (`src/pages/StatsPage.tsx`, feature code 
 * An empty library (or a year with nothing tracked) shows an explanatory message instead of
   charts; a chart with no data says so.
 
+## Win-loss results
+
+`/games/results` (linked as *Win-loss summary* from the game stats page) shows only the figures a
+player asks for most: wins, losses, draws and win rates. It takes the same filters as the game stats
+page (year, game, group and kind, in the URL), read from the same `GET /api/games/stats` response.
+
+- An overview of your wins, losses, draws and overall win rate.
+- *By game*: your wins, losses, draws and win rate in each game.
+- *Against each player*: your wins, their wins, draws and your win rate against each opponent.
+
+Nothing else is shown (no hours, activity, rivalries or ratings). Win rates on fewer than 5 decided
+plays are marked "few plays", as on the other pages, and undecided plays stay out of every figure.
+
 ## Games stats UI
 
 Win rates on fewer than 5 decided plays are muted and marked with the text *few plays*, with a tooltip
