@@ -574,7 +574,9 @@ def test_patch_renames_a_season_and_keeps_its_episodes(manual_client: TestClient
         ],
     )
     before = stored_units(c, media_id)
-    r = patch_seasons(c, media_id, [{"number": 1, "episodes": 8, "name": "First Season Name (edit)"}])
+    r = patch_seasons(
+        c, media_id, [{"number": 1, "episodes": 8, "name": "First Season Name (edit)"}]
+    )
     assert r.status_code == 200, r.text
     assert season_names(c, media_id) == {"1": "First Season Name (edit)"}
     assert stored_units(c, media_id) == before  # no episode row was touched

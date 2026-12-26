@@ -86,7 +86,9 @@ def test_put_names_a_manual_series_and_renames_without_touching_episodes(
     c = manual_client
     media_id = create(c, seasons=[{"number": 1, "episodes": 8}, {"number": 2, "episodes": 21}])
     before = stored_units(c, media_id)
-    r = put_names(c, media_id, [{"number": 1, "name": "First Season Name"}, {"number": 2, "name": "X"}])
+    r = put_names(
+        c, media_id, [{"number": 1, "name": "First Season Name"}, {"number": 2, "name": "X"}]
+    )
     assert r.status_code == 200, r.text
     r = put_names(c, media_id, [{"number": 2, "name": "Second Season Name"}])
     assert r.status_code == 200, r.text
