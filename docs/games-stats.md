@@ -114,6 +114,47 @@ ignores `group_id`, so the groups stay side by side while one of them is selecte
 are not in `groups` (they only appear in the all-groups figures), so the groups add up to the
 all-groups plays minus the untagged ones. No definition in this document changed for play groups.
 
+## All players
+
+`GET /api/games/stats/overall` gives one row per player for the all-players page: wins, losses,
+draws, average finishing position and favourite game. Code: `lumtracker/games/overall_stats.py`
+(logic) and `stats_schemas.py` (`OverallStatsOut`). It loads the plays once (`stats.load_plays`)
+and reuses the outcome tally of `GET /api/games/stats` and the placement rule of
+[Placement](#placement), so the number of statements does not grow with the number of players.
+
+### Query
+
+| Parameter | Meaning |
+|---|---|
+| `year` | Calendar year (UTC, 1900-2200). Omit for all time |
+| `game_id` | Only plays of this game (404 if it is not yours) |
+| `group_id` | Only plays of this play group (404 if it is not yours). Omit for all plays |
+| `kind` | Only plays of games of this kind (422 for any other value). Omit for all kinds |
+| `include_archived` | Include archived games and players (default `true`). `false` drops their plays and rows |
+
+There is no `player_id`: every player with a play in the filter is listed. `filters` echoes the
+parameters, with `player_id` always `null`. `has_me` says whether the user has a "me" player.
+
+### Figures
+
+Each row in `players` (one per player with at least one play in the filter):
+
+- `player_id`, `name`, `is_me`, `archived`.
+- `plays`: every play the player took part in, cooperative and undecided ones included.
+- `wins`, `losses`, `draws` and `win_rate`: the same outcomes as `PlayerStats` in
+  `GET /api/games/stats` (the same `Record` logic). `win_rate` is wins over decided plays and
+  `null` when there is none.
+- `average_position_8`: the mean position on an 8-player scale, 1.0 for first and 8.0 for last,
+  rounded to 2 decimals. For each play with a known order (the placement rule, see
+  [Placement](#placement)): `position8 = 1 + 7 * normalised`, where `normalised = (p - 1) / (n - 1)`,
+  `p` the player's position and `n` the number of participants. Cooperative plays, solo plays and
+  plays with no order are skipped, as in placement. The scale is fixed at 8 whatever the table size,
+  so a 2-player win is also 1.0. `null` when no play is used.
+- `favourite_game`: `{game_id, name, plays}` for the game the player has played most in the filter.
+  Ties go to the name (case-insensitive), then the lower game id. `null` when there are no plays.
+
+Rows are sorted by `plays` descending, then by name (case-insensitive), then by player id.
+
 ## Rivalries
 
 `GET /api/games/rivalries` is the who-beats-whom matrix: for every pair of players, how often each one

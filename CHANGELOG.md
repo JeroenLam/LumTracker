@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- All-players statistics (issue #113, see `docs/games-stats.md`, section All players). `GET /api/games/stats/overall` takes the same filters as `GET /api/games/stats` (except `player_id`) and returns `players` (one row per player with a play in the filter: `plays`, `wins`, `losses`, `draws`, `win_rate`, `average_position_8` on an 8-player scale, and `favourite_game`) plus `filters` and `has_me`. OpenAPI regenerated.
+
 ## [0.4.1] - 2026-12-26
 
 ### Added
