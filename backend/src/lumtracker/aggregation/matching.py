@@ -304,13 +304,32 @@ def prepare_book_hits(query: str, hits: Sequence[SearchResult]) -> list[SearchRe
     return out
 
 
+def _all_titles(hit: SearchResult) -> list[str]:
+    """The hit's main title plus its alternate titles, without duplicates."""
+    return list(dict.fromkeys([hit.title, *(t.title for t in hit.titles)]))
+
+
+def _refs(hit: SearchResult) -> set[tuple[str, str]]:
+    """The hit's own id and cross references as ``(namespace, id)`` pairs."""
+    refs = {(canonical_namespace(hit.provider), hit.external_id)}
+    refs.update((canonical_namespace(ns), str(v)) for ns, v in hit.cross_references.items())
+    return refs
+
+
+def _shares_reference(a: SearchResult, b: SearchResult) -> bool:
+    """True when both hits carry the same id in one namespace (e.g. AniList's ``idMal``)."""
+    return a.media_type is b.media_type and bool(_refs(a) & _refs(b))
+
+
 def _same_hit(a: SearchResult, b: SearchResult, threshold: float) -> bool:
     """Books use ISBN and author rules; every other media type the title/year/format rules."""
     if a.media_type is MediaType.BOOK and b.media_type is MediaType.BOOK:
         return books_match(a, b, threshold=threshold)
+    if _shares_reference(a, b):
+        return True
     return is_plausible_match(
-        [a.title],
-        [b.title],
+        _all_titles(a),
+        _all_titles(b),
         a_year=a.year,
         b_year=b.year,
         a_format=a.format,

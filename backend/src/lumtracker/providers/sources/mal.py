@@ -320,6 +320,7 @@ class MALProvider(MetadataProvider):
             cover_url=_cover(node),
             description=clean_synopsis(node.get("synopsis")),
             url=f"{SITE_URL}/{_slug(media_type)}/{mal_id}",
+            cross_references={"mal": mal_id},
         )
 
     # -- discovery -------------------------------------------------------------------
