@@ -229,7 +229,7 @@ def detail_id(c: TestClient, title: str) -> int:
 
     async def run() -> int:
         async with factory() as s:
-            media_id: int = await s.scalar(select(Media.id).where(Media.title == title))  # type: ignore[assignment]
+            media_id: int = await s.scalar(select(Media.id).where(Media.title == title))
             return media_id
 
     result: int = c.portal.call(run)  # type: ignore[union-attr]
