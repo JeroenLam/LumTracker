@@ -108,7 +108,7 @@ describe("player rating section", () => {
 describe("game ratings section", () => {
   it("ranks everyone in the filtered plays by rating, highest first, unrated players last", async () => {
     setup();
-    renderApp("/games/stats");
+    renderApp("/games/stats/games");
     const sec = await section("Ratings");
     const table = within(sec).getByRole("table", { name: "Player ratings" });
     expect(firstCol(table)).toEqual(["Ann", "admin", "Bob"]);
@@ -126,7 +126,7 @@ describe("game ratings section", () => {
       seen.push(new URL(req.url));
       return { status: 200, body: ratingsOut() };
     });
-    renderApp("/games/stats?year=2026&kind=board");
+    renderApp("/games/stats/games?year=2026&kind=board");
     await section("Ratings");
     const url = last(seen);
     expect(url.searchParams.get("year")).toBe("2026");
@@ -139,7 +139,7 @@ describe("game ratings section", () => {
       status: 200,
       body: ratingsOut({ players: [], by_game: [], plays_used: 0 }),
     });
-    renderApp("/games/stats");
+    renderApp("/games/stats/games");
     const sec = await section("Ratings");
     expect(sec.textContent).toContain("No plays match these filters.");
   });
