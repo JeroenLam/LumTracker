@@ -50,7 +50,10 @@ def post(c: TestClient, path: str, body: dict[str, Any]) -> dict[str, Any]:
 
 
 def me(c: TestClient) -> dict[str, Any]:
-    return next(p for p in c.get("/api/games/players").json()["items"] if p["is_me"])
+    found: dict[str, Any] = next(
+        p for p in c.get("/api/games/players").json()["items"] if p["is_me"]
+    )
+    return found
 
 
 def populate(c: TestClient) -> None:
@@ -328,7 +331,10 @@ def test_conflict_policies(auth_client: TestClient, bob: TestClient) -> None:
     bob.patch(f"/api/games/plays/{first['id']}", json={"location": None, "notes": "local"})
 
     def azul_now() -> dict[str, Any]:
-        return next(g for g in bob.get("/api/games").json()["items"] if g["name"] == "Azul")
+        found: dict[str, Any] = next(
+            g for g in bob.get("/api/games").json()["items"] if g["name"] == "Azul"
+        )
+        return found
 
     def play_now() -> dict[str, Any]:
         out: dict[str, Any] = bob.get(f"/api/games/plays/{first['id']}").json()

@@ -103,7 +103,8 @@ def w(auth_client: TestClient) -> World:
 
 
 def h2h(s: dict[str, Any], name: str) -> dict[str, Any]:
-    return next(h for h in s["head_to_head"] if h["name"] == name)
+    found: dict[str, Any] = next(h for h in s["head_to_head"] if h["name"] == name)
+    return found
 
 
 def test_totals(w: World) -> None:

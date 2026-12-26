@@ -131,7 +131,7 @@ def _entry_units(user_id: int) -> Select[Any]:
     )
 
 
-def _stats_select(user_id: int, now: datetime) -> Select[Any]:
+def _stats_select(user_id: int, now: datetime) -> Select[int, int, Any, Any, Any]:
     out = _is_out(now)
     marked = UnitProgress.unit_id.is_not(None)
 

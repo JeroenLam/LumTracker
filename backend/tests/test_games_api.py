@@ -84,7 +84,10 @@ def player(c: TestClient, name: str) -> dict[str, Any]:
 
 
 def me(c: TestClient) -> dict[str, Any]:
-    return next(p for p in c.get("/api/games/players").json()["items"] if p["is_me"])
+    found: dict[str, Any] = next(
+        p for p in c.get("/api/games/players").json()["items"] if p["is_me"]
+    )
+    return found
 
 
 def play(c: TestClient, game_id: int, results: list[dict[str, Any]], **kw: Any) -> dict[str, Any]:

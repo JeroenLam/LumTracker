@@ -46,7 +46,10 @@ def player(c: TestClient, name: str) -> dict[str, Any]:
 
 
 def me(c: TestClient) -> dict[str, Any]:
-    return next(p for p in c.get("/api/games/players").json()["items"] if p["is_me"])
+    found: dict[str, Any] = next(
+        p for p in c.get("/api/games/players").json()["items"] if p["is_me"]
+    )
+    return found
 
 
 def play(c: TestClient, game_id: int, results: list[dict[str, Any]], **kw: Any) -> dict[str, Any]:
@@ -301,7 +304,8 @@ def world(auth_client: TestClient) -> World:
 
 
 def h2h(s: dict[str, Any], pid: int) -> dict[str, Any]:
-    return next(h for h in s["head_to_head"] if h["player_id"] == pid)
+    found: dict[str, Any] = next(h for h in s["head_to_head"] if h["player_id"] == pid)
+    return found
 
 
 def test_all_groups_view_is_unchanged_and_counts_every_play(world: World) -> None:
