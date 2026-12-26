@@ -2789,6 +2789,30 @@
         "title": "ExternalIdOut",
         "type": "object"
       },
+      "FavouriteGame": {
+        "description": "The game a player has played most in the filter (ties: name, then game id).",
+        "properties": {
+          "game_id": {
+            "title": "Game Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "game_id",
+          "name",
+          "plays"
+        ],
+        "title": "FavouriteGame",
+        "type": "object"
+      },
       "FeedCreated": {
         "description": "Response that creates or rotates the token: the only time the URL is revealed.",
         "properties": {
@@ -6695,6 +6719,115 @@
           "entry_ids"
         ],
         "title": "OrderBody",
+        "type": "object"
+      },
+      "OverallPlayerStats": {
+        "description": "One player's figures over every play they took part in (``GET /api/games/stats/overall``).",
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "average_position_8": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Position 8"
+          },
+          "draws": {
+            "title": "Draws",
+            "type": "integer"
+          },
+          "favourite_game": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FavouriteGame"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_me": {
+            "title": "Is Me",
+            "type": "boolean"
+          },
+          "losses": {
+            "title": "Losses",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "is_me",
+          "archived",
+          "plays",
+          "wins",
+          "losses",
+          "draws",
+          "win_rate",
+          "average_position_8",
+          "favourite_game"
+        ],
+        "title": "OverallPlayerStats",
+        "type": "object"
+      },
+      "OverallStatsOut": {
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/StatsFilters"
+          },
+          "has_me": {
+            "title": "Has Me",
+            "type": "boolean"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/OverallPlayerStats"
+            },
+            "title": "Players",
+            "type": "array"
+          }
+        },
+        "required": [
+          "filters",
+          "has_me",
+          "players"
+        ],
+        "title": "OverallStatsOut",
         "type": "object"
       },
       "Page": {
@@ -14229,6 +14362,132 @@
           }
         },
         "summary": "Stats",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/games/stats/overall": {
+      "get": {
+        "description": "Per-player wins, losses, draws, average position and favourite game; docs/games-stats.md.",
+        "operationId": "overall_stats_route_api_games_stats_overall_get",
+        "parameters": [
+          {
+            "description": "Calendar year (UTC).",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2200,
+                  "minimum": 1900,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Calendar year (UTC).",
+              "title": "Year"
+            }
+          },
+          {
+            "description": "Only plays of this game.",
+            "in": "query",
+            "name": "game_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of this game.",
+              "title": "Game Id"
+            }
+          },
+          {
+            "description": "Include archived games and players (default true).",
+            "in": "query",
+            "name": "include_archived",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Include archived games and players (default true).",
+              "title": "Include Archived",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Only plays of this play group (404 if not yours). Omit for all plays.",
+            "in": "query",
+            "name": "group_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of this play group (404 if not yours). Omit for all plays.",
+              "title": "Group Id"
+            }
+          },
+          {
+            "description": "Only plays of games of this kind (board, video, web, other).",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "board",
+                    "video",
+                    "web",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of games of this kind (board, video, web, other).",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverallStatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Overall Stats Route",
         "tags": [
           "games"
         ]

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- All-players statistics (issue #113, see `docs/games-stats.md`, section All players). `GET /api/games/stats/overall` takes the same filters as `GET /api/games/stats` (except `player_id`) and returns `players` (one row per player with a play in the filter: `plays`, `wins`, `losses`, `draws`, `win_rate`, `average_position_8` on an 8-player scale, and `favourite_game`) plus `filters` and `has_me`. OpenAPI regenerated.
+
 ### Changed
 
 - The Games statistics are split into separate pages with a tab bar on each (issue #114, see `docs/games-stats.md`, section Pages): **My stats** (`/games/stats`: totals, record, head to head, groups, activity), **Game stats** (`/games/stats/games`: by game, who beats whom, ratings) and **Player stats** (`/games/stats/players`: every player's figures, each name opens that player's page). The filters stay in the URL when switching tabs. The Overall page is not in this release. `/games/results` redirects to `/games/stats`; the old `/games/stats?player=` link still redirects to the player page.

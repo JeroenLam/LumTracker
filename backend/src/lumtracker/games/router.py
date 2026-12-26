@@ -22,6 +22,7 @@ from lumtracker.db import get_session
 from lumtracker.errors import error_response
 from lumtracker.games import service
 from lumtracker.games.bgg import BggClient, GameDetails, get_bgg_client
+from lumtracker.games.overall_stats import overall_stats
 from lumtracker.games.placement import placements
 from lumtracker.games.placement_schemas import PlacementOut
 from lumtracker.games.rating_schemas import RatingsOut
@@ -62,7 +63,7 @@ from lumtracker.games.schemas import (
 )
 from lumtracker.games.service import GamesError, ResultInput
 from lumtracker.games.stats import games_stats
-from lumtracker.games.stats_schemas import GamesStatsOut
+from lumtracker.games.stats_schemas import GamesStatsOut, OverallStatsOut
 from lumtracker.models import Game, Play, Player, PlayGroup, PlayResult, User
 from lumtracker.providers import (
     NotFound,
@@ -542,6 +543,40 @@ async def stats(
         year=year,
         game_id=game_id,
         player_id=player_id,
+        include_archived=include_archived,
+        group_id=group_id,
+        kind=kind,
+    )
+
+
+@router.get("/stats/overall", response_model=OverallStatsOut)
+async def overall_stats_route(
+    session: DbSession,
+    user: CurrentUser,
+    year: Annotated[int | None, Query(ge=1900, le=2200, description="Calendar year (UTC).")] = None,
+    game_id: Annotated[int | None, Query(description="Only plays of this game.")] = None,
+    include_archived: Annotated[
+        bool, Query(description="Include archived games and players (default true).")
+    ] = True,
+    group_id: Annotated[
+        int | None,
+        Query(description="Only plays of this play group (404 if not yours). Omit for all plays."),
+    ] = None,
+    kind: Annotated[
+        GameKind | None,
+        Query(description="Only plays of games of this kind (board, video, web, other)."),
+    ] = None,
+) -> OverallStatsOut:
+    """Per-player wins, losses, draws, average position and favourite game; docs/games-stats.md."""
+    if game_id is not None:
+        await _owned_game(session, user, game_id)
+    if group_id is not None:
+        await _owned_group(session, user, group_id)
+    return await overall_stats(
+        session,
+        user.id,
+        year=year,
+        game_id=game_id,
         include_archived=include_archived,
         group_id=group_id,
         kind=kind,

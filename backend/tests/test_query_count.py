@@ -230,6 +230,7 @@ def test_games_listings_query_count_is_flat(auth_client: TestClient) -> None:
         "/api/games/players",
         "/api/games/plays?limit=50",
         "/api/games/1/plays?limit=50",
+        "/api/games/stats/overall",
     ]
     populate_games(auth_client, games=3)
     few = [statements_for(auth_client, p) for p in paths]
