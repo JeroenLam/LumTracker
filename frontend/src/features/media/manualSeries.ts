@@ -1,5 +1,6 @@
 import type { Schema } from "@/api/client";
 import { isHttpUrl } from "./manualBook";
+import { storedSeasonName } from "./units";
 
 export type SeriesMediaType = "anime" | "series";
 export type SeriesStatus = Schema["ReleaseStatus"];
@@ -11,7 +12,7 @@ export interface ManualSeriesFields {
   year: string;
   status: SeriesStatus;
   announcedTotal: string;
-  seasons: string; // one line per season: `number: episodes`
+  seasons: string; // one line per season: `number [name]: episodes`
   description: string;
   coverUrl: string;
 }
@@ -45,11 +46,23 @@ export const MAX_EPISODES = 2000;
 export interface SeasonLine {
   number: number;
   episodes: number;
+  /** The season's name, when the line gives one. */
+  name?: string;
 }
 
+/** The longest season name the server stores (`MAX_SEASON_NAME` in `media_seasons.py`). */
+export const MAX_SEASON_NAME = 256;
+
 /**
- * Parse the seasons text: one `number: episodes` per line, blank lines ignored. Returns the first
- * problem as a message that names the line, or `null` when every line is valid.
+ * One season line: the number, an optional name, a colon and the episodes out, such as
+ * `1 First Season Name: 8`. `1: 8` has no name. The name is everything between the number and
+ * the last colon, so it may contain colons itself.
+ */
+const SEASON_LINE = /^(\d+)(?:\s+(.*?))?\s*:\s*(\d+)$/;
+
+/**
+ * Parse the seasons text: one `number [name]: episodes` per line, blank lines ignored. Returns the
+ * first problem as a message that names the line, or `null` when every line is valid.
  */
 export function parseSeasons(text: string): { seasons: SeasonLine[]; error: string | null } {
   const seasons: SeasonLine[] = [];
@@ -58,23 +71,30 @@ export function parseSeasons(text: string): { seasons: SeasonLine[]; error: stri
     const line = raw.trim();
     if (line === "") continue;
     const at = `Line ${i + 1}`;
-    const m = /^(\d+)\s*:\s*(\d+)$/.exec(line);
+    const m = SEASON_LINE.exec(line);
     if (!m) {
-      return { seasons: [], error: `${at} must be a season number, a colon and the episodes out, such as 1: 8.` };
+      return {
+        seasons: [],
+        error: `${at} must be a season number, an optional name, a colon and the episodes out, such as 1 First Season Name: 8 or 1: 8.`,
+      };
     }
     const number = Number(m[1]);
-    const episodes = Number(m[2]);
+    const name = (m[2] ?? "").trim();
+    const episodes = Number(m[3]);
     if (number < 1 || number > MAX_SEASON_NUMBER) {
       return { seasons: [], error: `${at}: the season number must be from 1 to ${MAX_SEASON_NUMBER}.` };
     }
     if (episodes < 1 || episodes > MAX_EPISODES) {
       return { seasons: [], error: `${at}: the episodes out must be from 1 to ${MAX_EPISODES}.` };
     }
+    if (name.length > MAX_SEASON_NAME) {
+      return { seasons: [], error: `${at}: the season name can be at most ${MAX_SEASON_NAME} characters.` };
+    }
     if (seen.has(number)) {
       return { seasons: [], error: `${at}: season ${number} is listed twice.` };
     }
     seen.add(number);
-    seasons.push({ number, episodes });
+    seasons.push(name ? { number, episodes, name } : { number, episodes });
   }
   return { seasons, error: null };
 }
@@ -151,25 +171,37 @@ export interface EpisodeFields {
   announcedTotal: string;
   status: string;
   seasons: Record<number, string>;
+  /** Each season's name as typed; blank means no name. */
+  names: Record<number, string>;
   newSeasonNumber: string;
   newSeasonEpisodes: string;
+  newSeasonName: string;
 }
 
-export type EpisodeErrors = Partial<Record<"announcedTotal" | "newSeasonNumber" | "newSeasonEpisodes" | `season-${number}`, string>>;
+export type EpisodeErrors = Partial<
+  Record<"announcedTotal" | "newSeasonNumber" | "newSeasonEpisodes" | "newSeasonName", string> &
+    Record<`season-${number}` | `name-${number}`, string>
+>;
 
 /** The form as the media has it now. */
 export function episodeFields(
-  media: { unit_count: number | null; release_status: string },
+  media: { unit_count: number | null; release_status: string; season_names?: Record<string, string> },
   out: Map<number, number>,
 ): EpisodeFields {
   const seasons: Record<number, string> = {};
-  for (const [n, count] of out) seasons[n] = String(count);
+  const names: Record<number, string> = {};
+  for (const [n, count] of out) {
+    seasons[n] = String(count);
+    names[n] = storedSeasonName(media.season_names, n) ?? "";
+  }
   return {
     announcedTotal: media.unit_count === null ? "" : String(media.unit_count),
     status: media.release_status,
     seasons,
+    names,
     newSeasonNumber: "",
     newSeasonEpisodes: "",
+    newSeasonName: "",
   };
 }
 
@@ -177,12 +209,13 @@ const whole = (s: string): number | null => (/^\d+$/.test(s) ? Number(s) : null)
 
 /**
  * The PATCH body for the episodes panel. Only what changed is sent: an unchanged field is left out,
- * and `seasons` lists only the seasons whose count differs. A count that would go down is not
- * refused here: the server answers 422 and its message is shown. `body` is `null` when there are
- * errors or nothing changed.
+ * and `seasons` lists only the seasons whose count or name differs. A season whose name changed but
+ * whose count did not is sent with its current count, so no episode is added. A blank name clears
+ * the season's name (`null`). A count that would go down is not refused here: the server answers
+ * 422 and its message is shown. `body` is `null` when there are errors or nothing changed.
  */
 export function episodePatch(
-  media: { unit_count: number | null; release_status: string },
+  media: { unit_count: number | null; release_status: string; season_names?: Record<string, string> },
   out: Map<number, number>,
   f: EpisodeFields,
 ): { errors: EpisodeErrors; body: Schema["ManualSeriesPatch"] | null } {
@@ -202,28 +235,40 @@ export function episodePatch(
   const seasons: Schema["SeasonIn"][] = [];
   for (const [key, count] of out) {
     const n = whole((f.seasons[key] ?? "").trim());
+    const name = (f.names[key] ?? "").trim();
     if (n === null || n < 1 || n > MAX_EPISODES) {
       errors[`season-${key}`] = `Season ${key}: enter the episodes out, from 1 to ${MAX_EPISODES}.`;
       continue;
     }
-    if (n !== count) seasons.push({ number: key, episodes: n });
+    if (name.length > MAX_SEASON_NAME) {
+      errors[`name-${key}`] = `Season ${key}: the name can be at most ${MAX_SEASON_NAME} characters.`;
+      continue;
+    }
+    const nameChanged = name !== (storedSeasonName(media.season_names, key) ?? "");
+    if (n !== count || nameChanged) {
+      seasons.push(nameChanged ? { number: key, episodes: n, name: name || null } : { number: key, episodes: n });
+    }
   }
 
   const newNumber = f.newSeasonNumber.trim();
   const newEpisodes = f.newSeasonEpisodes.trim();
-  if (newNumber !== "" || newEpisodes !== "") {
+  const newName = f.newSeasonName.trim();
+  if (newNumber !== "" || newEpisodes !== "" || newName !== "") {
     const number = whole(newNumber);
     const episodes = whole(newEpisodes);
     if (number === null || number < 1 || number > MAX_SEASON_NUMBER) {
       errors.newSeasonNumber = `The season number must be from 1 to ${MAX_SEASON_NUMBER}.`;
     } else if (out.has(number)) {
-      errors.newSeasonNumber = `Season ${number} is already listed above: change its count instead.`;
+      errors.newSeasonNumber = `Season ${number} is already listed above: change its count or name instead.`;
     }
     if (episodes === null || episodes < 1 || episodes > MAX_EPISODES) {
       errors.newSeasonEpisodes = `Episodes out must be from 1 to ${MAX_EPISODES}.`;
     }
-    if (!errors.newSeasonNumber && !errors.newSeasonEpisodes && number !== null && episodes !== null) {
-      seasons.push({ number, episodes });
+    if (newName.length > MAX_SEASON_NAME) {
+      errors.newSeasonName = `The name can be at most ${MAX_SEASON_NAME} characters.`;
+    }
+    if (!errors.newSeasonNumber && !errors.newSeasonEpisodes && !errors.newSeasonName && number !== null && episodes !== null) {
+      seasons.push(newName ? { number, episodes, name: newName } : { number, episodes });
     }
   }
 

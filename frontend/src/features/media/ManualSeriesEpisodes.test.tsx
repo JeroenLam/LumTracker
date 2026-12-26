@@ -171,4 +171,54 @@ describe("episodes panel", () => {
     expect(await within(panel).findByText(/Season 2 is already listed above/)).toBeInTheDocument();
     expect(api.calls.some((c) => c.key === patchKey)).toBe(false);
   });
+
+  it("sends a rename without changing the episodes of that season", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/media/42": ok(sampleSeries()),
+      [patchKey]: ok(sampleSeries({ season_names: { "2": "Sample Arc" } })),
+    });
+    renderApp("/watch/media/42");
+    const panel = await screen.findByRole("region", { name: "Episodes" });
+    await userEvent.type(within(panel).getByLabelText("Season 2 name"), "Sample Arc");
+    await userEvent.click(within(panel).getByRole("button", { name: "Save episodes" }));
+
+    expect(await within(panel).findByRole("status")).toHaveTextContent("Saved.");
+    expect(api.calls.find((c) => c.key === patchKey)?.body).toEqual({
+      seasons: [{ number: 2, episodes: 21, name: "Sample Arc" }],
+    });
+  });
+
+  it("labels a named season by its name and clears a name that is blanked", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/media/42": ok(sampleSeries({ season_names: { "1": "First Season Name" } })),
+      [patchKey]: ok(sampleSeries()),
+    });
+    renderApp("/watch/media/42");
+    const panel = await screen.findByRole("region", { name: "Episodes" });
+    expect(within(panel).getByLabelText("1 First Season Name episodes out")).toHaveValue("8");
+    expect(within(panel).getByLabelText("Season 2 episodes out")).toHaveValue("21");
+
+    await userEvent.clear(within(panel).getByLabelText("Season 1 name"));
+    await userEvent.click(within(panel).getByRole("button", { name: "Save episodes" }));
+    await within(panel).findByRole("status");
+    expect(api.calls.find((c) => c.key === patchKey)?.body).toEqual({
+      seasons: [{ number: 1, episodes: 8, name: null }],
+    });
+  });
+
+  it("adds a season with a name", async () => {
+    const api = mockApi({ ...auth, "GET /api/media/42": ok(sampleSeries()), [patchKey]: ok(sampleSeries()) });
+    renderApp("/watch/media/42");
+    const panel = await screen.findByRole("region", { name: "Episodes" });
+    await userEvent.type(within(panel).getByLabelText("Season number"), "4");
+    await userEvent.type(within(panel).getByLabelText("Episodes out"), "5");
+    await userEvent.type(within(panel).getByLabelText("Season name"), "Sample Arc Four");
+    await userEvent.click(within(panel).getByRole("button", { name: "Save episodes" }));
+    await within(panel).findByRole("status");
+    expect(api.calls.find((c) => c.key === patchKey)?.body).toEqual({
+      seasons: [{ number: 4, episodes: 5, name: "Sample Arc Four" }],
+    });
+  });
 });

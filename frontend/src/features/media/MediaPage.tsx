@@ -18,6 +18,7 @@ import { LibraryPanel } from "./LibraryPanel";
 import { RefreshNowButton } from "./RefreshNowButton";
 import { UnitList } from "./UnitList";
 import { ManualSeriesEpisodes } from "./ManualSeriesEpisodes";
+import { SeasonNamesEditor } from "./SeasonNamesEditor";
 import { BookDetail } from "./BookDetail";
 import { BookFlashToast } from "./BookFlashToast";
 import type { BookFlash } from "./CantFindBook";
@@ -153,6 +154,7 @@ function Detail({ media }: { media: MediaDetail }) {
       {media.source === "manual" && (media.media_type === "anime" || media.media_type === "series") && (
         <ManualSeriesEpisodes media={media} />
       )}
+      {(media.media_type === "anime" || media.media_type === "series") && <SeasonNamesEditor media={media} />}
       <MediaIntegrations mediaId={media.id} />
 
       <GroupsPanel mediaId={media.id} entryId={media.library_entry_id} />

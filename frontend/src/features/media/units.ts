@@ -47,9 +47,22 @@ export function episodeCode(season: number, number: number): string {
   return `S${pad(season)}E${pad(number)}`;
 }
 
-/** "Season 2", or "Specials" for season 0. */
-export function seasonName(season: number): string {
-  return season === 0 ? "Specials" : `Season ${season}`;
+/**
+ * The label of a season: "Specials" for season 0, `N Name` when the season has a name
+ * (for example "1 First Season Name"), else "Season N".
+ */
+export function seasonName(season: number, name?: string | null): string {
+  if (season === 0) return "Specials";
+  const trimmed = name?.trim() ?? "";
+  return trimmed ? `${season} ${trimmed}` : `Season ${season}`;
+}
+
+/**
+ * The user's name for a season from the API's `season_names` map (keys are season numbers as
+ * text), or `null` when it has none.
+ */
+export function storedSeasonName(names: Record<string, string> | null | undefined, season: number): string | null {
+  return names?.[String(season)] ?? null;
 }
 
 export interface SeasonFacts {

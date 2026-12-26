@@ -211,6 +211,24 @@ export function useUpdateManualSeries(mediaId: number) {
   });
 }
 
+/** Set or clear the user's season names of an anime or series (`PUT /api/media/{id}/season-names`). */
+export function useSetSeasonNames(mediaId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: Schema["SeasonNamesIn"]) =>
+      unwrap(
+        await api.PUT("/api/media/{media_id}/season-names", {
+          params: { path: { media_id: mediaId } },
+          body,
+        }),
+      ),
+    onSuccess: (media) => {
+      qc.setQueryData(["media", mediaId], media);
+      void qc.invalidateQueries({ queryKey: ["library"] });
+    },
+  });
+}
+
 /** The existing book's id when the server refused a duplicate ISBN (`409`), else `null`. */
 export function duplicateMediaId(error: unknown): number | null {
   if (!(error instanceof ApiError) || error.status !== 409) return null;

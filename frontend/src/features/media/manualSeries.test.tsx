@@ -83,7 +83,7 @@ describe("season lines", () => {
 
   it("names the line that is not a season, season number, episode count or repeat", () => {
     expect(parseSeasons("1: 8\nSeason 2: 21").error).toBe(
-      "Line 2 must be a season number, a colon and the episodes out, such as 1: 8.",
+      "Line 2 must be a season number, an optional name, a colon and the episodes out, such as 1 First Season Name: 8 or 1: 8.",
     );
     expect(parseSeasons("1 8").error).toMatch(/^Line 1 must be/);
     expect(parseSeasons("0: 8").error).toBe("Line 1: the season number must be from 1 to 99.");
@@ -91,6 +91,58 @@ describe("season lines", () => {
     expect(parseSeasons("1: 0").error).toBe("Line 1: the episodes out must be from 1 to 2000.");
     expect(parseSeasons("\n1: 2001").error).toBe("Line 2: the episodes out must be from 1 to 2000.");
     expect(parseSeasons("1: 8\n\n1: 9").error).toBe("Line 3: season 1 is listed twice.");
+  });
+});
+
+describe("season lines with names", () => {
+  it("reads a name between the number and the colon, and the name is optional", () => {
+    expect(parseSeasons("1 First Season Name: 8\n2: 21\n3   Sample Arc Two :10")).toEqual({
+      seasons: [
+        { number: 1, episodes: 8, name: "First Season Name" },
+        { number: 2, episodes: 21 },
+        { number: 3, episodes: 10, name: "Sample Arc Two" },
+      ],
+      error: null,
+    });
+  });
+
+  it("keeps colons inside a name, since the episodes follow the last colon", () => {
+    expect(parseSeasons("1 Sample: Part One: 8").seasons).toEqual([
+      { number: 1, episodes: 8, name: "Sample: Part One" },
+    ]);
+  });
+
+  it("treats a blank name as no name", () => {
+    expect(parseSeasons("1 : 8").seasons).toEqual([{ number: 1, episodes: 8 }]);
+  });
+
+  it("names the line with a name that has no colon, no number or a name before the number", () => {
+    expect(parseSeasons("1 First Season Name 8").error).toMatch(/^Line 1 must be a season number/);
+    expect(parseSeasons("First Season Name 1: 8").error).toMatch(/^Line 1 must be a season number/);
+    expect(parseSeasons("1First: 8").error).toMatch(/^Line 1 must be a season number/);
+    expect(parseSeasons("1 Sample: 8\n2 Sample Two: x").error).toMatch(/^Line 2 must be a season number/);
+  });
+
+  it("checks duplicates by number whatever the names are", () => {
+    expect(parseSeasons("1 First: 8\n2 Second: 9\n1 Other: 2").error).toBe("Line 3: season 1 is listed twice.");
+  });
+
+  it("refuses a name longer than the server stores, naming the line", () => {
+    const long = "x".repeat(257);
+    expect(parseSeasons(`1: 8\n2 ${long}: 9`).error).toBe("Line 2: the season name can be at most 256 characters.");
+    expect(parseSeasons(`2 ${"x".repeat(256)}: 9`).error).toBeNull();
+  });
+
+  it("sends the names in the add request, and leaves out a season without one", () => {
+    const checked = validateManualSeries({
+      ...EMPTY_MANUAL_SERIES,
+      title: "Sample Series",
+      seasons: "1 First Season Name: 8\n2: 21",
+    });
+    expect(checked.body?.seasons).toEqual([
+      { number: 1, episodes: 8, name: "First Season Name" },
+      { number: 2, episodes: 21 },
+    ]);
   });
 });
 
@@ -104,7 +156,7 @@ describe("validating the add form", () => {
       announcedTotal: "",
       seasons: "1: 8\n2: 21\n3: 10",
       description: "  ",
-      coverUrl: "https://covers.example.org/one-pace.jpg",
+      coverUrl: "https://covers.example.org/sample-series.jpg",
     });
     expect(checked.errors).toBeNull();
     expect(checked.body).toEqual({
@@ -112,7 +164,7 @@ describe("validating the add form", () => {
       title: "Sample Series",
       year: 2012,
       description: null,
-      cover_url: "https://covers.example.org/one-pace.jpg",
+      cover_url: "https://covers.example.org/sample-series.jpg",
       release_status: "releasing",
       announced_total: null,
       seasons: [

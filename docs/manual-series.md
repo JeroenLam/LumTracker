@@ -106,17 +106,26 @@ note that a duplicate is refused for any user.
 On **Watch**, the search page shows a *Can't find it?* section for anime and series searches (the
 *All* and *Anime* or *Series* tabs; not for movies or books). *Add a series manually* opens the form
 prefilled with the search text. Fields: type (anime or series), title, year, status, announced total,
-seasons (one line per season, `number: episodes`, for example `1: 8`), description and cover URL. A
-season line that is not `number: episodes`, a season number outside 1 to 99, an episode count outside
-1 to 2000 or a season listed twice is a field error that names the line, and nothing is sent. A series
+seasons (one line per season: `number`, an optional name, a colon and the episodes out, for example
+`1 First Season Name: 8` or `2: 10`), description and cover URL. A season line that is not that shape, a
+season number outside 1 to 99, an episode count outside 1 to 2000, a name over 256 characters or a season
+listed twice is a field error that names the line, and nothing is sent. A series
 with the same title and type as one already in LumTracker offers the existing entry instead. On success
 the series page opens with a confirmation; add it to a library from there to track its episodes.
 
 On the page of a hand-made anime or series (`source = manual`) an **Episodes** panel shows each
 season's episodes out, the announced total and the status. It sends only what changed: a new total
-(blank means unknown), a new status, a new count for a season, or a new season (its number and its
-episodes out). Counts only go up; a lower count is refused by the server and its message is shown.
-Season names stay *Season N*.
+(blank means unknown), a new status, a new count for a season, a new name for a season, or a new season
+(its number, its episodes out and an optional name). Each season has a name field beside its count; a
+blank name removes the name. A season whose name changes but whose count does not is sent with its
+current count, so no episode is added. Counts only go up; a lower count is refused by the server and its
+message is shown.
+
+On the page of every anime or series, a **Season names** editor lists one name field per season (the
+seasons with episodes, and any already named). It sends only the names that changed, a blank name as
+`null`, to `PUT /api/media/{id}/season-names`, and never changes episodes. A season with a name is labelled
+`N Name` (for example `1 First Season Name`) on the media page and in the library; a season without one
+is `Season N`, and the specials are always *Specials*.
 
 ## Limits
 

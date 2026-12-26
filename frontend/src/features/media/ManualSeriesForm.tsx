@@ -134,7 +134,7 @@ export function ManualSeriesForm({ initialType = "anime", initialTitle = "", onC
       })}
       {field("seasons", "Seasons", {
         textarea: true,
-        help: "Optional. One line per season: the number, a colon and the episodes out, such as 1: 8. Season names are Season 1, Season 2 and so on.",
+        help: "Optional. One line per season: the number, an optional name, a colon and the episodes out, such as 1 First Season Name: 8 or 2: 10. A season without a name is shown as Season 2.",
       })}
       {field("description", "Description", { textarea: true, help: "Optional.", maxLength: 20000 })}
       {field("coverUrl", "Cover image URL", {
