@@ -41,7 +41,7 @@ export function SeasonRows({ entry, readOnly = false, id }: RowsProps) {
       className="space-y-2"
     >
       {seasons.map((s) => {
-        const name = seasonName(s.season_number);
+        const name = seasonName(s.season_number, s.season_name);
         const done = s.state === "completed";
         const busy =
           mark.isPending && mark.variables?.season === s.season_number;

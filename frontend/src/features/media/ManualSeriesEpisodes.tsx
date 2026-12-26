@@ -3,6 +3,7 @@ import { errorMessage } from "@/api/client";
 import { Section } from "@/components/Section";
 import { useUpdateManualSeries, type MediaDetail } from "./api";
 import {
+  MAX_SEASON_NAME,
   SERIES_STATUSES,
   episodeFields,
   episodePatch,
@@ -10,7 +11,7 @@ import {
   type EpisodeErrors,
   type EpisodeFields,
 } from "./manualSeries";
-import { seasonName } from "./units";
+import { seasonName, storedSeasonName } from "./units";
 
 const input =
   "min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-base dark:border-slate-700 dark:bg-slate-900";
@@ -58,7 +59,13 @@ export function ManualSeriesEpisodes({ media }: { media: MediaDetail }) {
     label: string,
     value: string,
     onChange: (v: string) => void,
-    options: { help?: string; error?: string; inputMode?: "numeric"; select?: { value: string; label: string }[] } = {},
+    options: {
+      help?: string;
+      error?: string;
+      inputMode?: "numeric";
+      maxLength?: number;
+      select?: { value: string; label: string }[];
+    } = {},
   ): ReactNode => {
     const helpId = `${id}-help`;
     const errorId = `${id}-error`;
@@ -85,7 +92,7 @@ export function ManualSeriesEpisodes({ media }: { media: MediaDetail }) {
             ))}
           </select>
         ) : (
-          <input type="text" inputMode={options.inputMode} {...common} />
+          <input type="text" inputMode={options.inputMode} maxLength={options.maxLength} {...common} />
         )}
         {options.help && (
           <p id={helpId} className={hint}>
@@ -106,6 +113,7 @@ export function ManualSeriesEpisodes({ media }: { media: MediaDetail }) {
       <form onSubmit={submit} aria-label="Episode counts" className="space-y-4" noValidate>
         <p className={hint}>
           Counts only go up: an episode that is out stays, so progress is kept. Enter the new count for a season.
+          A season name is optional; a blank name removes it.
         </p>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -124,14 +132,23 @@ export function ManualSeriesEpisodes({ media }: { media: MediaDetail }) {
             {seasons.map((n) => {
               const id = `ep-season-${n}`;
               const current = out.get(n) ?? 0;
+              const stored = storedSeasonName(media.season_names, n);
               return (
-                <div key={n}>
-                  {field(id, `${seasonName(n)} episodes out`, f.seasons[n] ?? "", (v) =>
+                <div key={n} className="space-y-3">
+                  {field(id, `${seasonName(n, stored)} episodes out`, f.seasons[n] ?? "", (v) =>
                     set({ seasons: { ...f.seasons, [n]: v } }),
                     {
                       inputMode: "numeric",
                       help: `Now ${current}.`,
                       error: errors[`season-${n}`],
+                    },
+                  )}
+                  {field(`ep-season-name-${n}`, `Season ${n} name`, f.names[n] ?? "", (v) =>
+                    set({ names: { ...f.names, [n]: v } }),
+                    {
+                      help: "Optional.",
+                      error: errors[`name-${n}`],
+                      maxLength: MAX_SEASON_NAME,
                     },
                   )}
                 </div>
@@ -150,6 +167,11 @@ export function ManualSeriesEpisodes({ media }: { media: MediaDetail }) {
             {field("ep-new-season-episodes", "Episodes out", f.newSeasonEpisodes, (v) => set({ newSeasonEpisodes: v }), {
               inputMode: "numeric",
               error: errors.newSeasonEpisodes,
+            })}
+            {field("ep-new-season-name", "Season name", f.newSeasonName, (v) => set({ newSeasonName: v }), {
+              help: "Optional.",
+              error: errors.newSeasonName,
+              maxLength: MAX_SEASON_NAME,
             })}
           </div>
         </fieldset>

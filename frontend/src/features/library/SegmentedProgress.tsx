@@ -33,7 +33,7 @@ export function SegmentedProgress({
     >
       <div className="flex w-full gap-1">
         {seasons.map((s, i) => {
-          const name = seasonName(s.season_number);
+          const name = seasonName(s.season_number, s.season_name);
           const text = `${name}: ${s.completed_count} of ${s.unit_count}`;
           return (
             <div

@@ -227,3 +227,18 @@ describe("library integration", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("SeasonRows season names", () => {
+  it("labels a named season with its number and name, and an unnamed one as Season N", () => {
+    wrap(
+      <SeasonRows
+        entry={{
+          ...base,
+          seasons: [season(1, { season_name: "First Season Name" }), season(2)],
+        }}
+      />,
+    );
+    expect(screen.getByText("1 First Season Name")).toBeInTheDocument();
+    expect(screen.getByText("Season 2")).toBeInTheDocument();
+  });
+});

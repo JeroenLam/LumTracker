@@ -17,6 +17,7 @@ import {
   isUnreleased,
   seasonFacts,
   seasonName,
+  storedSeasonName,
   type UnitGroup,
 } from "./units";
 
@@ -42,9 +43,9 @@ function seasonal(g: UnitGroup, units: readonly Unit[]): boolean {
   return g.kind === "episode" && isSeasonal(units, g.kind);
 }
 
-function groupTitle(g: UnitGroup, isSeason: boolean): string {
+function groupTitle(g: UnitGroup, isSeason: boolean, name: string | null): string {
   if (g.kind === "movie") return "Movie";
-  if (isSeason) return seasonName(g.season);
+  if (isSeason) return seasonName(g.season, name);
   const kind = cap(g.kind) + "s";
   return g.season > 0 ? `${kind}, season ${g.season}` : kind;
 }
@@ -97,7 +98,7 @@ export function UnitList({ media, entryId, completedIds, seasonScores }: Props) 
               key={g.key}
               type="button"
               className={small}
-              aria-label={`Go to ${seasonName(g.season)}`}
+              aria-label={`Go to ${seasonName(g.season, storedSeasonName(media.season_names, g.season))}`}
               onClick={() => jump(g)}
             >
               {g.season === 0 ? "Specials" : g.season}
@@ -122,6 +123,7 @@ export function UnitList({ media, entryId, completedIds, seasonScores }: Props) 
             entryId={entryId}
             mediaId={media.id}
             seasonScore={seasonScores?.get(g.season) ?? null}
+            storedName={storedSeasonName(media.season_names, g.season)}
             onToggle={(u, completed) => mark.mutate({ unit_ids: [u.id], completed })}
             onSeason={(completed) =>
               mark.mutate({
@@ -166,6 +168,8 @@ interface GroupProps {
   entryId: number | null;
   mediaId: number;
   seasonScore: number | null;
+  /** The user's name for this season, or null. */
+  storedName: string | null;
   onToggle: (u: Unit, completed: boolean) => void;
   onSeason: (completed: boolean) => void;
   onUpTo: (u: Unit) => void;
@@ -177,7 +181,7 @@ function Group(props: GroupProps) {
   const done = group.units.filter((u) => completedIds.has(u.id)).length;
   const total = group.units.length;
   const visible = group.units.slice(0, shown);
-  const title = groupTitle(group, isSeason);
+  const title = groupTitle(group, isSeason, props.storedName);
   const facts = seasonFacts(group.units);
   const allDone = total > 0 && done === total;
   return (
