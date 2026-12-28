@@ -73,7 +73,7 @@ Rules that apply to all kinds:
 | Table | Columns | Notes |
 |---|---|---|
 | `game` | `id`, `user_id`, `name`, `kind` (`board`, `video`, `web` or `other`, default `board`, no CHECK), `year`, `image_url`, `bgg_id`, `steam_app_id`, `min_players`, `max_players`, `playing_time_minutes`, `weight`, `designers` (JSON list), `categories` (JSON list), `source` (`bgg`, `steam` or `manual`, no CHECK), `notes`, `archived`, `created_at`, `updated_at` | unique `(user_id, bgg_id)`; manual games have no `bgg_id` and never collide. `steam_app_id` (migration `0022`) is unique per user the same way (`uq_game_user_steam`), see [providers/steam.md](providers/steam.md). `kind` was added by migration `0021` (existing games become `board`) |
-| `player` | `id`, `user_id`, `name`, `colour`, `archived`, `is_me`, `created_at` | name unique per user ignoring case; at most one `is_me` per user |
+| `player` | `id`, `user_id`, `name`, `colour`, `archived`, `is_me`, `group_id`, `created_at` | name unique per user ignoring case; at most one `is_me` per user; `group_id` is the player's group tag (nullable, foreign key to `play_group` with `ON DELETE SET NULL`, index `ix_player_group_id`; migration `0024`, no backfill) |
 | `play_group` | `id`, `user_id`, `name`, `colour`, `archived`, `created_at` | name unique per user ignoring case (`lower(name)` index, like players); up to 64 characters |
 | `play` | `id`, `user_id`, `game_id`, `group_id`, `played_at`, `duration_minutes`, `location`, `notes`, `cooperative`, `created_at`, `updated_at` | `group_id` is nullable (no group) and a foreign key to `play_group` with `ON DELETE SET NULL`; indexes `(user_id, game_id)`, `(user_id, played_at)` and `(user_id, group_id)` |
 | `play_result` | `id`, `play_id`, `player_id`, `score`, `rank`, `is_winner`, `team` | unique `(play_id, player_id)`; `rank >= 1`; index on `player_id` |
@@ -187,15 +187,15 @@ reason); rate limited 429; network, 5xx, throttled or malformed answers 502. Det
 | `PATCH /api/games/groups/{id}` | `name` (409 on a duplicate), `colour` (`null` clears), `archived`. Plays keep their group |
 | `DELETE /api/games/groups/{id}` | 204. Its plays are kept and become untagged (`group_id` is `null`). 404 for another user's group |
 
-Plays: `POST /api/games/plays` and `PATCH /api/games/plays/{id}` accept `group_id` (a group of the user, or `null` to untag on PATCH; omitted stays). A foreign or unknown group is a **422** (`group_not_found`). `GET /api/games/plays` accepts `group_id` (404 for another user's group). Every play carries `group_id` and `group_name` (both `null` when untagged).
+Plays: `POST /api/games/plays` and `PATCH /api/games/plays/{id}` accept `group_id` (a group of the user, or `null` to untag on PATCH; omitted stays). On POST an omitted `group_id` is inferred from the players (see [Player tags and inference](#player-tags-and-inference)); an explicit `null` means no group. A foreign or unknown group is a **422** (`group_not_found`). `GET /api/games/plays` accepts `group_id` (404 for another user's group). Every play carries `group_id` and `group_name` (both `null` when untagged).
 
 ### Players
 
 | Endpoint | Notes |
 |---|---|
-| `GET /api/games/players` | `archived` as above. "Me" comes first (created on first use), then by name. Items: `id, name, colour, archived, is_me, created_at, play_count`. Head-to-head records are in the [statistics](games-stats.md) |
-| `POST /api/games/players` | `{name, colour?}`; **409** if the name exists ignoring case |
-| `PATCH /api/games/players/{id}` | `name` (case-insensitive uniqueness, 409), `colour` (`null` clears), `archived`. "Me" cannot be archived (409) |
+| `GET /api/games/players` | `archived` as above. "Me" comes first (created on first use), then by name. Items: `id, name, colour, archived, is_me, created_at, play_count, group_id, group_name` (both `null` when untagged). Head-to-head records are in the [statistics](games-stats.md) |
+| `POST /api/games/players` | `{name, colour?, group_id?}`; **409** if the name exists ignoring case; a foreign or unknown `group_id` is **422** (`group_not_found`) |
+| `PATCH /api/games/players/{id}` | `name` (case-insensitive uniqueness, 409), `colour` (`null` clears), `group_id` (`null` clears; omitted stays), `archived`. "Me" cannot be archived (409) |
 | `DELETE /api/games/players/{id}` | 204; **409** for "me" or a player with results (archive instead) |
 | `POST /api/games/players/{id}/merge` | `{into_id}`: results of this player move to `into_id` and this player is deleted. Answers `{player, moved_results, combined_results}` |
 
@@ -203,6 +203,24 @@ Merging when a play holds both players: their two results become one on the targ
 winner if either won, the better (lower) rank, the target's score and team with the source's
 filling gaps. "Me" can be the target but never the merged-away player (409); merging a player
 into itself is 422.
+
+#### Player tags and inference
+
+A player can carry one group tag (`player.group_id`), set on create or by PATCH. Only the user's own
+groups are accepted, and archived groups are allowed (the same rule as for plays). Deleting a group
+clears the tag of its players and keeps their plays.
+
+A new play with no `group_id` in its body is given the group its players share, by
+`infer_play_group(players)` (pure, `lumtracker/games/service.py`):
+
+- every player carries the same non-null tag: the play gets that group;
+- otherwise (a player untagged, tags that differ, or no players) the play gets no group.
+
+An archived group still counts as the tag: archiving hides a group, it does not untag its players.
+Sending `"group_id": null` explicitly means no group, even if inference would give one; sending a
+group id uses that group. Editing a play (PATCH) never re-infers; it only applies the values sent.
+Changing a player's tag does not change the groups of existing plays. Merging players does not
+move tags.
 
 ### Plays
 

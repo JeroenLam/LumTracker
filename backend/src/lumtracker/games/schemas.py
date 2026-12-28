@@ -173,14 +173,18 @@ class SteamSearchOut(BaseModel):
 class PlayerCreate(_Body):
     name: Annotated[str, Field(min_length=1, max_length=128)]
     colour: str | None = Field(default=None, max_length=32)
+    group_id: int | None = Field(default=None, description="A play group of yours, or none.")
 
     _name = field_validator("name")(_strip)
 
 
 class PlayerUpdate(_Body):
+    """Fields to change. ``group_id``: a group of yours, or ``null`` to clear the tag."""
+
     name: Annotated[str, Field(min_length=1, max_length=128)] | None = None
     colour: str | None = Field(default=None, max_length=32)
     archived: bool | None = None
+    group_id: int | None = Field(default=None, description="A play group of yours, or none.")
 
     @field_validator("name")
     @classmethod
@@ -211,6 +215,9 @@ class PlayerOut(BaseModel):
     created_at: datetime
     #: Plays this player took part in.
     play_count: int
+    #: The player's group tag, or ``null`` when untagged.
+    group_id: int | None = None
+    group_name: str | None = None
 
 
 class PlayerList(BaseModel):

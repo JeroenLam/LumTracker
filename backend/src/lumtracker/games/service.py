@@ -203,8 +203,33 @@ async def check_group_ref(session: AsyncSession, user_id: int, group_id: int | N
         raise GamesError("group_not_found", "group not found")
 
 
+def infer_play_group(players: Iterable[Player]) -> int | None:
+    """The group of a play from its players: the one group they all carry, else ``None``.
+
+    Every player must carry the same non-null group tag. An untagged player, mixed tags, or no
+    players at all give ``None``. Archived groups count: the tag is an explicit choice.
+    """
+    groups = {p.group_id for p in players}
+    if len(groups) != 1:
+        return None
+    (only,) = groups
+    return only
+
+
+async def set_player_group(
+    session: AsyncSession, user_id: int, player: Player, group_id: int | None
+) -> None:
+    """Tag ``player`` with one of the user's groups (archived allowed), or clear the tag."""
+    await check_group_ref(session, user_id, group_id)
+    player.group_id = group_id
+
+
 async def create_player(
-    session: AsyncSession, user_id: int, name: str, colour: str | None = None
+    session: AsyncSession,
+    user_id: int,
+    name: str,
+    colour: str | None = None,
+    group_id: int | None = None,
 ) -> Player:
     """Add a player; names are unique per user ignoring case."""
     name = name.strip()
@@ -215,7 +240,8 @@ async def create_player(
     )
     if taken is not None:
         raise GamesError("duplicate_name", f"a player named {name!r} already exists")
-    player = Player(user_id=user_id, name=name, colour=colour)
+    await check_group_ref(session, user_id, group_id)
+    player = Player(user_id=user_id, name=name, colour=colour, group_id=group_id)
     session.add(player)
     await session.flush()
     return player
@@ -249,21 +275,27 @@ async def create_play(
     location: str | None = None,
     notes: str | None = None,
     group_id: int | None = None,
+    infer_group: bool = False,
 ) -> Play:
-    """Log a play: validate, resolve winners, check the game, players and group are the user's."""
+    """Log a play: validate, resolve winners, check the game, players and group are the user's.
+
+    With ``infer_group`` (the request left ``group_id`` out) the group is inferred from the
+    players (``infer_play_group``) and ``group_id`` is ignored.
+    """
     resolved = resolve_results(results, cooperative=cooperative)
     game = await session.get(Game, game_id)
     if game is None or game.user_id != user_id:
         raise GamesError("game_not_found", "game not found")
-    await check_group_ref(session, user_id, group_id)
+    if not infer_group:
+        await check_group_ref(session, user_id, group_id)
     ids = [r.player_id for r in resolved]
-    owned = set(
-        await session.scalars(
-            select(Player.id).where(Player.user_id == user_id, Player.id.in_(ids))
-        )
+    players = list(
+        await session.scalars(select(Player).where(Player.user_id == user_id, Player.id.in_(ids)))
     )
-    if owned != set(ids):
+    if {p.id for p in players} != set(ids):
         raise GamesError("player_not_found", "player not found")
+    if infer_group:
+        group_id = infer_play_group(players)
     play = Play(
         user_id=user_id,
         game_id=game_id,
