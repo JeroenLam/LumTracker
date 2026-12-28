@@ -223,9 +223,12 @@ def test_players(w: World) -> None:
     assert (a["plays"], a["wins"], a["draws"], a["losses"]) == (10, 1, 2, 5)
     assert a["win_rate"] == 0.125 and (a["cooperative_won"], a["cooperative_lost"]) == (1, 1)
     assert a["average_score"] == 27.0  # 40 45 40 5 5
-    assert a["average_rank"] == 2.0  # only P5 has ranks
+    # P5 has a rank; the score-only plays of Ann also have derived ranks (issue #116), so her
+    # average is over those ranks too, not only P5.
+    assert a["average_rank"] == 1.67
     mine = next(p for p in s["players"] if p["is_me"])
-    assert mine["plays"] == 12 and mine["wins"] == 5 and mine["average_rank"] == 1.0
+    # Now six ranked plays of mine (derived ranks count), summing to 7: 7/6 = 1.17.
+    assert mine["plays"] == 12 and mine["wins"] == 5 and mine["average_rank"] == 1.17
     assert by["Cy"]["wins"] == 1 and by["Cy"]["win_rate"] == 1.0
     assert by["Dee"]["losses"] == 1
 

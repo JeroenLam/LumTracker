@@ -119,12 +119,22 @@ Competitive plays (`cooperative = false`), the first rule that applies:
    counts as false). An explicit value always wins out over ranks and scores.
 2. **Rank**: otherwise everyone with the best (lowest) `rank` wins.
 3. **Score**: otherwise everyone with the highest `score` wins. (For games where the lowest score
-   wins, state the winner or the ranks.)
+   wins, state the winner or the ranks.) When every result has a score and no rank, the ranks are
+   also derived (see below).
 4. Otherwise nobody is recorded as a winner (for example an unfinished game).
 
 Ties are allowed: several winners, equal ranks and equal scores all stand. `rank` and `score` are
-stored as given, never rewritten. `team` is informational only (use an explicit `is_winner` or
-equal ranks to let a team win together).
+stored as given, never rewritten, except that a score-only play gets its ranks derived. `team` is
+informational only (use an explicit `is_winner` or equal ranks to let a team win together).
+
+**Ranks from scores.** A competitive play where every result has a `score` and no result has a
+`rank` or an explicit `is_winner` stores a `rank` per player, derived from the scores with
+competition ranking: the higher score is better, and tied scores share a rank, so scores 9, 9, 4
+give ranks 1, 1, 3. The derived rank is stored like a submitted one (the same as a ranked play), so
+the play lists its results by rank and its placement figures are the same as if those ranks had
+been entered. A play with some scores missing gets no derived rank, and nothing is migrated: plays
+logged before this rule keep `rank` empty. Note that the stored ranks also feed the average rank on
+the statistics pages.
 
 Cooperative plays (`cooperative = true`): all results share one outcome. The submitted `is_winner`
 values must agree (all true = the group won, all false = lost); players that leave it unset take

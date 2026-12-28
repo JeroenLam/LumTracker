@@ -115,7 +115,8 @@ def test_score_only_plays_follow_the_highest_score_rule(auth_client: TestClient)
     assert [w["player_id"] for w in p["winners"]] == [m]
     tie = play(c, web, [r(m, score=2000), r(ann, score=2000)])
     assert len(tie["winners"]) == 2  # ties keep several winners
-    assert all(res["score"] is not None and res["rank"] is None for res in p["results"])
+    # every result has a score and no rank: the ranks are derived from the scores (issue #116)
+    assert {res["player_name"]: res["rank"] for res in p["results"]} == {"admin": 1, "Ann": 2}
 
 
 def test_undecided_play_without_scores_or_winner_is_valid(auth_client: TestClient) -> None:
