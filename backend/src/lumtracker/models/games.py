@@ -77,6 +77,7 @@ class Player(Base):
             sqlite_where=text("is_me"),
             postgresql_where=text("is_me"),
         ),
+        Index("ix_player_group_id", "group_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -87,6 +88,10 @@ class Player(Base):
         Boolean, default=False, server_default=expression.false()
     )
     is_me: Mapped[bool] = mapped_column(Boolean, default=False, server_default=expression.false())
+    #: The player's one group tag (see ``docs/games.md``, Groups). Deleting the group clears it.
+    group_id: Mapped[int | None] = mapped_column(
+        ForeignKey("play_group.id", ondelete="SET NULL"), default=None
+    )
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 

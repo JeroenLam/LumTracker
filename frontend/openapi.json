@@ -7905,6 +7905,18 @@
             ],
             "title": "Colour"
           },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A play group of yours, or none.",
+            "title": "Group Id"
+          },
           "name": {
             "maxLength": 128,
             "minLength": 1,
@@ -7992,6 +8004,28 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
           },
           "id": {
             "title": "Id",
@@ -8198,6 +8232,7 @@
       },
       "PlayerUpdate": {
         "additionalProperties": false,
+        "description": "Fields to change. ``group_id``: a group of yours, or ``null`` to clear the tag.",
         "properties": {
           "archived": {
             "anyOf": [
@@ -8221,6 +8256,18 @@
               }
             ],
             "title": "Colour"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A play group of yours, or none.",
+            "title": "Group Id"
           },
           "name": {
             "anyOf": [

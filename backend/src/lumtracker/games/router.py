@@ -495,6 +495,13 @@ async def _player_outs(session: AsyncSession, players: Sequence[Player]) -> list
                 .group_by(PlayResult.player_id)
             )
         }
+    group_ids = {p.group_id for p in players if p.group_id is not None}
+    group_names: dict[int, str] = {}
+    if group_ids:
+        rows = await session.execute(
+            select(PlayGroup.id, PlayGroup.name).where(PlayGroup.id.in_(group_ids))
+        )
+        group_names = {gid: name for gid, name in rows}
     return [
         PlayerOut(
             id=p.id,
@@ -504,6 +511,8 @@ async def _player_outs(session: AsyncSession, players: Sequence[Player]) -> list
             is_me=p.is_me,
             created_at=p.created_at,
             play_count=counts.get(p.id, 0),
+            group_id=p.group_id,
+            group_name=group_names.get(p.group_id) if p.group_id is not None else None,
         )
         for p in players
     ]
@@ -710,7 +719,9 @@ async def list_players(
 async def create_player(body: PlayerCreate, session: DbSession, user: CurrentUser) -> PlayerOut:
     """Add a player; the name must be unique ignoring case (409 otherwise)."""
     try:
-        player = await service.create_player(session, user.id, body.name, body.colour)
+        player = await service.create_player(
+            session, user.id, body.name, body.colour, group_id=body.group_id
+        )
     except GamesError as exc:
         raise _http(exc) from exc
     await session.commit()
@@ -735,6 +746,11 @@ async def update_player(
         raise _http(exc) from exc
     if "colour" in fields:
         player.colour = body.colour
+    if "group_id" in fields:
+        try:
+            await service.set_player_group(session, user.id, player, body.group_id)
+        except GamesError as exc:
+            raise _http(exc) from exc
     await session.commit()
     return (await _player_outs(session, [player]))[0]
 
@@ -986,6 +1002,7 @@ async def create_play(body: PlayCreate, session: DbSession, user: CurrentUser) -
             location=body.location,
             notes=body.notes,
             group_id=body.group_id,
+            infer_group="group_id" not in body.model_fields_set,
         )
     except GamesError as exc:
         raise _http(exc) from exc

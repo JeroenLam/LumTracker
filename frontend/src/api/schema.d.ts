@@ -4841,6 +4841,11 @@ export interface components {
         PlayerCreate: {
             /** Colour */
             colour?: string | null;
+            /**
+             * Group Id
+             * @description A play group of yours, or none.
+             */
+            group_id?: number | null;
             /** Name */
             name: string;
         };
@@ -4876,6 +4881,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Group Id */
+            group_id?: number | null;
+            /** Group Name */
+            group_name?: string | null;
             /** Id */
             id: number;
             /** Is Me */
@@ -4939,12 +4948,20 @@ export interface components {
             /** Wins */
             wins: number;
         };
-        /** PlayerUpdate */
+        /**
+         * PlayerUpdate
+         * @description Fields to change. ``group_id``: a group of yours, or ``null`` to clear the tag.
+         */
         PlayerUpdate: {
             /** Archived */
             archived?: boolean | null;
             /** Colour */
             colour?: string | null;
+            /**
+             * Group Id
+             * @description A play group of yours, or none.
+             */
+            group_id?: number | null;
             /** Name */
             name?: string | null;
         };
