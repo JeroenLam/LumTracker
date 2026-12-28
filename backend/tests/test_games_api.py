@@ -384,9 +384,10 @@ def test_play_crud_and_winner_rules(auth_client: TestClient) -> None:
         duration_minutes=45,
     )
     assert p["game_name"] == "Azul" and [w["player_name"] for w in p["winners"]] == ["Ann"]
-    assert [(r["player_name"], r["is_winner"]) for r in p["results"]] == [
-        ("admin", False),
-        ("Ann", True),
+    # results are ordered by rank: the score-only play derived Ann 1, me 2
+    assert [(r["player_name"], r["is_winner"], r["rank"]) for r in p["results"]] == [
+        ("Ann", True, 1),
+        ("admin", False, 2),
     ]
     # explicit beats score
     p2 = play(

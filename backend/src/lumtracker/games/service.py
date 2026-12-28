@@ -78,7 +78,9 @@ def resolve_results(results: Sequence[ResultInput], *, cooperative: bool) -> lis
     3. any ``score``: everyone with the highest score wins;
     4. otherwise nobody is recorded as a winner.
 
-    Ties are always kept: several winners are allowed. ``rank`` and ``score`` are stored as given.
+    Ties are always kept: several winners are allowed. ``rank`` and ``score`` are stored as given,
+    except that a score-only play (step 3 with every result scored) gets its ranks derived from
+    the scores (see ``_rank_by_score``).
     """
     validate_play(results, cooperative=cooperative)
     if cooperative:
@@ -91,10 +93,25 @@ def resolve_results(results: Sequence[ResultInput], *, cooperative: bool) -> lis
         best_rank = min(ranked)
         return [replace(r, is_winner=r.rank == best_rank) for r in results]
     scored = [r.score for r in results if r.score is not None]
+    if len(scored) == len(results):
+        return _rank_by_score(results, scored)
     if scored:
         best = max(scored)
         return [replace(r, is_winner=r.score == best) for r in results]
     return [replace(r, is_winner=False) for r in results]
+
+
+def _rank_by_score(results: Sequence[ResultInput], scores: list[float]) -> list[ResultInput]:
+    """Derive ``rank`` from ``score`` (higher is better), competition style: ties share a rank.
+
+    Two tied for first and a third give ranks 1, 1, 3. The winners are the players with rank 1.
+    ``scores`` holds every result's score, in the same order as ``results``.
+    """
+    ranked: list[ResultInput] = []
+    for r, score in zip(results, scores, strict=True):
+        rank = 1 + sum(1 for s in scores if s > score)
+        ranked.append(replace(r, rank=rank, is_winner=rank == 1))
+    return ranked
 
 
 def winners_of(results: Iterable[ResultInput | PlayResult]) -> list[int]:

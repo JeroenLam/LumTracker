@@ -96,6 +96,33 @@ def test_rank_beats_score_and_ties_share_rank_one() -> None:
     assert winners_of(out) == [1, 2]
 
 
+def test_score_only_play_gets_ranks_from_scores() -> None:
+    out = resolve_results([R(1, score=10), R(2, score=7), R(3, score=7)], cooperative=False)
+    assert [r.rank for r in out] == [1, 2, 2]
+    assert [r.score for r in out] == [10, 7, 7]
+    assert winners_of(out) == [1]
+
+
+def test_score_ties_share_rank_by_competition_ranking() -> None:
+    out = resolve_results([R(1, score=9), R(2, score=9), R(3, score=4)], cooperative=False)
+    assert [r.rank for r in out] == [1, 1, 3]
+    assert winners_of(out) == [1, 2]
+
+
+def test_partial_scores_derive_no_rank() -> None:
+    out = resolve_results([R(1, score=3), R(2, score=8), R(3)], cooperative=False)
+    assert [r.rank for r in out] == [None, None, None]
+    assert winners_of(out) == [2]
+
+
+def test_explicit_rank_or_winner_is_not_rederived() -> None:
+    out = resolve_results([R(1, score=10, rank=2), R(2, score=1)], cooperative=False)
+    assert [r.rank for r in out] == [2, None]
+    out = resolve_results([R(1, score=10, is_winner=False), R(2, score=1)], cooperative=False)
+    assert [r.rank for r in out] == [None, None]
+    assert winners_of(out) == []
+
+
 def test_explicit_winner_wins_out() -> None:
     out = resolve_results([R(1, score=10), R(2, score=1, is_winner=True)], cooperative=False)
     assert winners_of(out) == [2]
