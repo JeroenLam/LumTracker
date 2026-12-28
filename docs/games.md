@@ -26,8 +26,10 @@ Code: models in `lumtracker/models/games.py`, rules in `lumtracker/games/service
   wins by the [rules below](#who-won). For a cooperative play choose *Won* or *Lost* once.
 - **Play groups.** Keep separate sets of plays, for example one per friend group, so that win rates
   are counted per group. **Games > Players** has a *Groups* section to add, rename, colour, archive
-  and delete groups. The play form has a *Group* select (the group of the last play you saved is the
-  default in that browser). Each play shows its group. Deleting a group keeps its plays, which then
+  and delete groups. Each player has a *Group* picker there too, and the form for a new player takes an
+  optional group. The play form has a *Group* select: when all the players of the play share one group
+  tag, the form prefills that group and says so (*Group inferred from the players*); otherwise it
+  starts in the group of the last play you saved in that browser. Each play shows its group. Deleting a group keeps its plays, which then
   belong to no group. Statistics per group: [games-stats.md](games-stats.md#play-groups).
 - **Players.** **Games > Players** lists "me" first, then your other players. You can add, rename,
   colour, archive and merge players. A player with plays cannot be deleted, so archive them. "Me" cannot
@@ -246,13 +248,13 @@ Home, Games, Players and Log play are mobile tabs):
 | `/games/home` | Counts, "Log a play", the ten latest plays with winners |
 | `/games/library` | Games grid: search, sort (name, last played, most played, year), kind filter (`?kind=`), archived toggle, pagination (24), kind badge, play count, last played, my wins; *Add game* |
 | `/games/:id` | Kind badge, details, BGG link, play history, Log a play (game preselected), edit, archive/unarchive, refresh from BGG, delete (disabled with an explanation once the game has plays) |
-| `/games/players` | "Me" first; add, rename, colour, archive/unarchive, merge dialog, delete (only without plays). "Me" has no archive, merge or delete controls. Below them, the *Groups* section: add, rename, colour, archive and delete play groups (delete says that the plays are kept) |
+| `/games/players` | "Me" first; add (optionally with a group), rename, colour, group picker (None or an active group, shown with its swatch and name), archive/unarchive, merge dialog, delete (only without plays). "Me" has no archive, merge or delete controls. Below them, the *Groups* section: add, rename, colour, archive and delete play groups (delete says that the plays are kept). Help text states the rule: a play gets a group when all its players share one tag |
 | `/games/stats` | [My stats](#game-stats-page): your totals and record, head to head, groups, activity |
 | `/games/stats/games` | [Game stats](#game-stats-page): per game, who beats whom, ratings |
 | `/games/stats/players` | [Player stats list](#game-stats-page): every player's figures, each name opens their page |
 | `/games/results` | Redirects to `/games/stats` (the win-loss summary now lives on My stats) |
 | `/games/players/:id/stats` | [Player stats page](#player-stats-page): one player's record, per game and versus you |
-| `/games/plays/new`, `/games/plays/:id/edit` | The play form (`?game=` and `?player=` preselect). A *Group* select (none by default; a new play starts in the group of the last play saved in this browser, when that group is not archived) |
+| `/games/plays/new`, `/games/plays/:id/edit` | The play form (`?game=` and `?player=` preselect). A *Group* select. A new play whose players all share one group tag starts in that group, with the note *Group inferred from the players: <name>. Change or clear it.*; the inference follows the players until the select is changed. Otherwise a new play starts in the group of the last play saved in this browser (when that group is not archived), and none by default. The form always sends `group_id`: the group shown, or `null` when cleared, so the server does not infer again. Editing starts with the stored group |
 
 ### Game stats page
 

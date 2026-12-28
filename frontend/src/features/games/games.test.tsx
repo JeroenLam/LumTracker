@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { mockApi, renderApp, status, user, type Mocked } from "@/test/utils";
-import { deriveWinners, emptyForm, fromPlay, toPayload, validatePlay, type Row } from "./playForm";
+import { deriveWinners, emptyForm, fromPlay, inferGroup, playGroupId, toPayload, validatePlay, type Row } from "./playForm";
 
 const auth = { "GET /api/auth/status": status({ authenticated: true, user }) };
 
@@ -851,5 +851,134 @@ describe("game kinds", () => {
       "Doom (2015) - Computer game",
       "GeoGuessr (2015) - Web game",
     ]);
+  });
+});
+
+// --- player group tags and play group inference (issue #118) ---------------------------------
+
+/** A player tagged with the Friends group (id 1). */
+const tagged = (p: Record<string, unknown>) => ({ ...p, group_id: 1, group_name: "Friends" });
+
+describe("player group tags", () => {
+  it("shows each player's group as a swatch and name, and PATCHes the group picked", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/games/players": players([ME, tagged(ANNA), BOB]),
+      "GET /api/games/groups": groupList(() => [FRIENDS, WORK, OLD_WORK]),
+      "PATCH /api/games/players/3": { status: 200, body: { ...BOB, group_id: 2, group_name: "Work" } },
+    });
+    renderApp("/games/players");
+    const list = await screen.findByRole("list", { name: "Players" });
+    const annaRow = within(list).getByRole("link", { name: "Anna" }).closest("li")!;
+    expect(within(annaRow).getByTestId("player-group-tag")).toHaveTextContent("Friends");
+    expect(within(annaRow).getByRole("combobox", { name: "Group of Anna" })).toHaveValue("1");
+    // Untagged players show no tag, and the picker offers only active groups.
+    const bobRow = within(list).getByRole("link", { name: "Bob" }).closest("li")!;
+    expect(within(bobRow).queryByTestId("player-group-tag")).toBeNull();
+    expect(within(bobRow).getByRole("combobox", { name: "Group of Bob" })).toHaveValue("");
+    expect(within(bobRow).queryByRole("option", { name: "Old work (archived)" })).toBeNull();
+
+    await userEvent.selectOptions(within(bobRow).getByRole("combobox", { name: "Group of Bob" }), "Work");
+    await waitFor(() => expect(body(api.calls, "PATCH /api/games/players/3")).toEqual({ group_id: 2 }));
+  });
+
+  it("clears a player's group with an explicit null", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/games/players": players([ME, tagged(ANNA)]),
+      "GET /api/games/groups": groupList(() => [FRIENDS]),
+      "PATCH /api/games/players/2": { status: 200, body: ANNA },
+    });
+    renderApp("/games/players");
+    const list = await screen.findByRole("list", { name: "Players" });
+    const picker = within(list).getByRole("combobox", { name: "Group of Anna" });
+    await userEvent.selectOptions(picker, "None");
+    await waitFor(() => expect(body(api.calls, "PATCH /api/games/players/2")).toEqual({ group_id: null }));
+  });
+
+  it("sends the optional group with a new player, and leaves it out when none is chosen", async () => {
+    const api = mockApi({
+      ...auth,
+      "GET /api/games/players": players([ME]),
+      "GET /api/games/groups": groupList(() => [FRIENDS, OLD_WORK]),
+      "POST /api/games/players": { status: 201, body: tagged(player(4, "Cleo")) },
+    });
+    renderApp("/games/players");
+    await screen.findByRole("list", { name: "Players" });
+    const group = screen.getByRole("combobox", { name: "Group (optional)" });
+    expect(within(group).queryByRole("option", { name: "Old work (archived)" })).toBeNull();
+    await userEvent.type(screen.getByLabelText("New player name"), "Cleo");
+    await userEvent.selectOptions(group, "Friends");
+    await userEvent.click(screen.getByRole("button", { name: "Add player" }));
+    await waitFor(() => expect(body(api.calls, "POST /api/games/players")).toEqual({ name: "Cleo", group_id: 1 }));
+  });
+});
+
+describe("play group inference in the play form", () => {
+  const roster = (items: unknown[]) => ({
+    ...auth,
+    "GET /api/games": page([CATAN]),
+    "GET /api/games/10": { status: 200, body: CATAN },
+    "GET /api/games/players": players(items),
+    "GET /api/games/groups": { status: 200, body: { items: [FRIENDS, WORK] } },
+    "GET /api/games/plays": page([]),
+    "POST /api/games/plays": { status: 201, body: play(9) },
+  });
+  const NOTE = /Group inferred from the players: Friends\. Change or clear it\./;
+
+  beforeEach(() => window.localStorage.clear());
+
+  it("prefills the shared group with the note, and always sends group_id", async () => {
+    const api = mockApi(roster([tagged(ME), tagged(ANNA), tagged(BOB)]));
+    renderApp("/games/plays/new?game=10&player=2");
+    expect(await screen.findByRole("combobox", { name: "Group" })).toHaveValue("1");
+    expect(screen.getByText(NOTE)).toBeInTheDocument();
+    expect(screen.getByText("A play gets a group when all its players share one tag.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Save play" }));
+    await waitFor(() => expect(body(api.calls, "POST /api/games/plays")).toMatchObject({ game_id: 10, group_id: 1 }));
+  });
+
+  it("sends null when the inferred group is cleared, and the note goes", async () => {
+    const api = mockApi(roster([tagged(ME), tagged(ANNA)]));
+    renderApp("/games/plays/new?game=10&player=2");
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Group" }), "No group");
+    expect(screen.queryByText(NOTE)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Save play" }));
+    await waitFor(() => expect(body(api.calls, "POST /api/games/plays")).toMatchObject({ group_id: null }));
+  });
+
+  it("follows the players: no group while their tags differ, the shared one once they agree", async () => {
+    mockApi(roster([tagged(ME), BOB, tagged(ANNA)]));
+    renderApp("/games/plays/new?game=10&player=3");
+    expect(await screen.findByRole("combobox", { name: "Group" })).toHaveValue("");
+    expect(screen.queryByText(NOTE)).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "Add Anna" }));
+    expect(screen.getByRole("combobox", { name: "Group" })).toHaveValue("");
+    await userEvent.click(screen.getByRole("button", { name: "Remove Bob" }));
+    expect(screen.getByRole("combobox", { name: "Group" })).toHaveValue("1");
+    expect(screen.getByText(NOTE)).toBeInTheDocument();
+  });
+
+  it("keeps the stored group when editing a play, without inferring again", async () => {
+    const api = mockApi({
+      ...roster([tagged(ME), tagged(ANNA)]),
+      "GET /api/games/plays/9": { status: 200, body: play(9, { group_id: null }) },
+      "PATCH /api/games/plays/9": { status: 200, body: play(9) },
+    });
+    renderApp("/games/plays/9/edit");
+    expect(await screen.findByRole("combobox", { name: "Group" })).toHaveValue("");
+    expect(screen.queryByText(NOTE)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Save play" }));
+    await waitFor(() => expect(body(api.calls, "PATCH /api/games/plays/9")).toMatchObject({ group_id: null }));
+  });
+
+  it("infers the group from the players in a pure helper", () => {
+    const roster = [tagged(ME), tagged(ANNA), BOB] as never;
+    expect(inferGroup([1, 2], roster)).toEqual({ id: 1, name: "Friends" });
+    expect(inferGroup([1, 3], roster)).toBeNull();
+    expect(inferGroup([], roster)).toBeNull();
+    const form = { ...emptyForm(7), gameId: 10, rows: [{ playerId: 1, name: "admin", score: "", rank: "", winner: false }] };
+    expect(playGroupId(form, roster)).toBe(1);
+    expect(playGroupId({ ...form, groupEdited: true, groupId: null }, roster)).toBeNull();
   });
 });
