@@ -186,7 +186,7 @@ export const useRefreshSteam = () =>
   );
 
 export const useCreatePlayer = () =>
-  useGamesMutation(async (v: { name: string; colour?: string | null }) =>
+  useGamesMutation(async (v: Schema["PlayerCreate"]) =>
     unwrap(await api.POST("/api/games/players", { body: v })),
   );
 

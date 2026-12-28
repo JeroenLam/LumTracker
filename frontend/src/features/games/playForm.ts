@@ -1,4 +1,4 @@
-import type { Play, PlayCreate, PlayResultIn } from "./api";
+import type { Play, PlayCreate, PlayResultIn, Player } from "./api";
 import { toLocalInput } from "./format";
 
 /** One player's line in the play form; numbers stay strings until they are validated. */
@@ -12,8 +12,13 @@ export interface Row {
 
 export interface PlayForm {
   gameId: number | null;
-  /** The play group, or `null` for a play that belongs to none. */
+  /** The play group, or `null` for a play that belongs to none. Used unless the group follows the players. */
   groupId: number | null;
+  /**
+   * False until someone picks or clears the group: then the group follows the players' tags (see
+   * `playGroupId`). A stored play is always edited as saved, so its form starts with this true.
+   */
+  groupEdited: boolean;
   playedAt: string;
   duration: string;
   location: string;
@@ -27,6 +32,7 @@ export interface PlayForm {
 export const emptyForm = (groupId: number | null = null): PlayForm => ({
   gameId: null,
   groupId,
+  groupEdited: false,
   playedAt: toLocalInput(new Date()),
   duration: "",
   location: "",
@@ -85,6 +91,28 @@ export function validatePlay(f: PlayForm): string[] {
     }
   }
   return errors;
+}
+
+/**
+ * The group all these players share, by the server's rule (docs/games.md, Player tags and inference):
+ * every player carries the same non-null tag. `null` when they do not, or when there are none.
+ */
+export function inferGroup(
+  playerIds: readonly number[],
+  players: readonly Player[],
+): { id: number; name: string } | null {
+  if (playerIds.length === 0) return null;
+  const tagged = playerIds.map((id) => players.find((p) => p.id === id));
+  const first = tagged[0];
+  if (!first || first.group_id == null) return null;
+  if (!tagged.every((p) => p?.group_id === first.group_id)) return null;
+  return { id: first.group_id, name: first.group_name ?? "" };
+}
+
+/** The group the play is filed in: the one shown, which follows the players' tags until it is changed. */
+export function playGroupId(f: PlayForm, players: readonly Player[]): number | null {
+  if (f.groupEdited) return f.groupId;
+  return inferGroup(f.rows.map((r) => r.playerId), players)?.id ?? f.groupId;
 }
 
 /** The request body for a valid form. */
@@ -162,6 +190,7 @@ export function fromPlay(p: Play): PlayForm {
     notes: p.notes ?? "",
     cooperative: p.cooperative,
     groupId: p.group_id,
+    groupEdited: true,
     won: p.cooperative ? rows.every((r) => r.winner) : true,
     rows: shown,
   };

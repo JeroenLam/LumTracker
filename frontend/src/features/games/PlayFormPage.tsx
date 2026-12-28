@@ -26,6 +26,8 @@ import {
   deriveWinners,
   emptyForm,
   fromPlay,
+  inferGroup,
+  playGroupId,
   rememberedGroup,
   rememberGroup,
   toPayload,
@@ -277,6 +279,8 @@ function PlayFormBody({
   const update = useUpdatePlay();
   const remove = useDeletePlay();
   const save = play ? update : create;
+  const groupId = playGroupId(form, players);
+  const inferred = form.groupEdited ? null : inferGroup(form.rows.map((r) => r.playerId), players);
 
   const done = (gameId: number | null) => void navigate(gameId ? mp(`/${gameId}`) : mp("/home"));
 
@@ -285,7 +289,8 @@ function PlayFormBody({
     const errors = validatePlay(form);
     setProblems(errors);
     if (errors.length > 0) return;
-    const body = toPayload(form);
+    // group_id is always sent: the group shown, or null when cleared. The server never re-infers it.
+    const body = toPayload({ ...form, groupId: playGroupId(form, players) });
     const saved = () => {
       rememberGroup(body.group_id ?? null);
       done(body.game_id);
@@ -316,11 +321,19 @@ function PlayFormBody({
             className={field}
           />
         </label>
-        <GroupSelect
-          value={form.groupId}
-          onChange={(groupId) => setForm({ ...form, groupId })}
-          groups={groups}
-        />
+        <div className="flex flex-col gap-1">
+          <GroupSelect
+            value={groupId}
+            onChange={(next) => setForm({ ...form, groupId: next, groupEdited: true })}
+            groups={groups}
+          />
+          <p className={hint}>A play gets a group when all its players share one tag.</p>
+          {inferred && groupId === inferred.id && (
+            <p role="status" className={hint}>
+              Group inferred from the players: {inferred.name}. Change or clear it.
+            </p>
+          )}
+        </div>
         <label className="flex flex-col gap-1 text-sm sm:col-span-2">
           Location
           <input
