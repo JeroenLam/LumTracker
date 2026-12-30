@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-30
+
 ### Added
 
 - Finishing comparisons: for each other player, how often they finished above or below the player
@@ -22,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Score-only plays derive their ranks (issue #116, see `docs/games.md`, section Who won). When every result of a competitive play has a score and no rank or explicit winner, the rank is derived from the scores (higher is better, ties share a rank by competition ranking: 1, 1, 3) and stored like a ranked play. Winners are unchanged. Results of such plays now list by rank, and they count toward the average rank. Existing plays are not migrated.
 - The Games statistics are split into separate pages with a tab bar on each (issue #114, see `docs/games-stats.md`, section Pages): **My stats** (`/games/stats`: totals, record, head to head, groups, activity), **Game stats** (`/games/stats/games`: by game, who beats whom, ratings) and **Player stats** (`/games/stats/players`: every player's figures, each name opens that player's page). The filters stay in the URL when switching tabs. The Overall page is not in this release. `/games/results` redirects to `/games/stats`; the old `/games/stats?player=` link still redirects to the player page.
+- Play lists sort each play's players best first: by rank, then by score, then by name (see `docs/games.md`, Plays). Only the display changes; the stored order is unchanged.
 
 ## [0.4.1] - 2026-12-26
 
@@ -281,7 +284,9 @@ winners and statistics. Games also have play groups, game kinds (board, computer
 - Multi-arch image build: the frontend stage now runs on the build host's architecture instead of under
   QEMU, which crashed with SIGILL when publishing.
 
-[Unreleased]: https://github.com/JeroenLam/LumTracker/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/JeroenLam/LumTracker/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/JeroenLam/LumTracker/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/JeroenLam/LumTracker/compare/v0.4.0...v0.4.1
 [0.3.0]: https://github.com/JeroenLam/LumTracker/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/JeroenLam/LumTracker/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JeroenLam/LumTracker/releases/tag/v0.1.0
