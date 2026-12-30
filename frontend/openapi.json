@@ -1927,6 +1927,64 @@
         "title": "CommitReport",
         "type": "object"
       },
+      "ComparisonSkipped": {
+        "description": "Shared plays left out of the comparison, by reason (one reason per play).",
+        "properties": {
+          "cooperative": {
+            "title": "Cooperative",
+            "type": "integer"
+          },
+          "no_order": {
+            "title": "No Order",
+            "type": "integer"
+          },
+          "solo": {
+            "title": "Solo",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cooperative",
+          "solo",
+          "no_order"
+        ],
+        "title": "ComparisonSkipped",
+        "type": "object"
+      },
+      "ComparisonsOut": {
+        "properties": {
+          "comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerComparison"
+            },
+            "title": "Comparisons",
+            "type": "array"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/PlacementFilters"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "skipped": {
+            "$ref": "#/components/schemas/ComparisonSkipped"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "filters",
+          "skipped",
+          "comparisons"
+        ],
+        "title": "ComparisonsOut",
+        "type": "object"
+      },
       "ConfigField": {
         "description": "One input of the settings form, derived from the config model.",
         "properties": {
@@ -7815,6 +7873,74 @@
         "title": "PlayWinnerOut",
         "type": "object"
       },
+      "PlayerComparison": {
+        "description": "How often another player finished above or below the player, over their shared plays.",
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "equal": {
+            "title": "Equal",
+            "type": "integer"
+          },
+          "higher": {
+            "title": "Higher",
+            "type": "integer"
+          },
+          "higher_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Higher Rate"
+          },
+          "lower": {
+            "title": "Lower",
+            "type": "integer"
+          },
+          "lower_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower Rate"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "plays_compared": {
+            "title": "Plays Compared",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "archived",
+          "plays_compared",
+          "higher",
+          "lower",
+          "equal",
+          "higher_rate",
+          "lower_rate"
+        ],
+        "title": "PlayerComparison",
+        "type": "object"
+      },
       "PlayerCountBucket": {
         "description": "Placement over the plays with a number of participants in ``[min_players, max_players]``.",
         "properties": {
@@ -13440,6 +13566,129 @@
           }
         },
         "summary": "Update Player",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/games/players/{player_id}/comparisons": {
+      "get": {
+        "description": "How often each other player finished above or below this player; docs/games-stats.md.",
+        "operationId": "player_comparisons_api_games_players__player_id__comparisons_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Calendar year (UTC).",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2200,
+                  "minimum": 1900,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Calendar year (UTC).",
+              "title": "Year"
+            }
+          },
+          {
+            "description": "Only plays of this game.",
+            "in": "query",
+            "name": "game_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of this game.",
+              "title": "Game Id"
+            }
+          },
+          {
+            "description": "Only plays of this play group (404 if not yours). Omit for all plays.",
+            "in": "query",
+            "name": "group_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of this play group (404 if not yours). Omit for all plays.",
+              "title": "Group Id"
+            }
+          },
+          {
+            "description": "Only plays of games of this kind (board, video, web, other).",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "board",
+                    "video",
+                    "web",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only plays of games of this kind (board, video, web, other).",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Player Comparisons",
         "tags": [
           "games"
         ]

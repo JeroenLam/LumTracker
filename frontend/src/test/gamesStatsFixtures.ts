@@ -1,9 +1,15 @@
 import { within } from "@testing-library/react";
 import { mockApi, status, user, type Mocked } from "@/test/utils";
 
-export const auth = { "GET /api/auth/status": status({ authenticated: true, user }) };
+export const auth = {
+  "GET /api/auth/status": status({ authenticated: true, user }),
+};
 
-export const h2g = (game_id: number, name: string, over: Record<string, unknown> = {}) => ({
+export const h2g = (
+  game_id: number,
+  name: string,
+  over: Record<string, unknown> = {},
+) => ({
   game_id,
   name,
   plays_together: 0,
@@ -19,7 +25,11 @@ export const h2g = (game_id: number, name: string, over: Record<string, unknown>
   ...over,
 });
 
-export const h2h = (player_id: number, name: string, over: Record<string, unknown> = {}) => ({
+export const h2h = (
+  player_id: number,
+  name: string,
+  over: Record<string, unknown> = {},
+) => ({
   player_id,
   name,
   archived: false,
@@ -63,8 +73,20 @@ export const ANN = h2h(2, "Ann", {
   best_streak_them: 1,
   last_played_at: "2026-04-04T10:00:00Z",
   games: [
-    h2g(10, "Azul", { plays_together: 8, my_wins: 4, their_wins: 1, draws: 2, neither: 1, my_win_rate: 0.5, their_win_rate: 0.125 }),
-    h2g(12, "Pandemic", { plays_together: 2, cooperative_won: 1, cooperative_lost: 1 }),
+    h2g(10, "Azul", {
+      plays_together: 8,
+      my_wins: 4,
+      their_wins: 1,
+      draws: 2,
+      neither: 1,
+      my_win_rate: 0.5,
+      their_win_rate: 0.125,
+    }),
+    h2g(12, "Pandemic", {
+      plays_together: 2,
+      cooperative_won: 1,
+      cooperative_lost: 1,
+    }),
   ],
 });
 // Bob: 5 together, 3 decided (1 mine, 1 his, 1 draw), 1 undecided, 1 co-op won.
@@ -84,7 +106,9 @@ export const BOB = h2h(3, "Bob", {
   best_streak_me: 1,
   best_streak_them: 1,
   last_played_at: "2026-04-02T10:00:00Z",
-  games: [h2g(10, "Azul", { plays_together: 3, my_wins: 1, their_wins: 1, draws: 1 })],
+  games: [
+    h2g(10, "Azul", { plays_together: 3, my_wins: 1, their_wins: 1, draws: 1 }),
+  ],
 });
 // Cy: lost every decided play to me except none: their rate 0, mine 1.
 export const CY = h2h(4, "Cy", {
@@ -97,7 +121,14 @@ export const CY = h2h(4, "Cy", {
   current_streak: 3,
   best_streak_me: 3,
   last_played_at: "2026-05-01T10:00:00Z",
-  games: [h2g(11, "Brass", { plays_together: 2, my_wins: 2, my_win_rate: 1, their_win_rate: 0 })],
+  games: [
+    h2g(11, "Brass", {
+      plays_together: 2,
+      my_wins: 2,
+      my_win_rate: 1,
+      their_win_rate: 0,
+    }),
+  ],
 });
 // Dee only played co-op with me: no win rates.
 export const DEE = h2h(5, "Dee", {
@@ -108,7 +139,11 @@ export const DEE = h2h(5, "Dee", {
   games: [h2g(12, "Pandemic", { plays_together: 1, cooperative_lost: 1 })],
 });
 
-export const gameStat = (game_id: number, name: string, over: Record<string, unknown> = {}) => ({
+export const gameStat = (
+  game_id: number,
+  name: string,
+  over: Record<string, unknown> = {},
+) => ({
   game_id,
   name,
   archived: false,
@@ -128,7 +163,11 @@ export const gameStat = (game_id: number, name: string, over: Record<string, unk
   ...over,
 });
 
-export const playerStat = (player_id: number, name: string, over: Record<string, unknown> = {}) => ({
+export const playerStat = (
+  player_id: number,
+  name: string,
+  over: Record<string, unknown> = {},
+) => ({
   player_id,
   name,
   is_me: false,
@@ -155,12 +194,36 @@ export const months = Array.from({ length: 12 }, (_, i) => ({
 
 // Friends and Work split the plays; the all-groups view also has untagged plays.
 export const GROUPS = [
-  { group_id: 1, name: "Friends", archived: false, plays: 9, my_wins: 4, my_losses: 2, my_draws: 1, my_win_rate: 0.5714 },
-  { group_id: 2, name: "Work", archived: true, plays: 2, my_wins: 1, my_losses: 1, my_draws: 0, my_win_rate: 0.5 },
+  {
+    group_id: 1,
+    name: "Friends",
+    archived: false,
+    plays: 9,
+    my_wins: 4,
+    my_losses: 2,
+    my_draws: 1,
+    my_win_rate: 0.5714,
+  },
+  {
+    group_id: 2,
+    name: "Work",
+    archived: true,
+    plays: 2,
+    my_wins: 1,
+    my_losses: 1,
+    my_draws: 0,
+    my_win_rate: 0.5,
+  },
 ];
 
 export const stats = (over: Record<string, unknown> = {}) => ({
-  filters: { year: null, game_id: null, player_id: null, include_archived: true, group_id: null },
+  filters: {
+    year: null,
+    game_id: null,
+    player_id: null,
+    include_archived: true,
+    group_id: null,
+  },
   groups: GROUPS,
   has_me: true,
   totals: {
@@ -192,14 +255,41 @@ export const stats = (over: Record<string, unknown> = {}) => ({
       average_score: 27.5,
       my_average_score: 28,
       last_played_at: "2026-04-04T10:00:00Z",
-      opponents: [{ player_id: 2, name: "Ann", plays: 8, wins: 1, win_rate: 0.125 }],
+      opponents: [
+        { player_id: 2, name: "Ann", plays: 8, wins: 1, win_rate: 0.125 },
+      ],
     }),
-    gameStat(12, "Pandemic", { plays: 2, my_plays: 2, cooperative_plays: 2, cooperative_won: 1, cooperative_lost: 1 }),
-    gameStat(11, "Brass", { plays: 1, my_plays: 1, last_played_at: "2026-03-02T10:00:00Z" }),
+    gameStat(12, "Pandemic", {
+      plays: 2,
+      my_plays: 2,
+      cooperative_plays: 2,
+      cooperative_won: 1,
+      cooperative_lost: 1,
+    }),
+    gameStat(11, "Brass", {
+      plays: 1,
+      my_plays: 1,
+      last_played_at: "2026-03-02T10:00:00Z",
+    }),
   ],
   players: [
-    playerStat(1, "admin", { is_me: true, plays: 12, wins: 5, losses: 2, draws: 2, win_rate: 0.5556, average_rank: 1.5 }),
-    playerStat(2, "Ann", { plays: 10, wins: 1, losses: 3, draws: 2, win_rate: 0.1667, average_score: 30 }),
+    playerStat(1, "admin", {
+      is_me: true,
+      plays: 12,
+      wins: 5,
+      losses: 2,
+      draws: 2,
+      win_rate: 0.5556,
+      average_rank: 1.5,
+    }),
+    playerStat(2, "Ann", {
+      plays: 10,
+      wins: 1,
+      losses: 3,
+      draws: 2,
+      win_rate: 0.1667,
+      average_score: 30,
+    }),
   ],
   activity: {
     granularity: "year",
@@ -273,15 +363,67 @@ export const annPlacement = (over: Record<string, unknown> = {}) => ({
   players_average_raw: 3,
   win_rate: 0.5,
   by_player_count: [
-    { min_players: 2, max_players: 2, plays: 3, average_normalised: 0.3333, average_raw: 1.33, win_rate: 0.6667, histogram: bins5([2, 0, 0, 0, 1]) },
-    { min_players: 3, max_players: 3, plays: 1, average_normalised: 0.75, average_raw: 2.5, win_rate: 1, histogram: bins5([0, 0, 0, 1, 0]) },
-    { min_players: 4, max_players: 4, plays: 1, average_normalised: 0.5, average_raw: 2.5, win_rate: 0, histogram: bins5([0, 0, 1, 0, 0]) },
-    { min_players: 5, max_players: 5, plays: 1, average_normalised: 0.25, average_raw: 2, win_rate: null, histogram: bins5([0, 1, 0, 0, 0]) },
-    { min_players: 6, max_players: null, plays: 0, average_normalised: null, average_raw: null, win_rate: null, histogram: bins5([0, 0, 0, 0, 0]) },
+    {
+      min_players: 2,
+      max_players: 2,
+      plays: 3,
+      average_normalised: 0.3333,
+      average_raw: 1.33,
+      win_rate: 0.6667,
+      histogram: bins5([2, 0, 0, 0, 1]),
+    },
+    {
+      min_players: 3,
+      max_players: 3,
+      plays: 1,
+      average_normalised: 0.75,
+      average_raw: 2.5,
+      win_rate: 1,
+      histogram: bins5([0, 0, 0, 1, 0]),
+    },
+    {
+      min_players: 4,
+      max_players: 4,
+      plays: 1,
+      average_normalised: 0.5,
+      average_raw: 2.5,
+      win_rate: 0,
+      histogram: bins5([0, 0, 1, 0, 0]),
+    },
+    {
+      min_players: 5,
+      max_players: 5,
+      plays: 1,
+      average_normalised: 0.25,
+      average_raw: 2,
+      win_rate: null,
+      histogram: bins5([0, 1, 0, 0, 0]),
+    },
+    {
+      min_players: 6,
+      max_players: null,
+      plays: 0,
+      average_normalised: null,
+      average_raw: null,
+      win_rate: null,
+      histogram: bins5([0, 0, 0, 0, 0]),
+    },
   ],
   by_game: [
-    { game_id: 10, name: "Azul", plays: 4, average_normalised: 0.25, win_rate: 0.5 },
-    { game_id: 11, name: "Brass", plays: 2, average_normalised: 0.75, win_rate: 0.5 },
+    {
+      game_id: 10,
+      name: "Azul",
+      plays: 4,
+      average_normalised: 0.25,
+      win_rate: 0.5,
+    },
+    {
+      game_id: 11,
+      name: "Brass",
+      plays: 2,
+      average_normalised: 0.75,
+      win_rate: 0.5,
+    },
   ],
   ...over,
 });
@@ -341,7 +483,13 @@ export const rivalryCell = (
   undecided_plays,
 });
 
-const rivalryPlayer = (player_id: number, name: string, plays: number, decided_plays: number, is_me = false) => ({
+const rivalryPlayer = (
+  player_id: number,
+  name: string,
+  plays: number,
+  decided_plays: number,
+  is_me = false,
+) => ({
   player_id,
   name,
   is_me,
@@ -406,7 +554,12 @@ export const rivalries = (over: Record<string, unknown> = {}) => ({
  * Final ratings 1515.2 and 1484.8 (change +15.2 and -15.2). Bob has no rated play (no rating, no history).
  */
 const RATED = { plays: 4, skipped: { cooperative: 1, solo: 1, no_order: 0 } };
-export const ratingStep = (play_id: number, played_at: string, rating: number, change: number) => ({
+export const ratingStep = (
+  play_id: number,
+  played_at: string,
+  rating: number,
+  change: number,
+) => ({
   play_id,
   game_id: 10,
   played_at,
@@ -450,7 +603,13 @@ export const playerRating = (
 
 export const ratingsOut = (over: Record<string, unknown> = {}) => ({
   constants: { start_rating: 1500, k_factor: 32, history_max_points: 200 },
-  filters: { year: null, game_id: null, group_id: null, kind: null, player_id: null },
+  filters: {
+    year: null,
+    game_id: null,
+    group_id: null,
+    kind: null,
+    player_id: null,
+  },
   plays_used: RATED.plays,
   skipped: RATED.skipped,
   players: [
@@ -463,24 +622,81 @@ export const ratingsOut = (over: Record<string, unknown> = {}) => ({
       game_id: 10,
       name: "Azul",
       plays_used: RATED.plays,
-      players: [ratingRow(2, "Ann", 1515.2, 4, 15.2), ratingRow(1, "admin", 1484.8, 4, -15.2)],
+      players: [
+        ratingRow(2, "Ann", 1515.2, 4, 15.2),
+        ratingRow(1, "admin", 1484.8, 4, -15.2),
+      ],
     },
   ],
   ...over,
 });
 
 /** Replaces one ordered pair's cell (and nothing else) in a matrix. */
-export const withCell = (m: ReturnType<typeof rivalries>, cell: ReturnType<typeof rivalryCell>) => ({
+export const withCell = (
+  m: ReturnType<typeof rivalries>,
+  cell: ReturnType<typeof rivalryCell>,
+) => ({
   ...m,
-  cells: m.cells.map((c) => (c.player_id === cell.player_id && c.opponent_id === cell.opponent_id ? cell : c)),
+  cells: m.cells.map((c) =>
+    c.player_id === cell.player_id && c.opponent_id === cell.opponent_id
+      ? cell
+      : c,
+  ),
 });
+
+/** Finishing comparisons of `playerId`: for me (1) against Ann; for Ann (2) against me; none otherwise. */
+export function comparisonsOut(playerId: number) {
+  const row =
+    playerId === 1
+      ? {
+          player_id: 2,
+          name: "Ann",
+          archived: false,
+          plays_compared: 4,
+          higher: 1,
+          lower: 2,
+          equal: 1,
+          higher_rate: 0.25,
+          lower_rate: 0.5,
+        }
+      : playerId === 2
+        ? {
+            player_id: 1,
+            name: "admin",
+            archived: false,
+            plays_compared: 4,
+            higher: 2,
+            lower: 1,
+            equal: 1,
+            higher_rate: 0.5,
+            lower_rate: 0.25,
+          }
+        : null;
+  return {
+    player_id: playerId,
+    name: playerId === 1 ? "admin" : `Player ${playerId}`,
+    filters: { year: null, game_id: null, group_id: null, kind: null },
+    skipped: { no_order: 0, cooperative: 1, solo: 0 },
+    comparisons: row ? [row] : [],
+  };
+}
 
 export function setup(
   body: Mocked | ((req: Request) => Mocked) = { status: 200, body: stats() },
   placements?: Mocked | ((req: Request) => Mocked),
-  matrix: Mocked | ((req: Request) => Mocked) = { status: 200, body: rivalries() },
-  ratings: Mocked | ((req: Request) => Mocked) = { status: 200, body: ratingsOut() },
-  overall: Mocked | ((req: Request) => Mocked) = { status: 200, body: overallOut() },
+  matrix: Mocked | ((req: Request) => Mocked) = {
+    status: 200,
+    body: rivalries(),
+  },
+  ratings: Mocked | ((req: Request) => Mocked) = {
+    status: 200,
+    body: ratingsOut(),
+  },
+  overall: Mocked | ((req: Request) => Mocked) = {
+    status: 200,
+    body: overallOut(),
+  },
+  comparisons?: Mocked | ((req: Request) => Mocked),
 ) {
   const urls: URL[] = [];
   const handler = (req: Request): Mocked => {
@@ -493,11 +709,26 @@ export function setup(
     "GET /api/games/rivalries": matrix,
     "GET /api/games": {
       status: 200,
-      body: { items: [gameRow(10, "Azul"), gameRow(11, "Brass"), gameRow(12, "Pandemic")], total: 3, limit: 200, offset: 0 },
+      body: {
+        items: [
+          gameRow(10, "Azul"),
+          gameRow(11, "Brass"),
+          gameRow(12, "Pandemic"),
+        ],
+        total: 3,
+        limit: 200,
+        offset: 0,
+      },
     },
     "GET /api/games/players": {
       status: 200,
-      body: { items: [playerRow(1, "admin", true), playerRow(2, "Ann"), playerRow(3, "Bob")] },
+      body: {
+        items: [
+          playerRow(1, "admin", true),
+          playerRow(2, "Ann"),
+          playerRow(3, "Bob"),
+        ],
+      },
     },
     "GET /api/games/ratings": ratings,
     "GET /api/games/stats/overall": overall,
@@ -505,15 +736,39 @@ export function setup(
     ...Object.fromEntries(
       [1, 2, 3, 4, 5].map((id) => [
         `GET /api/games/players/${id}/placements`,
-        placements ?? { status: 200, body: id === 2 ? annPlacement() : emptyPlacement(id) },
+        placements ?? {
+          status: 200,
+          body: id === 2 ? annPlacement() : emptyPlacement(id),
+        },
+      ]),
+    ),
+    // Finishing comparisons: me and Ann are compared (Ann above me once, below twice, level once).
+    ...Object.fromEntries(
+      [1, 2, 3, 4, 5].map((id) => [
+        `GET /api/games/players/${id}/comparisons`,
+        comparisons ?? { status: 200, body: comparisonsOut(id) },
       ]),
     ),
     "GET /api/games/groups": {
       status: 200,
       body: {
         items: [
-          { id: 1, name: "Friends", colour: null, archived: false, created_at: "2026-01-01T00:00:00Z", play_count: 9 },
-          { id: 2, name: "Work", colour: null, archived: true, created_at: "2026-01-01T00:00:00Z", play_count: 2 },
+          {
+            id: 1,
+            name: "Friends",
+            colour: null,
+            archived: false,
+            created_at: "2026-01-01T00:00:00Z",
+            play_count: 9,
+          },
+          {
+            id: 2,
+            name: "Work",
+            colour: null,
+            archived: true,
+            created_at: "2026-01-01T00:00:00Z",
+            play_count: 2,
+          },
         ],
       },
     },
@@ -530,7 +785,11 @@ export const firstCol = (table: HTMLElement) =>
     .filter((t) => !t.startsWith("Games with"));
 
 /** One row of `GET /api/games/stats/overall`; `favourite_game` and the figures default to a player with plays. */
-export const overallRow = (player_id: number, name: string, over: Record<string, unknown> = {}) => ({
+export const overallRow = (
+  player_id: number,
+  name: string,
+  over: Record<string, unknown> = {},
+) => ({
   player_id,
   name,
   is_me: false,
@@ -547,7 +806,13 @@ export const overallRow = (player_id: number, name: string, over: Record<string,
 
 /** Sample of `GET /api/games/stats/overall`: the server order (plays, then name). Neutral names only. */
 export const overallOut = (over: Record<string, unknown> = {}) => ({
-  filters: { year: null, game_id: null, group_id: null, kind: null, include_archived: true },
+  filters: {
+    year: null,
+    game_id: null,
+    group_id: null,
+    kind: null,
+    include_archived: true,
+  },
   has_me: true,
   players: [
     overallRow(1, "admin", {

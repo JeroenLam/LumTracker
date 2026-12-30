@@ -512,6 +512,26 @@ export interface paths {
         patch: operations["update_player_api_games_players__player_id__patch"];
         trace?: never;
     };
+    "/api/games/players/{player_id}/comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Player Comparisons
+         * @description How often each other player finished above or below this player; docs/games-stats.md.
+         */
+        get: operations["player_comparisons_api_games_players__player_id__comparisons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games/players/{player_id}/merge": {
         parameters: {
             query?: never;
@@ -2853,6 +2873,29 @@ export interface components {
             warnings: string[];
         };
         /**
+         * ComparisonSkipped
+         * @description Shared plays left out of the comparison, by reason (one reason per play).
+         */
+        ComparisonSkipped: {
+            /** Cooperative */
+            cooperative: number;
+            /** No Order */
+            no_order: number;
+            /** Solo */
+            solo: number;
+        };
+        /** ComparisonsOut */
+        ComparisonsOut: {
+            /** Comparisons */
+            comparisons: components["schemas"]["PlayerComparison"][];
+            filters: components["schemas"]["PlacementFilters"];
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: number;
+            skipped: components["schemas"]["ComparisonSkipped"];
+        };
+        /**
          * ConfigField
          * @description One input of the settings form, derived from the config model.
          */
@@ -4816,6 +4859,30 @@ export interface components {
             player_id: number;
             /** Player Name */
             player_name: string;
+        };
+        /**
+         * PlayerComparison
+         * @description How often another player finished above or below the player, over their shared plays.
+         */
+        PlayerComparison: {
+            /** Archived */
+            archived: boolean;
+            /** Equal */
+            equal: number;
+            /** Higher */
+            higher: number;
+            /** Higher Rate */
+            higher_rate: number | null;
+            /** Lower */
+            lower: number;
+            /** Lower Rate */
+            lower_rate: number | null;
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: number;
+            /** Plays Compared */
+            plays_compared: number;
         };
         /**
          * PlayerCountBucket
@@ -7245,6 +7312,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlayerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    player_comparisons_api_games_players__player_id__comparisons_get: {
+        parameters: {
+            query?: {
+                /** @description Calendar year (UTC). */
+                year?: number | null;
+                /** @description Only plays of this game. */
+                game_id?: number | null;
+                /** @description Only plays of this play group (404 if not yours). Omit for all plays. */
+                group_id?: number | null;
+                /** @description Only plays of games of this kind (board, video, web, other). */
+                kind?: ("board" | "video" | "web" | "other") | null;
+            };
+            header?: never;
+            path: {
+                player_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonsOut"];
                 };
             };
             /** @description Validation Error */

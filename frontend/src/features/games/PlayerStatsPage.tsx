@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { useModulePath } from "@/modules/useCurrentModule";
 import { Tip } from "./DataTable";
+import { FinishingComparison } from "./FinishingComparison";
 import { HeadToHeadTable } from "./HeadToHead";
 import { PlayerPlacement } from "./PlayerPlacement";
 import { PlayerRating } from "./RatingParts";
@@ -126,6 +127,9 @@ export function PlayerStatsPage({ playerId }: { playerId: number }) {
             </p>
             <Section id="placement-h" title={`Where ${name} places`}>
               <PlayerPlacement playerId={playerId} filters={filters} onPick={(id) => setParam("game", String(id))} />
+            </Section>
+            <Section id="comparisons-h" title={`Finishing against ${name}`}>
+              <FinishingComparison playerId={playerId} name={name} filters={filters} />
             </Section>
             <Section id="rating-h" title={`${name} rating`}>
               <PlayerRating playerId={playerId} filters={filters} />

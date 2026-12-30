@@ -170,6 +170,30 @@ Each row in `players` (one per player with at least one play in the filter):
 
 Rows are sorted by `plays` descending, then by name (case-insensitive), then by player id.
 
+## Finishing comparisons
+
+`GET /api/games/players/{player_id}/comparisons` says, for each other player, how often they
+finished above or below `player_id` in the plays they shared. It backs the "Finishing against
+you" section of My stats and the "Finishing against <player>" section of the player stats page.
+Code: `lumtracker/games/comparison.py` and `comparison_schemas.py`.
+
+- A play counts for another player when both have a position in it, from
+  [Placement](#placement): the rank when every participant has one, else the score. Cooperative
+  plays, solo plays and plays with no order are left out, and `skipped` counts them by reason.
+- `plays_compared`: the shared plays where both have a position. It is the denominator of the rates.
+- `higher`: the other player has the better position (a lower position number).
+- `lower`: the other player has the worse position.
+- `equal`: the same position (a tie). `higher + lower + equal = plays_compared`.
+- `higher_rate` = `higher / plays_compared`, `lower_rate` = `lower / plays_compared`, each rounded
+  to four decimals; `null` when there is no comparable play.
+- Filters are those of placements: `year`, `game_id`, `group_id` and `kind`.
+- Players with no comparable play are not listed. Rows sort by `plays_compared` (most first), then
+  by name.
+
+Worked example: me and Ann share four plays. Ann is ahead of me in two (rank 1 against my 2, and a
+higher score than mine), behind in one (rank 2 against my 1), and level in one (both rank 1). Ann's
+row: `plays_compared` 4, `higher` 2, `lower` 1, `equal` 1, `higher_rate` 0.5, `lower_rate` 0.25.
+
 ## Rivalries
 
 `GET /api/games/rivalries` is the who-beats-whom matrix: for every pair of players, how often each one

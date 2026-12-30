@@ -3,10 +3,11 @@ import { ColumnChart, HBarChart } from "@/features/stats/charts";
 import { periodLabel } from "@/features/stats/format";
 import { useModulePath } from "@/modules/useCurrentModule";
 import { Tip } from "./DataTable";
+import { FinishingComparison } from "./FinishingComparison";
 import { HeadToHeadTable } from "./HeadToHead";
 import { GroupsTable } from "./StatsTables";
 import { formatHours } from "./statsFormat";
-import type { GameStatsOut } from "./statsApi";
+import type { GameStatsOut, StatsFilter } from "./statsApi";
 import { LOW_SAMPLE_MIN_DECIDED } from "./sampleSize";
 import { RateText } from "./SampleMarker";
 import { Section, Tile } from "./statsParts";
@@ -118,6 +119,7 @@ export function MyStatsPage() {
         ) : (
           <MyStatsBody
             stats={stats}
+            filters={{ year: f.year, gameId: f.gameId, groupId: f.groupId, kind: f.kind }}
             filtered={filtered}
             groupFiltered={f.groupId !== undefined}
             playerHref={playerHref}
@@ -132,6 +134,7 @@ export function MyStatsPage() {
 
 function MyStatsBody({
   stats,
+  filters,
   filtered,
   groupFiltered,
   playerHref,
@@ -139,6 +142,7 @@ function MyStatsBody({
   onPickGroup,
 }: {
   stats: GameStatsOut;
+  filters: StatsFilter;
   filtered: boolean;
   groupFiltered: boolean;
   playerHref: (id: number) => string;
@@ -147,6 +151,7 @@ function MyStatsBody({
 }) {
   const mp = useModulePath();
   const a = stats.activity;
+  const me = stats.players.find((p) => p.is_me);
   return (
     <>
       {!stats.has_me && (
@@ -172,6 +177,11 @@ function MyStatsBody({
           ) : (
             <HeadToHeadTable rows={stats.head_to_head} playerHref={playerHref} />
           )}
+        </Section>
+      )}
+      {me !== undefined && (
+        <Section id="finishes-h" title="Finishing against you">
+          <FinishingComparison playerId={me.player_id} name="you" filters={filters} />
         </Section>
       )}
       {!groupFiltered && stats.groups.length > 0 && (

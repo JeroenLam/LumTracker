@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Finishing comparisons: for each other player, how often they finished above or below the player
+  (and level), over the plays they shared. On My stats ("Finishing against you") and the player stats
+  page ("Finishing against <player>"). New endpoint `GET /api/games/players/{player_id}/comparisons`
+  (see `docs/games-stats.md`, "Finishing comparisons").
 - Player group tags in the app (issue #118, see `docs/games.md`, sections Players and Play form). The players page has a group picker per player (None or an active group, shown with its colour swatch and name), sent as `group_id` on PATCH; the add-player form takes an optional group. The play form prefills the group that all its players share, with the note "Group inferred from the players: <name>. Change or clear it.", and always sends `group_id` (the shown value, or `null` when cleared). Frontend only; no endpoint changed.
 - Player group tags and inference (issue #117, see `docs/games.md`, section Player tags and inference). A player can carry one play group (`group_id` on `POST /api/games/players` and on `PATCH /api/games/players/{id}`, `null` clears). `PlayerOut` returns `group_id` and `group_name`. A new play with no `group_id` takes the group that all its players share, else none; an explicit `null` means no group. Migration `0024` adds `player.group_id`. OpenAPI regenerated.
 - Overall statistics page (issue #115, see `docs/games-stats.md`, section All players). The new **Overall** tab (`/games/stats/overall`) shows every player with their plays, wins, losses, draws, win rate, average finishing position out of 8 (two decimals, a dash when there is no order) and favourite game. The filters stay in the URL when switching tabs, and the column headers sort the table. Frontend only; no endpoint changed.

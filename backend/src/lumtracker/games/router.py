@@ -22,6 +22,8 @@ from lumtracker.db import get_session
 from lumtracker.errors import error_response
 from lumtracker.games import service
 from lumtracker.games.bgg import BggClient, GameDetails, get_bgg_client
+from lumtracker.games.comparison import comparisons
+from lumtracker.games.comparison_schemas import ComparisonsOut
 from lumtracker.games.overall_stats import overall_stats
 from lumtracker.games.placement import placements
 from lumtracker.games.placement_schemas import PlacementOut
@@ -645,6 +647,40 @@ async def player_placements(
     if group_id is not None:
         await _owned_group(session, user, group_id)
     return await placements(
+        session,
+        user.id,
+        player_id,
+        player.name,
+        year=year,
+        game_id=game_id,
+        group_id=group_id,
+        kind=kind,
+    )
+
+
+@router.get("/players/{player_id}/comparisons", response_model=ComparisonsOut)
+async def player_comparisons(
+    player_id: int,
+    session: DbSession,
+    user: CurrentUser,
+    year: Annotated[int | None, Query(ge=1900, le=2200, description="Calendar year (UTC).")] = None,
+    game_id: Annotated[int | None, Query(description="Only plays of this game.")] = None,
+    group_id: Annotated[
+        int | None,
+        Query(description="Only plays of this play group (404 if not yours). Omit for all plays."),
+    ] = None,
+    kind: Annotated[
+        GameKind | None,
+        Query(description="Only plays of games of this kind (board, video, web, other)."),
+    ] = None,
+) -> ComparisonsOut:
+    """How often each other player finished above or below this player; docs/games-stats.md."""
+    player = await _owned_player(session, user, player_id)
+    if game_id is not None:
+        await _owned_game(session, user, game_id)
+    if group_id is not None:
+        await _owned_group(session, user, group_id)
+    return await comparisons(
         session,
         user.id,
         player_id,

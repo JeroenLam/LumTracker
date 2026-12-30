@@ -195,3 +195,32 @@ export function playerGameRows(stats: GameStatsOut, playerId: number, isMe: bool
     };
   });
 }
+
+/**
+ * `GET /api/games/players/{player_id}/comparisons`: for each other player, how often they finished
+ * above or below `playerId` over the plays they shared (see `docs/games-stats.md`, "Finishing
+ * comparisons"). Takes the same filters as the stats; `playerId` is required.
+ */
+export function usePlayerComparisons(f: StatsFilter & { playerId: number }) {
+  return useQuery({
+    queryKey: [
+      ...GAMES_KEY,
+      "comparisons",
+      f.playerId,
+      f.year ?? "all",
+      f.gameId ?? "any",
+      f.groupId ?? "any",
+      f.kind ?? "any",
+    ],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/games/players/{player_id}/comparisons", {
+          params: {
+            path: { player_id: f.playerId },
+            query: { year: f.year, game_id: f.gameId, group_id: f.groupId, kind: f.kind },
+          },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
