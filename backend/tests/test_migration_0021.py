@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -11,7 +10,7 @@ from typing import Any
 from alembic import command
 from alembic.script import ScriptDirectory
 
-from lumtracker.db import alembic_config, run_migrations
+from lumtracker.db import alembic_config
 from test_migration_0020 import columns, indexes, seed_play_with_result, tables
 
 
@@ -48,7 +47,7 @@ def test_migration_0021_adds_kind_and_keeps_everything_else(tmp_path: Path) -> N
     seed_play_with_result(db)
     before = snapshot(db)
 
-    asyncio.run(run_migrations(url))
+    command.upgrade(alembic_config(url), "0021")
 
     assert "kind" in columns(db, "game")
     assert snapshot(db) == before  # no table was rebuilt: foreign keys and indexes unchanged
@@ -91,7 +90,7 @@ def test_migration_0021_without_plays(tmp_path: Path) -> None:
         con.commit()
     before = snapshot(db)
 
-    asyncio.run(run_migrations(url))
+    command.upgrade(alembic_config(url), "0021")
     with closing(sqlite3.connect(db)) as con:
         assert con.execute("select kind from game").fetchall() == [("board",)]
     assert snapshot(db) == before
