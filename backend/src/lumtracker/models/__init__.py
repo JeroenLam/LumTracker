@@ -3,6 +3,7 @@
 from lumtracker.models.auth import ApiKey, AuthSession, CalendarFeedToken
 from lumtracker.models.automation import AutomationRule, AutomationRun
 from lumtracker.models.enums import (
+    ActivityCategory,
     CreatorKind,
     CreditRole,
     ImageKind,
@@ -24,7 +25,13 @@ from lumtracker.models.integrations import (
     SyncDirection,
     SyncLog,
 )
-from lumtracker.models.library import LibraryEntry, LibrarySeasonScore, UnitProgress, User
+from lumtracker.models.library import (
+    ActivityMonth,
+    LibraryEntry,
+    LibrarySeasonScore,
+    UnitProgress,
+    User,
+)
 from lumtracker.models.media import (
     Creator,
     ExternalId,
@@ -45,6 +52,8 @@ from lumtracker.models.scheduler import JobState
 from lumtracker.models.sources import UserProviderPreference
 
 __all__ = [
+    "ActivityCategory",
+    "ActivityMonth",
     "CalendarFeedToken",
     "ApiKey",
     "AppMeta",

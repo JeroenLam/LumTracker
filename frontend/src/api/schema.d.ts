@@ -2161,6 +2161,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/wrapped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wrapped
+         * @description The user's activity in ``year`` (default: the current UTC year), per category.
+         */
+        get: operations["wrapped_api_wrapped_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2181,6 +2201,14 @@ export interface components {
             /** Periods */
             periods: components["schemas"]["ActivityPoint"][];
         };
+        /**
+         * ActivityCategory
+         * @description What a month of activity counts (``activity_month.category``; see ``docs/wrapped.md``).
+         *
+         *     The five media categories equal their ``MediaType`` values; ``GAME`` counts game plays.
+         * @enum {string}
+         */
+        ActivityCategory: "anime" | "series" | "movie" | "manga" | "book" | "game";
         /** ActivityPoint */
         ActivityPoint: {
             /** Period */
@@ -2807,6 +2835,19 @@ export interface components {
             supports_out: boolean;
             /** Supports Webhook */
             supports_webhook: boolean;
+        };
+        /**
+         * CategoryWrappedOut
+         * @description One category over the year.
+         */
+        CategoryWrappedOut: {
+            /** Busiest Month */
+            busiest_month: number | null;
+            category: components["schemas"]["ActivityCategory"];
+            /** Months */
+            months: number[];
+            /** Total */
+            total: number;
         };
         /**
          * ChannelOut
@@ -6329,6 +6370,18 @@ export interface components {
             logo_url: string | null;
             /** Name */
             name: string;
+        };
+        /**
+         * WrappedOut
+         * @description The Wrapped summary of one year.
+         */
+        WrappedOut: {
+            /** Categories */
+            categories: components["schemas"]["CategoryWrappedOut"][];
+            /** Year */
+            year: number;
+            /** Years */
+            years: number[];
         };
     };
     responses: never;
@@ -10370,6 +10423,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegionOut"][];
+                };
+            };
+        };
+    };
+    wrapped_api_wrapped_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WrappedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

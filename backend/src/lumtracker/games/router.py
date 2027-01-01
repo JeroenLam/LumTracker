@@ -66,7 +66,7 @@ from lumtracker.games.schemas import (
 from lumtracker.games.service import GamesError, ResultInput
 from lumtracker.games.stats import games_stats
 from lumtracker.games.stats_schemas import GamesStatsOut, OverallStatsOut
-from lumtracker.models import Game, Play, Player, PlayGroup, PlayResult, User
+from lumtracker.models import ActivityCategory, Game, Play, Player, PlayGroup, PlayResult, User
 from lumtracker.providers import (
     NotFound,
     ProviderConfigError,
@@ -77,6 +77,7 @@ from lumtracker.providers import (
 from lumtracker.providers.client import bypass_caches
 from lumtracker.providers.sources.steam import STEAM_PROVIDER, SteamAppDetails, SteamProvider
 from lumtracker.sources.service import disabled_providers
+from lumtracker.wrapped import service as activity
 
 router = APIRouter(prefix="/api/games", tags=["games"])
 
@@ -1042,6 +1043,8 @@ async def create_play(body: PlayCreate, session: DbSession, user: CurrentUser) -
         )
     except GamesError as exc:
         raise _http(exc) from exc
+    # A new play is one game of activity, in the month it was played (not on edit or delete).
+    await activity.record(session, user.id, ActivityCategory.GAME, 1, play.played_at)
     await session.commit()
     return await _one_play(session, user, play.id)
 

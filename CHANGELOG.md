@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Wrapped, a yearly summary of what you consumed (issue #119, see `docs/wrapped.md`). LumTracker
+  records, per UTC month, how much you consumed in each category: anime episodes, series episodes,
+  movies, manga chapters, book pages and game plays. A counter rise, a newly marked unit or a new
+  game play adds to the current month (a play to the month it was played); decreases, edits and
+  imports record nothing. New endpoint `GET /api/wrapped?year=YYYY` returns the totals, the twelve
+  monthly counts and the busiest month per category, and the years with activity. Migration `0025`
+  adds the `activity_month` table and backfills it from dated unit progress and game plays (counter
+  progress without dates is not backfilled). OpenAPI regenerated.
+
 ## [0.4.2] - 2026-12-30
 
 ### Added
