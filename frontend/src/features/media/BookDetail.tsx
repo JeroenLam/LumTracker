@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { FormSheet } from "@/components/FormSheet";
 import { Section } from "@/components/Section";
 import { statusLabel } from "@/features/library/statuses";
 import { GroupsPanel } from "@/features/groups/GroupsPanel";
 import { useIsMobile } from "@/ui/useUiMode";
 import { useModulePath } from "@/modules/useCurrentModule";
 import { useEntryDetail, type MediaDetail } from "./api";
+import { EditBookForm } from "./EditBookForm";
+import { secondaryClass } from "./bookFields";
 import { LibraryPanel } from "./LibraryPanel";
 import { RefreshNowButton } from "./RefreshNowButton";
 
@@ -84,6 +87,7 @@ export function BookDetail({ media }: { media: MediaDetail }) {
   const year = media.start_date ? media.start_date.slice(0, 4) : null;
   // A book added by hand has no provider to refresh from (the server answers 409).
   const manual = media.source === "manual";
+  const [editing, setEditing] = useState(false);
 
   const facts: [string, React.ReactNode][] = [];
   if (authors.length > 0) facts.push(["Authors", authors.join(", ")]);
@@ -123,7 +127,22 @@ export function BookDetail({ media }: { media: MediaDetail }) {
           </div>
         )}
       </dl>
-      {!manual && <RefreshNowButton mediaId={media.id} />}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          aria-expanded={editing}
+          onClick={() => setEditing(true)}
+          className={secondaryClass}
+        >
+          Edit details
+        </button>
+        {!manual && <RefreshNowButton mediaId={media.id} />}
+      </div>
+      {editing && (
+        <FormSheet title="Edit details" onClose={() => setEditing(false)}>
+          <EditBookForm media={media} onClose={() => setEditing(false)} />
+        </FormSheet>
+      )}
     </div>
   );
 

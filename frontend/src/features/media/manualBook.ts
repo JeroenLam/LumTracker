@@ -104,10 +104,8 @@ export function authorList(text: string): string[] {
 
 const opt = (s: string): string | null => (s.trim() === "" ? null : s.trim());
 
-/** Check the form. Returns the request body when everything is valid, else the messages. */
-export function validateManualBook(
-  f: ManualBookFields,
-): { errors: ManualBookErrors; body: null } | { errors: null; body: Schema["ManualBookIn"] } {
+/** The field errors of the form, the same checks the server makes (empty when all is well). */
+export function checkManualBookFields(f: ManualBookFields): ManualBookErrors {
   const errors: ManualBookErrors = {};
   const title = f.title.trim();
   if (!title) errors.title = "A book needs a title.";
@@ -117,18 +115,14 @@ export function validateManualBook(
   if (authors.length > MAX_AUTHORS) errors.authors = `A book can list at most ${MAX_AUTHORS} authors.`;
   else if (authors.some((a) => a.length > 256)) errors.authors = "An author name can be at most 256 characters.";
 
-  let year: number | null = null;
   if (f.year.trim() !== "") {
     const n = Number(f.year.trim());
     if (!/^\d+$/.test(f.year.trim()) || n < 1 || n > 9999) errors.year = "Year must be a whole number between 1 and 9999.";
-    else year = n;
   }
 
-  let pageCount: number | null = null;
   if (f.pageCount.trim() !== "") {
     const n = Number(f.pageCount.trim());
     if (!/^\d+$/.test(f.pageCount.trim()) || n < 1) errors.pageCount = "Page count must be a whole number of 1 or more.";
-    else pageCount = n;
   }
 
   if (f.language.trim() !== "" && !LANGUAGE.test(f.language.trim())) {
@@ -157,15 +151,26 @@ export function validateManualBook(
   for (const [field, max, message] of long) {
     if (f[field].trim().length > max) errors[field] = message;
   }
+  return errors;
+}
 
+/** Check the form. Returns the request body when everything is valid, else the messages. */
+export function validateManualBook(
+  f: ManualBookFields,
+): { errors: ManualBookErrors; body: null } | { errors: null; body: Schema["ManualBookIn"] } {
+  const errors = checkManualBookFields(f);
   if (Object.keys(errors).length > 0) return { errors, body: null };
+  const isbn10 = f.isbn10.trim() === "" ? null : cleanIsbn(f.isbn10);
+  const isbn13 = f.isbn13.trim() === "" ? null : cleanIsbn(f.isbn13);
+  const pageCount = f.pageCount.trim() === "" ? null : Number(f.pageCount.trim());
+  const year = f.year.trim() === "" ? null : Number(f.year.trim());
   return {
     errors: null,
     body: {
       media_type: "book",
-      title,
+      title: f.title.trim(),
       subtitle: opt(f.subtitle),
-      authors,
+      authors: authorList(f.authors),
       publisher: opt(f.publisher),
       year,
       language: opt(f.language)?.toLowerCase() ?? null,
