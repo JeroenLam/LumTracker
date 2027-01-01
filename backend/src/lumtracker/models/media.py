@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Column,
@@ -86,6 +87,9 @@ class Media(Base):
     #: ``manual`` for items a user created without any provider (never refreshed); ``None`` for
     #: everything the providers supplied.
     source: Mapped[MediaSource | None] = mapped_column(str_enum(MediaSource), default=None)
+    #: Book fields a user edited by hand (``PATCH /api/media/{id}/book``, see
+    #: ``aggregation/pins.py``): a provider refresh keeps their stored values.
+    pinned_fields: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     metadata_refreshed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)

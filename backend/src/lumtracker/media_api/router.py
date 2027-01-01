@@ -16,6 +16,7 @@ from lumtracker.auth.deps import current_user
 from lumtracker.db import get_session
 from lumtracker.library.released import latest_chapter_of
 from lumtracker.library.router import MediaSummary
+from lumtracker.media_api.book_edit import BookPatch, patch_book
 from lumtracker.media_api.manual import ManualBookIn, ManualMediaOut, create_manual_book
 from lumtracker.media_api.manual_series import (
     ManualSeriesIn,
@@ -41,6 +42,9 @@ from lumtracker.models import (
     User,
 )
 from lumtracker.preferences.deps import TitlePreference
+from lumtracker.providers import NotFound, ProviderError
+from lumtracker.refresh import service as refresh_service
+from lumtracker.sources.service import disabled_providers
 from lumtracker.titles import TitleLanguage, display_title
 
 router = APIRouter(prefix="/api/media", tags=["media"])
@@ -142,6 +146,8 @@ class MediaDetailOut(BaseModel):
     library_entry_id: int | None
     #: Season number to name, for the seasons that have one (``docs/manual-series.md``).
     season_names: dict[int, str] = Field(default_factory=dict)
+    #: Book fields a user edited by hand; a provider refresh keeps them (``docs/books.md``).
+    pinned_fields: list[str] = Field(default_factory=list)
 
     @classmethod
     def of(
@@ -223,6 +229,7 @@ class MediaDetailOut(BaseModel):
             ],
             library_entry_id=library_entry_id,
             season_names=dict(season_names or {}),
+            pinned_fields=list(m.pinned_fields or []),
         )
 
 
@@ -331,4 +338,46 @@ async def patch_manual_series_route(
     unknown media, ``422`` when it is not a manual anime or series.
     """
     await patch_manual_series(session, media_id, body)
+    return await load_media_detail(session, media_id, user.id, language)
+
+
+@router.patch("/{media_id}/book", response_model=MediaDetailOut)
+async def patch_book_route(
+    media_id: int,
+    body: BookPatch,
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(current_user)],
+    language: TitlePreference,
+) -> MediaDetailOut | JSONResponse:
+    """Edit the metadata of a book, manual or provider-sourced (see ``docs/books.md``).
+
+    Omitted fields are unchanged; ``null`` or blank clears a clearable field. A field the request
+    changes is pinned, so the provider refresh keeps it. ``reset`` hands fields back to the
+    providers and refreshes a provider-sourced book now (a failed refresh is a ``502``, and the
+    fields stay handed back). ``404`` unknown media, ``422`` not a book (or a reset on a book
+    added by hand), ``409`` an ISBN another book owns (with its id), ``422`` a cover that cannot be
+    cached.
+    """
+    outcome = await patch_book(session, request.app.state.images, media_id, body)
+    if isinstance(outcome, JSONResponse):
+        return outcome
+    if outcome:
+        try:
+            await refresh_service.refresh_item(
+                session,
+                request.app.state.aggregation,
+                media_id,
+                exclude=await disabled_providers(session, user.id),
+            )
+            await session.commit()
+        except LookupError:
+            raise HTTPException(status_code=404, detail="Media not found") from None
+        except (NotFound, ProviderError, TimeoutError) as exc:
+            await session.rollback()
+            raise HTTPException(
+                status_code=502,
+                detail=f"The fields were handed back to the providers, but the refresh failed: "
+                f"{exc}. Retry with POST /api/media/{media_id}/refresh.",
+            ) from exc
     return await load_media_detail(session, media_id, user.id, language)

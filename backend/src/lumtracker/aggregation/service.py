@@ -43,6 +43,7 @@ from lumtracker.aggregation.merge import (
     merge_units,
     pick_latest_chapter,
 )
+from lumtracker.aggregation.pins import ISBN_PINS, PINNED_ATTRIBUTES, pinned_fields
 from lumtracker.aggregation.policy import RefreshKind, RefreshPolicy
 from lumtracker.config import AggregationSettings
 from lumtracker.models import (
@@ -642,21 +643,29 @@ class AggregationService:
                 tag_links=[],
                 credits=[],
                 images=[],
+                pinned_fields=[],
             )
             session.add(media)
+        # Fields a user edited by hand keep their stored values (issue #121, aggregation/pins.py).
+        pinned = pinned_fields(media)
+        kept_attributes = {PINNED_ATTRIBUTES[name] for name in pinned & PINNED_ATTRIBUTES.keys()}
         for name in MERGED_SCALARS:
-            setattr(media, name, getattr(merged, name))
+            if name not in kept_attributes:
+                setattr(media, name, getattr(merged, name))
         if merged.release_status is not None:
             media.release_status = merged.release_status
         media.metadata_refreshed_at = now
         await session.flush()  # we need media.id below
 
-        self._sync_titles(media, merged)
-        await self._sync_external_ids(session, media, merged, warnings)
+        if "title" not in pinned:
+            self._sync_titles(media, merged)
+        await self._sync_external_ids(
+            session, media, merged, warnings, kept=pinned & frozenset(ISBN_PINS)
+        )
         await self._sync_genres(session, media, merged)
         await self._sync_tags(session, media, merged)
-        await self._sync_credits(session, media, merged)
-        self._sync_images(media, merged)
+        await self._sync_credits(session, media, merged, keep_authors="authors" in pinned)
+        self._sync_images(media, merged, keep_cover="cover" in pinned)
         await self._sync_relations(session, media, merged)
         await session.flush()
         return media
@@ -674,10 +683,18 @@ class AggregationService:
 
     @staticmethod
     async def _sync_external_ids(
-        session: AsyncSession, media: Media, merged: MergedMedia, warnings: list[str]
+        session: AsyncSession,
+        media: Media,
+        merged: MergedMedia,
+        warnings: list[str],
+        *,
+        kept: frozenset[str] = frozenset(),
     ) -> None:
+        """Bring the stored external ids in line with the merge; ``kept`` namespaces are pinned."""
         by_namespace = {e.provider: e for e in media.external_ids}
         for wanted in merged.external_ids:
+            if wanted.namespace in kept:
+                continue
             current = by_namespace.get(wanted.namespace)
             if current is not None:
                 if wanted.authoritative or current.external_id == wanted.external_id:
@@ -760,9 +777,14 @@ class AggregationService:
             media.tag_links.append(MediaTag(tag=tag, rank=dto.rank))
 
     @staticmethod
-    async def _sync_credits(session: AsyncSession, media: Media, merged: MergedMedia) -> None:
+    async def _sync_credits(
+        session: AsyncSession, media: Media, merged: MergedMedia, *, keep_authors: bool = False
+    ) -> None:
+        """Sync the credits; with ``keep_authors`` (authors pinned) the author roles are left as
+        stored, and the merge's author credits are not written."""
+        credits = [c for c in merged.credits if not (keep_authors and c.role is CreditRole.AUTHOR)]
         creators: dict[tuple[str, str], Creator] = {}
-        for dto in merged.credits:
+        for dto in credits:
             key = (dto.kind.value, dto.name)
             if key not in creators:
                 found = await session.scalar(
@@ -772,12 +794,15 @@ class AggregationService:
                     found = Creator(kind=dto.kind, name=dto.name)
                     session.add(found)
                 creators[key] = found
-        wanted = {(c.kind.value, c.name, c.role) for c in merged.credits}
+        wanted = {(c.kind.value, c.name, c.role) for c in credits}
         media.credits = [
-            c for c in media.credits if (c.creator.kind.value, c.creator.name, c.role) in wanted
+            c
+            for c in media.credits
+            if (keep_authors and c.role is CreditRole.AUTHOR)
+            or (c.creator.kind.value, c.creator.name, c.role) in wanted
         ]
         have = {(c.creator.kind.value, c.creator.name, c.role) for c in media.credits}
-        for dto in merged.credits:
+        for dto in credits:
             if (dto.kind.value, dto.name, dto.role) not in have:
                 media.credits.append(
                     MediaCredit(
@@ -788,9 +813,16 @@ class AggregationService:
                 )
 
     @staticmethod
-    def _sync_images(media: Media, merged: MergedMedia) -> None:
-        wanted = {(i.kind, i.url): i for i in merged.images}
-        media.images = [i for i in media.images if (i.kind, i.url) in wanted]  # keeps local_path
+    def _sync_images(media: Media, merged: MergedMedia, *, keep_cover: bool = False) -> None:
+        """Sync the images; with ``keep_cover`` (cover pinned) the stored covers are left alone."""
+
+        def pinned_cover(kind: ImageKind) -> bool:
+            return keep_cover and kind is ImageKind.COVER
+
+        wanted = {(i.kind, i.url): i for i in merged.images if not pinned_cover(i.kind)}
+        media.images = [  # keeps local_path
+            i for i in media.images if pinned_cover(i.kind) or (i.kind, i.url) in wanted
+        ]
         have = {(i.kind, i.url) for i in media.images}
         media.images.extend(
             MediaImage(kind=i.kind, url=i.url, width=i.width, height=i.height)
@@ -888,7 +920,8 @@ class AggregationService:
             return
         cache = self._images
         if media.media_type is MediaType.BOOK:
-            await self._cache_book_cover(media, cache)
+            if "cover" not in pinned_fields(media):  # a pinned cover is the user's choice
+                await self._cache_book_cover(media, cache)
             return
         chosen: dict[ImageKind, MediaImage] = {}
         for image in media.images:

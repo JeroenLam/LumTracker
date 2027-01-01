@@ -165,6 +165,49 @@ as for any book.
   [import-export.md](import-export.md#manual-books)). A restore onto the same installation reuses a
   manual book with the same title, authors and page count; one that no ISBN or twin finds is created.
 
+## Editing metadata
+
+`PATCH /api/media/{id}/book` edits the metadata of any book, manual (`source = manual`) or
+provider-sourced (issue #121). Signed in; any user, like the other media endpoints. Media is shared,
+so a book is not "yours" to edit alone. `404` for an unknown media, `422` when the media is not a
+book.
+
+Every field is optional. An omitted field is unchanged; a field sent as `null` or blank clears it
+where the field allows that:
+
+| Field | Rule |
+|---|---|
+| `title` | cannot be cleared (`422`). The English title row follows the edit, so the English preference shows it too |
+| `subtitle`, `publisher`, `language`, `edition`, `description` | `null` or blank clears; same limits and cleaning as the manual add |
+| `authors` | the full list: replaces the author credits (repeats and blanks dropped, at most 20). `[]` or `null` clears them. The order of the names is not kept (the API lists credits in storage order) |
+| `year` | `start_date` becomes 1 January of that year; `null` clears it |
+| `page_count` | `unit_count`; `null` clears it |
+| `isbn10`, `isbn13` | one edition: sending either rewrites the pair from what was sent (the other form is derived, as in the manual add), and `null` clears both. A number another book owns is `409` with its `media_id`, and nothing is written |
+| `cover_url` | cached through the image pipeline (as a manual cover); `null` removes the cover. A cover that cannot be saved is `422` with the reason, and the book is unchanged |
+| `reset` | a list of field names to hand back to the providers (see below) |
+
+The answer is the book's detail (`MediaDetailOut`, the same shape as `GET /api/media/{id}`). Every
+check runs before anything is written, so a refused request changes nothing.
+
+**Pinning.** A field the request *changes* is pinned: its name is added to `pinned_fields` on the
+detail. A value sent unchanged is not pinned, so a client that sends the whole form back pins
+nothing. The names are `title`, `subtitle`, `publisher`, `language`, `edition`, `description`,
+`year`, `page_count`, `authors`, `isbn10`, `isbn13` and `cover`. The aggregation refresh
+(`AggregationService._persist`, see `backend/src/lumtracker/aggregation/pins.py`) keeps a pinned
+field's stored value: the credits, the ISBN external ids and the covers that are pinned are not
+overwritten; everything else is refreshed as before. Pins are also kept for a manual book, where
+they only record what the user changed (for the UI's *edited* mark).
+
+**Reset.** `reset` removes the names from `pinned_fields` and hands the field back to the providers:
+
+* For a provider-sourced book the refresh runs in the same request (as the forced refresh does).
+  If the providers cannot answer, the fields stay handed back and the answer is `502` with the
+  reason; `POST /api/media/{id}/refresh` retries.
+* For a manual book `reset` is `422`: there is no provider to hand the field to.
+* A name that is not pinnable is `422`, and a field cannot be edited and reset in one request.
+
+`422` also covers an invalid value, with the same messages as the manual add.
+
 ## Aggregation: one `Media` per work
 
 Open Library and Google Books describe the same book, and usually several editions of it. The
