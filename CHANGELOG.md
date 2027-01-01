@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   language, edition, description, authors, year, page count, ISBNs and cover; a field the edit
   changes is pinned, so the provider refresh keeps it. `reset` hands fields back to the providers.
   The book detail returns `pinned_fields`. Migration `0026` adds `media.pinned_fields`.
+- Wrapped page at `/wrapped` (issue #120, see `docs/wrapped.md`, section In the app): a year
+  select limited to the years with activity (the year is in the URL), the year total and a monthly
+  column chart per category, the busiest month of each category, and totals across categories.
+  Linked from the Home page and the main navigation.
 
 ## [0.4.2] - 2026-12-30
 

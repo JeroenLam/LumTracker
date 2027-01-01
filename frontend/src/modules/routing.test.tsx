@@ -172,6 +172,7 @@ describe("module routes", () => {
       "Players",
       "Log play",
       "Stats",
+      "Wrapped",
       "Settings",
     ]);
   });
@@ -188,6 +189,7 @@ describe("module routes", () => {
       ["Discover", "/read/discover"],
       ["Calendar", "/read/calendar"],
       ["Stats", "/read/stats"],
+      ["Wrapped", "/wrapped"],
       ["Settings", "/settings"],
     ]);
   });

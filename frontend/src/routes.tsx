@@ -36,6 +36,7 @@ import { SettingsPage } from "@/pages/SettingsPage";
 import { SourcesPage } from "@/pages/SourcesPage";
 import { StatsPage } from "@/pages/StatsPage";
 import { UiModeRoot } from "@/ui/UiModeRoot";
+import { WrappedPage } from "@/features/wrapped/WrappedPage";
 
 /**
  * The screens of a media module (Watch, Read); paths are relative to the module's base path.
@@ -85,6 +86,7 @@ export const routes: RouteObject[] = [
             element: <Shell />,
             children: [
               { path: "hub", element: <HubPage /> },
+              { path: "wrapped", element: <WrappedPage /> },
               { path: "watch", element: <ModuleRoute module="watch" />, children: mediaModuleRoutes(<HomePage />) },
               { path: "read", element: <ModuleRoute module="read" />, children: mediaModuleRoutes(<ReadHomePage />) },
               { path: "games", element: <ModuleRoute module="games" />, children: gamesRoutes },

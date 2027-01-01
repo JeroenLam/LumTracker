@@ -75,6 +75,20 @@ Not backfilled:
 A year outside 1970 to 9999 is rejected with 422. Another user's activity is never included.
 The response models are in the OpenAPI document (`frontend/openapi.json`).
 
+## In the app
+
+The Wrapped page is at `/wrapped`, and is linked from the Home page and the main navigation.
+
+- The year is in the URL (`/wrapped?year=2026`), so a link to a past year works. The year select
+  lists only the years the API returns. Without a year, or with one that has no activity, the page
+  moves to the newest year with activity.
+- The highlights show the total across categories, how many categories have activity, and the
+  busiest month across categories.
+- Each category has its year total, its busiest month (for example "Busiest: March, 22 episodes")
+  and a column chart of the twelve months. A category with no activity in the year shows
+  "Nothing in {year}." instead of a chart.
+- Month names come from the browser locale.
+
 ## Storage
 
 Activity is stored in the `activity_month` table: one row per user, month and category, with a

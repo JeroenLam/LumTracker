@@ -31,7 +31,7 @@ describe("sidebar", () => {
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((l) => l.textContent)).toEqual([
-      "Home", "Library", "Groups", "Search", "Discover", "Calendar", "Stats", "Settings",
+      "Home", "Library", "Groups", "Search", "Discover", "Calendar", "Stats", "Wrapped", "Settings",
     ]);
     expect(within(nav).getByRole("link", { name: "Stats" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
