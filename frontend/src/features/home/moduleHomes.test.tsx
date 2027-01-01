@@ -149,6 +149,38 @@ describe("Read home", () => {
     expect(within(finished).getByText("Score 8")).toBeInTheDocument();
   });
 
+  it("splits reading now into Manga and Books, in that order", async () => {
+    mockApi({
+      ...auth,
+      ...modules(),
+      "GET /api/home": (req: Request) => {
+        if (new URL(req.url).searchParams.get("module") !== "read") return homeByModule(req);
+        return {
+          status: 200,
+          body: {
+            new_since: { groups: [], total_units: 0, latest: null },
+            upcoming: [],
+            entry_count: 3,
+            continue: [
+              { entry: entry(1, "book", "current", 12), next_unit: null, next_progress: 13, behind: 0 },
+              { entry: entry(4, "manga", "current", 3), next_unit: null, next_progress: 4, behind: 0 },
+            ],
+            planned: [],
+          },
+        };
+      },
+      "GET /api/library": { status: 200, body: page([]) },
+    });
+    renderApp("/read/home");
+    const reading = await screen.findByRole("region", { name: "Reading now" });
+    const headings = within(reading).getAllByRole("heading", { level: 3 });
+    expect(headings.map((h) => h.textContent)).toEqual(["Manga (1)", "Books (1)"]);
+    const manga = within(reading).getByRole("region", { name: "Manga (1)" });
+    expect(within(manga).getByRole("link", { name: "Title 104" })).toHaveAttribute("href", "/read/media/104");
+    const books = within(reading).getByRole("region", { name: "Books (1)" });
+    expect(within(books).getByRole("link", { name: "Title 101" })).toHaveAttribute("href", "/read/media/101");
+  });
+
   it("advances a book by one page from the reading card", async () => {
     const { fetchMock } = mockApi({
       ...auth,

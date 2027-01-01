@@ -9,6 +9,7 @@ import { initialSince } from "@/features/calendar/lastVisit";
 import { useModulePath } from "@/modules/useCurrentModule";
 import { useContinueStep, useHome } from "./api";
 import { ContinueCard } from "./ContinueCard";
+import { groupByType, READ_TYPE_ORDER } from "./groupByType";
 import { Empty, Section } from "./Sections";
 
 const card = "rounded-lg border border-slate-200 dark:border-slate-800";
@@ -77,11 +78,20 @@ export function ReadHomeView({ now = () => new Date() }: { now?: () => Date }) {
             Nothing in progress. <Link to={mp("/library?status=planning")} className="text-brand-600 underline dark:text-brand-500">Start one from your list</Link>.
           </Empty>
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {data.continue.map((item) => (
-              <ContinueCard key={item.entry.id} item={item} onStep={step} busy={pendingId === item.entry.id} />
+          <div className="space-y-5">
+            {groupByType(data.continue, READ_TYPE_ORDER).map(({ type, items }) => (
+              <section key={type.id} aria-labelledby={`read-reading-${type.id}`} className="space-y-2">
+                <h3 id={`read-reading-${type.id}`} className="text-sm font-semibold text-slate-600 dark:text-slate-400">
+                  {type.label} <span className="font-normal">({items.length})</span>
+                </h3>
+                <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {items.map((item) => (
+                    <ContinueCard key={item.entry.id} item={item} onStep={step} busy={pendingId === item.entry.id} />
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         )}
       </Section>
 
