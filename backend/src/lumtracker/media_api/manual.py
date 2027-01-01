@@ -65,6 +65,42 @@ def _clean_isbn(value: str, length: int, label: str) -> str:
     return isbn
 
 
+def clean_authors(raw_names: list[object]) -> list[str]:
+    """Author names as typed: spaces collapsed; blanks and repeats (any case) dropped."""
+    seen: set[str] = set()
+    names: list[str] = []
+    for raw in raw_names:
+        name = " ".join(str(raw).split())
+        if not name or name.casefold() in seen:
+            continue
+        if len(name) > 256:
+            raise ValueError("An author name can be at most 256 characters")
+        seen.add(name.casefold())
+        names.append(name)
+    if len(names) > MAX_AUTHORS:
+        raise ValueError(f"A book can list at most {MAX_AUTHORS} authors")
+    return names
+
+
+def clean_language(value: str | None) -> str | None:
+    """A short language code (``en``, ``pt-BR``), lower-cased; ``None`` stays ``None``."""
+    if value is None:
+        return None
+    if not _LANGUAGE.match(value.lower()):
+        raise ValueError("Language must be a short code such as en or pt-BR")
+    return value.lower()
+
+
+def clean_cover_url(value: str | None) -> str | None:
+    """The cover must be an http or https URL; ``None`` stays ``None``."""
+    if value is None:
+        return None
+    parts = urlsplit(value)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError("The cover must be an http or https image URL")
+    return value
+
+
 class ManualBookIn(BaseModel):
     """What the user typed for a book. Blank strings are treated as not given."""
 
@@ -106,40 +142,17 @@ class ManualBookIn(BaseModel):
     @field_validator("authors", mode="before")
     @classmethod
     def _authors(cls, value: object) -> object:
-        if not isinstance(value, list):
-            return value
-        seen: set[str] = set()
-        names: list[str] = []
-        for raw in value:
-            name = " ".join(str(raw).split())
-            if not name or name.casefold() in seen:
-                continue
-            if len(name) > 256:
-                raise ValueError("An author name can be at most 256 characters")
-            seen.add(name.casefold())
-            names.append(name)
-        if len(names) > MAX_AUTHORS:
-            raise ValueError(f"A book can list at most {MAX_AUTHORS} authors")
-        return names
+        return clean_authors(value) if isinstance(value, list) else value
 
     @field_validator("language")
     @classmethod
     def _language(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        if not _LANGUAGE.match(value.lower()):
-            raise ValueError("Language must be a short code such as en or pt-BR")
-        return value.lower()
+        return clean_language(value)
 
     @field_validator("cover_url")
     @classmethod
     def _cover(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        parts = urlsplit(value)
-        if parts.scheme not in ("http", "https") or not parts.hostname:
-            raise ValueError("The cover must be an http or https image URL")
-        return value
+        return clean_cover_url(value)
 
     @field_validator("isbn10")
     @classmethod
@@ -167,36 +180,43 @@ class ManualMediaOut(BaseModel):
     warnings: list[str]
 
 
-def isbn_keys(body: ManualBookIn) -> dict[str, str]:
-    """The ISBN external ids to store: the typed numbers, and the other form where one exists.
+def isbn_keys_of(isbn10: str | None, isbn13: str | None) -> dict[str, str]:
+    """The ISBN external ids of one edition: the given numbers, and the other form if there is one.
 
     An ISBN-10 always has an ISBN-13 form; an ISBN-13 has an ISBN-10 form only with the ``978``
     prefix (``979`` books have no ISBN-10). Storing both lets a later duplicate check, or a
-    provider's record, match the edition whichever form it uses.
+    provider's record, match the edition whichever form it uses. The numbers are already clean.
     """
     keys: dict[str, str] = {}
-    if body.isbn10:
-        keys["isbn10"] = body.isbn10
-        keys["isbn13"] = isbn13_of(body.isbn10) or ""
-    if body.isbn13:
-        keys["isbn13"] = body.isbn13
-        if body.isbn13.startswith("978"):
-            keys.setdefault("isbn10", _isbn10_from_isbn13(body.isbn13))
+    if isbn10:
+        keys["isbn10"] = isbn10
+        keys["isbn13"] = isbn13_of(isbn10) or ""
+    if isbn13:
+        keys["isbn13"] = isbn13
+        if isbn13.startswith("978"):
+            keys.setdefault("isbn10", _isbn10_from_isbn13(isbn13))
     return {k: v for k, v in keys.items() if v}
 
 
-async def _find_isbn(session: AsyncSession, values: set[str]) -> ExternalId | None:
+def isbn_keys(body: ManualBookIn) -> dict[str, str]:
+    """The ISBN external ids to store for a manual book (see :func:`isbn_keys_of`)."""
+    return isbn_keys_of(body.isbn10, body.isbn13)
+
+
+async def _find_isbn(
+    session: AsyncSession, values: set[str], *, except_media_id: int | None = None
+) -> ExternalId | None:
+    """The book that already owns one of ``values``; ``except_media_id`` is not counted."""
     if not values:
         return None
-    return await session.scalar(
-        select(ExternalId)
-        .where(
-            ExternalId.media_type == MediaType.BOOK,
-            ExternalId.provider.in_(ISBN_KEYS),
-            ExternalId.external_id.in_(values),
-        )
-        .limit(1)
+    stmt = select(ExternalId).where(
+        ExternalId.media_type == MediaType.BOOK,
+        ExternalId.provider.in_(ISBN_KEYS),
+        ExternalId.external_id.in_(values),
     )
+    if except_media_id is not None:
+        stmt = stmt.where(ExternalId.media_id != except_media_id)
+    return await session.scalar(stmt.limit(1))
 
 
 def _duplicate(found: ExternalId) -> JSONResponse:
@@ -209,6 +229,21 @@ def _duplicate(found: ExternalId) -> JSONResponse:
     )
 
 
+async def fetch_cover(images: ImageCache | None, url: str) -> MediaImage | str:
+    """The cover row for ``url``, or the reason it could not be cached (a ``str``).
+
+    With caching switched off the URL is kept without a download, as provider covers are kept.
+    """
+    if images is None:
+        return MediaImage(kind=ImageKind.COVER, url=url, provider="manual")
+    try:
+        local = await images.fetch(url)
+    except Exception as exc:  # any fetch or validation failure only costs the cover
+        logger.info("Manual cover %s not saved: %s", url, exc)
+        return f"The cover could not be saved ({exc})"
+    return MediaImage(kind=ImageKind.COVER, url=url, local_path=local, provider="manual")
+
+
 async def cache_cover(
     images: ImageCache | None, url: str, warnings: list[str], what: str = "book"
 ) -> MediaImage | None:
@@ -216,16 +251,11 @@ async def cache_cover(
 
     ``what`` names the item in the warning (books and manual series share this).
     """
-    if images is None:
-        # Caching is switched off: keep the URL, as provider covers are kept.
-        return MediaImage(kind=ImageKind.COVER, url=url, provider="manual")
-    try:
-        local = await images.fetch(url)
-    except Exception as exc:  # any fetch or validation failure only costs the cover
-        logger.info("Manual %s cover %s not saved: %s", what, url, exc)
-        warnings.append(f"The cover could not be saved ({exc}); the {what} was created without it")
+    cover = await fetch_cover(images, url)
+    if isinstance(cover, str):
+        warnings.append(f"{cover}; the {what} was created without it")
         return None
-    return MediaImage(kind=ImageKind.COVER, url=url, local_path=local, provider="manual")
+    return cover
 
 
 async def _author_credits(session: AsyncSession, names: list[str]) -> list[MediaCredit]:

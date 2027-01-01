@@ -1702,6 +1702,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/media/{media_id}/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Book Route
+         * @description Edit the metadata of a book, manual or provider-sourced (see ``docs/books.md``).
+         *
+         *     Omitted fields are unchanged; ``null`` or blank clears a clearable field. A field the request
+         *     changes is pinned, so the provider refresh keeps it. ``reset`` hands fields back to the
+         *     providers and refreshes a provider-sourced book now (a failed refresh is a ``502``, and the
+         *     fields stay handed back). ``404`` unknown media, ``422`` not a book (or a reset on a book
+         *     added by hand), ``409`` an ISBN another book owns (with its id), ``422`` a cover that cannot be
+         *     cached.
+         */
+        patch: operations["patch_book_route_api_media__media_id__book_patch"];
+        trace?: never;
+    };
     "/api/media/{media_id}/franchise": {
         parameters: {
             query?: never;
@@ -2785,6 +2812,42 @@ export interface components {
             truncated: boolean;
             /** Username */
             username: string;
+        };
+        /**
+         * BookPatch
+         * @description Changes to a book. Use ``model_fields_set``: an omitted field is unchanged.
+         *
+         *     A field sent as ``null`` (or blank) clears it, where the field allows that. ``title`` cannot be
+         *     cleared. ``authors`` takes the full list (``null`` or ``[]`` clears it). ``reset`` lists fields
+         *     to hand back to the providers; a field cannot be edited and reset in the same request.
+         */
+        BookPatch: {
+            /** Authors */
+            authors?: string[] | null;
+            /** Cover Url */
+            cover_url?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Edition */
+            edition?: string | null;
+            /** Isbn10 */
+            isbn10?: string | null;
+            /** Isbn13 */
+            isbn13?: string | null;
+            /** Language */
+            language?: string | null;
+            /** Page Count */
+            page_count?: number | null;
+            /** Publisher */
+            publisher?: string | null;
+            /** Reset */
+            reset?: string[];
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Year */
+            year?: number | null;
         };
         /**
          * CalendarItem
@@ -4331,6 +4394,8 @@ export interface components {
             metadata_refreshed_at: string | null;
             /** Original Title */
             original_title: string;
+            /** Pinned Fields */
+            pinned_fields?: string[];
             /** Publisher */
             publisher: string | null;
             /** Relations */
@@ -9742,6 +9807,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_book_route_api_media__media_id__book_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookPatch"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

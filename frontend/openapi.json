@@ -1635,6 +1635,167 @@
         "title": "BggSummary",
         "type": "object"
       },
+      "BookPatch": {
+        "description": "Changes to a book. Use ``model_fields_set``: an omitted field is unchanged.\n\nA field sent as ``null`` (or blank) clears it, where the field allows that. ``title`` cannot be\ncleared. ``authors`` takes the full list (``null`` or ``[]`` clears it). ``reset`` lists fields\nto hand back to the providers; a field cannot be edited and reset in the same request.",
+        "properties": {
+          "authors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authors"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "edition": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition"
+          },
+          "isbn10": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isbn10"
+          },
+          "isbn13": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isbn13"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "reset": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reset",
+            "type": "array"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "title": "BookPatch",
+        "type": "object"
+      },
       "CalendarItem": {
         "description": "One unit releasing in the requested range.",
         "properties": {
@@ -6084,6 +6245,13 @@
           "original_title": {
             "title": "Original Title",
             "type": "string"
+          },
+          "pinned_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pinned Fields",
+            "type": "array"
           },
           "publisher": {
             "anyOf": [
@@ -18048,6 +18216,59 @@
           }
         },
         "summary": "Get Media",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/media/{media_id}/book": {
+      "patch": {
+        "description": "Edit the metadata of a book, manual or provider-sourced (see ``docs/books.md``).\n\nOmitted fields are unchanged; ``null`` or blank clears a clearable field. A field the request\nchanges is pinned, so the provider refresh keeps it. ``reset`` hands fields back to the\nproviders and refreshes a provider-sourced book now (a failed refresh is a ``502``, and the\nfields stay handed back). ``404`` unknown media, ``422`` not a book (or a reset on a book\nadded by hand), ``409`` an ISBN another book owns (with its id), ``422`` a cover that cannot be\ncached.",
+        "operationId": "patch_book_route_api_media__media_id__book_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Book Route",
         "tags": [
           "media"
         ]

@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   monthly counts and the busiest month per category, and the years with activity. Migration `0025`
   adds the `activity_month` table and backfills it from dated unit progress and game plays (counter
   progress without dates is not backfilled). OpenAPI regenerated.
+- Editing the metadata of any book, manual or provider-sourced (issue #121, see `docs/books.md`,
+  section Editing metadata). `PATCH /api/media/{id}/book` changes the title, subtitle, publisher,
+  language, edition, description, authors, year, page count, ISBNs and cover; a field the edit
+  changes is pinned, so the provider refresh keeps it. `reset` hands fields back to the providers.
+  The book detail returns `pinned_fields`. Migration `0026` adds `media.pinned_fields`.
 
 ## [0.4.2] - 2026-12-30
 
