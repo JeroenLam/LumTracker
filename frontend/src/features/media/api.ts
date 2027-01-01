@@ -235,3 +235,50 @@ export function duplicateMediaId(error: unknown): number | null {
   const details = (error.body as { error?: { details?: { media_id?: unknown } } } | undefined)?.error?.details;
   return typeof details?.media_id === "number" ? details.media_id : null;
 }
+
+export type BookEdit = Schema["BookPatch"];
+
+/**
+ * Edit a book's metadata (`PATCH /api/media/{id}/book`) or hand fields back to the providers with
+ * `reset`. The answer is the refreshed detail, which replaces the cached media.
+ */
+export function useEditBook(mediaId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: BookEdit) =>
+      unwrap(
+        await api.PATCH("/api/media/{media_id}/book", {
+          params: { path: { media_id: mediaId } },
+          body,
+        }),
+      ),
+    onSuccess: (media) => {
+      qc.setQueryData(["media", mediaId], media);
+      void qc.invalidateQueries({ queryKey: ["library"] });
+    },
+  });
+}
+
+/**
+ * Hand one pinned field back to the providers. A failed refresh (`502`) still hands the field
+ * back on the server, so the media is refetched on failure too.
+ */
+export function useResetBookField(mediaId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (field: string) =>
+      unwrap(
+        await api.PATCH("/api/media/{media_id}/book", {
+          params: { path: { media_id: mediaId } },
+          body: { reset: [field] },
+        }),
+      ),
+    onSuccess: (media) => {
+      qc.setQueryData(["media", mediaId], media);
+      void qc.invalidateQueries({ queryKey: ["library"] });
+    },
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: ["media", mediaId] });
+    },
+  });
+}

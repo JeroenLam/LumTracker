@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Edit details for any book (issue #122, see `docs/books.md`, section Editing metadata). The book's media page
+  has an *Edit details* form for every field of `PATCH /api/media/{id}/book`: prefilled, saving only the changed
+  fields, author rows that work on a phone, and the ISBN, cover and reset messages shown next to their fields. A
+  provider book's pinned fields show an *edited* mark with *Reset to provider data*; a book added by hand has
+  neither, and the form says why.
 - Wrapped, a yearly summary of what you consumed (issue #119, see `docs/wrapped.md`). LumTracker
   records, per UTC month, how much you consumed in each category: anime episodes, series episodes,
   movies, manga chapters, book pages and game plays. A counter rise, a newly marked unit or a new

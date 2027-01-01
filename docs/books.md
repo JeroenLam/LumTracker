@@ -208,6 +208,17 @@ they only record what the user changed (for the UI's *edited* mark).
 
 `422` also covers an invalid value, with the same messages as the manual add.
 
+**In the UI.** The book's media page has an *Edit details* action (any book, manual or provider-sourced).
+The form is prefilled from the book, and saving sends only the fields that changed: an unchanged field is
+not sent, so it is not pinned, and a cleared clearable field is sent as `null`. Authors are one row per
+name, each with its own remove button, and an empty row is dropped. Changing either ISBN sends the pair.
+A `409` on an ISBN shows the existing book as a link; a `422` shows its message next to the field (the
+cover, for a cover that cannot be saved) and keeps the form open. A field the providers still own shows
+an *edited* mark (its pin is in `pinned_fields`), with a *Reset to provider data* action that sends
+`reset` for that field; a `502` from that reset is shown next to the field. A book added by hand has
+neither the mark nor the action, and the form says why: there is no provider value to return to. The
+form is a full-screen sheet on a phone, with Save and Cancel kept at the bottom.
+
 ## Aggregation: one `Media` per work
 
 Open Library and Google Books describe the same book, and usually several editions of it. The

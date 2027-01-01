@@ -1,8 +1,7 @@
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useState, type FormEvent } from "react";
 import { errorMessage } from "@/api/client";
-import { useModulePath } from "@/modules/useCurrentModule";
 import { duplicateMediaId, useCreateManualBook } from "./api";
+import { BookField, DuplicateNotice, FormError, primaryClass, secondaryClass } from "./bookFields";
 import {
   EMPTY_MANUAL_BOOK,
   validateManualBook,
@@ -10,14 +9,6 @@ import {
   type ManualBookField,
   type ManualBookFields,
 } from "./manualBook";
-
-const input =
-  "min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-base dark:border-slate-700 dark:bg-slate-900";
-const primary =
-  "inline-flex min-h-11 items-center justify-center rounded-md bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
-const secondary =
-  "inline-flex min-h-11 items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800";
-const hint = "text-sm text-slate-600 dark:text-slate-400";
 
 interface Props {
   /** Prefills the title (the search text the user could not find). */
@@ -36,7 +27,6 @@ export function ManualBookForm({ initialTitle = "", onCreated, onCancel }: Props
   const [f, setF] = useState<ManualBookFields>({ ...EMPTY_MANUAL_BOOK, title: initialTitle });
   const [errors, setErrors] = useState<ManualBookErrors>({});
   const create = useCreateManualBook();
-  const mp = useModulePath();
   const duplicate = duplicateMediaId(create.error);
 
   function submit(e: FormEvent) {
@@ -58,45 +48,17 @@ export function ManualBookForm({ initialTitle = "", onCreated, onCancel }: Props
       inputMode?: "numeric" | "text" | "url";
       maxLength?: number;
     } = {},
-  ): ReactNode => {
-    const helpId = `mb-${key}-help`;
-    const errorId = `mb-${key}-error`;
-    const describedBy = [options.help ? helpId : null, errors[key] ? errorId : null].filter(Boolean).join(" ");
-    const common = {
-      id: `mb-${key}`,
-      value: f[key],
-      onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-        setF((prev) => ({ ...prev, [key]: e.target.value })),
-      "aria-required": options.required ? true : undefined,
-      "aria-invalid": errors[key] ? true : undefined,
-      "aria-describedby": describedBy || undefined,
-      maxLength: options.maxLength,
-      className: input,
-    };
-    return (
-      <div className="flex flex-col gap-1 text-sm">
-        <label htmlFor={`mb-${key}`} className="font-medium">
-          {label}
-          {options.required && <span className="font-normal text-slate-500"> (required)</span>}
-        </label>
-        {options.textarea ? (
-          <textarea rows={key === "description" ? 4 : 2} {...common} />
-        ) : (
-          <input type={options.type ?? "text"} inputMode={options.inputMode} {...common} />
-        )}
-        {options.help && (
-          <p id={helpId} className={hint}>
-            {options.help}
-          </p>
-        )}
-        {errors[key] && (
-          <p id={errorId} className="text-red-700 dark:text-red-300">
-            {errors[key]}
-          </p>
-        )}
-      </div>
-    );
-  };
+  ) => (
+    <BookField
+      id={`mb-${key}`}
+      label={label}
+      value={f[key]}
+      onChange={(value) => setF((prev) => ({ ...prev, [key]: value }))}
+      error={errors[key]}
+      rows={key === "description" ? 4 : 2}
+      {...options}
+    />
+  );
 
   return (
     <form onSubmit={submit} aria-label="Add a book manually" className="space-y-4" noValidate>
@@ -127,29 +89,17 @@ export function ManualBookForm({ initialTitle = "", onCreated, onCancel }: Props
         {field("isbn13", "ISBN-13", { help: "Optional. Hyphens and spaces are fine." })}
       </div>
 
-      {duplicate !== null && (
-        <div role="alert" className="space-y-2 rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          <p>A book with this ISBN is already in LumTracker, so it was not added again.</p>
-          <Link
-            to={mp(`/media/${duplicate}`)}
-            className="inline-flex min-h-11 items-center font-medium text-brand-600 underline dark:text-brand-500"
-          >
-            Open the existing book
-          </Link>
-        </div>
-      )}
+      {duplicate !== null && <DuplicateNotice mediaId={duplicate} />}
       {create.isError && duplicate === null && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
-          {errorMessage(create.error, "Could not add the book")}
-        </p>
+        <FormError message={errorMessage(create.error, "Could not add the book")} />
       )}
 
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={create.isPending} className={primary}>
+        <button type="submit" disabled={create.isPending} className={primaryClass}>
           {create.isPending ? "Adding..." : "Add book"}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className={secondary}>
+          <button type="button" onClick={onCancel} className={secondaryClass}>
             Cancel
           </button>
         )}
