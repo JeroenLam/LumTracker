@@ -14,15 +14,15 @@ from lumtracker.db import alembic_config, run_migrations
 from test_migration_0020 import columns
 
 
-def test_0026_follows_0024() -> None:
+def test_0026_follows_0025() -> None:
     script = ScriptDirectory.from_config(alembic_config("sqlite+aiosqlite:///x.db"))
-    assert script.get_revision("0026").down_revision == "0024"
+    assert script.get_revision("0026").down_revision == "0025"
 
 
 def test_migration_0026_upgrades_and_downgrades(tmp_path: Path) -> None:
     db = tmp_path / "old.db"
     url = f"sqlite+aiosqlite:///{db}"
-    command.upgrade(alembic_config(url), "0024")
+    command.upgrade(alembic_config(url), "0025")
     assert "pinned_fields" not in columns(db, "media")
     with closing(sqlite3.connect(db)) as con:
         con.execute(
@@ -46,7 +46,7 @@ def test_migration_0026_upgrades_and_downgrades(tmp_path: Path) -> None:
         )
         con.commit()
 
-    command.downgrade(alembic_config(url), "0024")
+    command.downgrade(alembic_config(url), "0025")
 
     assert "pinned_fields" not in columns(db, "media")
     with closing(sqlite3.connect(db)) as con:

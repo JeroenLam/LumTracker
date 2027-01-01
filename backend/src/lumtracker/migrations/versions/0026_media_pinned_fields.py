@@ -6,7 +6,7 @@ hand on a book (``PATCH /api/media/{id}/book``); a provider refresh keeps those 
 downgrade drops the column, which loses only the pins.
 
 Revision ID: 0026
-Revises: 0024
+Revises: 0025
 Create Date: 2027-01-01 09:00:00.000000
 """
 
@@ -14,7 +14,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0026"
-down_revision = "0024"
+down_revision = "0025"
 branch_labels = None
 depends_on = None
 
