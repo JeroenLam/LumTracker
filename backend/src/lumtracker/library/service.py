@@ -15,6 +15,7 @@ sets *explicitly in the same request* always win over the automatic adjustments 
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -32,6 +33,7 @@ from lumtracker.library.released import (
 )
 from lumtracker.media_seasons import resolve_season_name, season_names_for
 from lumtracker.models import (
+    ActivityCategory,
     Genre,
     LibraryEntry,
     LibrarySeasonScore,
@@ -48,6 +50,7 @@ from lumtracker.models import (
 from lumtracker.models.types import utcnow
 from lumtracker.modules import MediaScope, in_scope, narrow
 from lumtracker.titles import TitleLanguage, fallback_kinds
+from lumtracker.wrapped import service as activity
 
 #: Unit kinds counted by ``LibraryEntry.progress`` (volumes have their own counter).
 PROGRESS_KINDS = (UnitKind.EPISODE, UnitKind.CHAPTER, UnitKind.MOVIE)
@@ -204,7 +207,33 @@ async def add_entry(
     session.add(entry)
     await session.flush()
     await sync_single_unit(session, entry)
+    await record_counter_gain(session, entry, previous=0)
     return entry
+
+
+async def update_entry(
+    session: AsyncSession,
+    entry: LibraryEntry,
+    fields: dict[str, Any],
+    *,
+    units_out: int | None = None,
+) -> None:
+    """The user's edit of an entry: apply ``fields``, keep the unit list in step, and record
+    any rise in the progress counter as activity (``docs/wrapped.md``)."""
+    previous = entry.progress
+    apply_changes(entry, entry.media, fields, units_out=units_out)
+    await sync_single_unit(session, entry)
+    await record_counter_gain(session, entry, previous=previous)
+
+
+async def record_counter_gain(session: AsyncSession, entry: LibraryEntry, *, previous: int) -> None:
+    """Record ``entry.progress - previous`` (only a rise counts) in the media's category."""
+    await activity.record(
+        session,
+        entry.user_id,
+        activity.counter_category(entry.media.media_type),
+        entry.progress - previous,
+    )
 
 
 async def sync_single_unit(session: AsyncSession, entry: LibraryEntry) -> None:
@@ -365,10 +394,14 @@ async def mark_units(
         )
     }
     changed = 0
+    newly: Counter[ActivityCategory] = Counter()
     for unit in units:
         if completed and unit.id not in have:
             session.add(UnitProgress(entry_id=entry.id, unit_id=unit.id, source=source))
             changed += 1
+            category = activity.unit_category(entry.media.media_type, unit.kind)
+            if category is not None:
+                newly[category] += 1
         elif not completed and unit.id in have:
             await session.execute(
                 delete(UnitProgress).where(
@@ -377,6 +410,9 @@ async def mark_units(
             )
             changed += 1
     await session.flush()
+    # Counted here, not in resync_progress: the counter change it makes is the same activity.
+    for category, n in newly.items():
+        await activity.record(session, entry.user_id, category, n)
     await resync_progress(session, entry)
     return changed
 

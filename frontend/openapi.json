@@ -50,6 +50,19 @@
         "title": "Activity",
         "type": "object"
       },
+      "ActivityCategory": {
+        "description": "What a month of activity counts (``activity_month.category``; see ``docs/wrapped.md``).\n\nThe five media categories equal their ``MediaType`` values; ``GAME`` counts game plays.",
+        "enum": [
+          "anime",
+          "series",
+          "movie",
+          "manga",
+          "book",
+          "game"
+        ],
+        "title": "ActivityCategory",
+        "type": "string"
+      },
       "ActivityPoint": {
         "properties": {
           "period": {
@@ -1727,6 +1740,46 @@
           "supports_webhook"
         ],
         "title": "CapabilitiesOut",
+        "type": "object"
+      },
+      "CategoryWrappedOut": {
+        "description": "One category over the year.",
+        "properties": {
+          "busiest_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Busiest Month"
+          },
+          "category": {
+            "$ref": "#/components/schemas/ActivityCategory"
+          },
+          "months": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 12,
+            "minItems": 12,
+            "title": "Months",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "total",
+          "months",
+          "busiest_month"
+        ],
+        "title": "CategoryWrappedOut",
         "type": "object"
       },
       "ChannelOut": {
@@ -12051,6 +12104,36 @@
         ],
         "title": "WatchProviderOut",
         "type": "object"
+      },
+      "WrappedOut": {
+        "description": "The Wrapped summary of one year.",
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryWrappedOut"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          },
+          "years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "year",
+          "years",
+          "categories"
+        ],
+        "title": "WrappedOut",
+        "type": "object"
       }
     }
   },
@@ -19010,6 +19093,58 @@
         "summary": "List Regions",
         "tags": [
           "streaming"
+        ]
+      }
+    },
+    "/api/wrapped": {
+      "get": {
+        "description": "The user's activity in ``year`` (default: the current UTC year), per category.",
+        "operationId": "wrapped_api_wrapped_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1970,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WrappedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wrapped",
+        "tags": [
+          "wrapped"
         ]
       }
     }

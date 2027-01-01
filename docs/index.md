@@ -31,6 +31,7 @@ Using LumTracker day to day.
 - [Automation](automation.md): rules that react to a new episode or chapter.
 - [Notifications](notifications.md): what is sent when something new appears.
 - [Stats](stats.md) and [Stats UI](ui-stats.md): how the figures are computed.
+- [Wrapped](wrapped.md): the yearly summary of what you consumed per category and month, and what counts.
 
 **Read: manga and books**
 
@@ -101,6 +102,7 @@ Working on LumTracker: the design, the API and the extension points.
 - [Titles](titles.md) and [Groups](groups.md): the title and grouping rules the API applies.
 - [Discovery](discovery.md) and [Search](search.md): the API behind the Discover and Search screens.
 - [Library API](library.md) and [Stats](stats.md): the library and statistics endpoints.
+- [Wrapped](wrapped.md): the `GET /api/wrapped` yearly summary.
 
 **Integrations**
 

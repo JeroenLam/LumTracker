@@ -132,6 +132,20 @@ class MediaSource(StrEnum):
     MANUAL = "manual"  # a book typed in by a user (issue #88); never refreshed from providers
 
 
+class ActivityCategory(StrEnum):
+    """What a month of activity counts (``activity_month.category``; see ``docs/wrapped.md``).
+
+    The five media categories equal their ``MediaType`` values; ``GAME`` counts game plays.
+    """
+
+    ANIME = "anime"
+    SERIES = "series"
+    MOVIE = "movie"
+    MANGA = "manga"
+    BOOK = "book"
+    GAME = "game"
+
+
 class ProgressSource(StrEnum):
     """Where a unit-progress record came from."""
 

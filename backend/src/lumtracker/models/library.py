@@ -18,7 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import expression
 
 from lumtracker.db import Base
-from lumtracker.models.enums import LibraryStatus, ProgressSource
+from lumtracker.models.enums import ActivityCategory, LibraryStatus, ProgressSource
 from lumtracker.models.media import Media, MediaUnit
 from lumtracker.models.types import UTCDateTime, cascade_fk, str_enum, utcnow
 
@@ -95,6 +95,22 @@ class UnitProgress(Base):
 
     entry: Mapped[LibraryEntry] = relationship(back_populates="unit_progress")
     unit: Mapped[MediaUnit] = relationship()
+
+
+class ActivityMonth(Base):
+    """Consumption a user recorded in one UTC calendar month, per category (``docs/wrapped.md``).
+
+    Counts only grow: a decrease (unmarking, lowering a counter, deleting a play) does not
+    subtract. Rows are created on the first increase and updated by upsert.
+    """
+
+    __tablename__ = "activity_month"
+    __table_args__ = (CheckConstraint("count >= 0", name="count_nonneg"),)
+
+    user_id: Mapped[int] = mapped_column(cascade_fk("user.id"), primary_key=True)
+    month: Mapped[str] = mapped_column(String(7), primary_key=True)  # "YYYY-MM", UTC
+    category: Mapped[ActivityCategory] = mapped_column(str_enum(ActivityCategory), primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class LibrarySeasonScore(Base):

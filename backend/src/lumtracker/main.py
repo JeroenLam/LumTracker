@@ -59,6 +59,7 @@ from lumtracker.sources.router import router as sources_router
 from lumtracker.static import mount_static
 from lumtracker.stats.router import router as stats_router
 from lumtracker.watch.router import router as watch_router
+from lumtracker.wrapped.router import router as wrapped_router
 
 logger = logging.getLogger(__name__)
 
@@ -156,6 +157,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(calendar_router)
     app.include_router(home_router)
     app.include_router(stats_router)
+    app.include_router(wrapped_router)
     app.include_router(search_router)
     app.include_router(sources_router)
     app.include_router(preferences_router)

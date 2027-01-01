@@ -582,8 +582,7 @@ async def update_entry(
     entry = await _owned(session, user, entry_id)
     try:
         out = (await units_out_for(session, [entry.media]))[entry.media_id]
-        service.apply_changes(entry, entry.media, body.changes(), units_out=out)
-        await service.sync_single_unit(session, entry)
+        await service.update_entry(session, entry, body.changes(), units_out=out)
     except LibraryError as exc:
         await session.rollback()
         raise _http(exc) from exc
