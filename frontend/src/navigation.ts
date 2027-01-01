@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { SettingsIcon, type IconProps } from "@/layout/icons";
+import { SettingsIcon, StatsIcon, type IconProps } from "@/layout/icons";
 
 /**
  * A navigation entry. For a module's own entries (`ModuleDef.navItems`) `to` is relative to the
@@ -22,6 +22,7 @@ export interface NavItem {
 /** Entries shared by every module (not scoped to one). Each module's own entries are in `modules/registry.ts`. */
 export const NAV_ITEMS: readonly NavItem[] = [
   // Automation, Import / export and Integrations are tabs of Settings (see SETTINGS_TABS).
+  { to: "/wrapped", label: "Wrapped", icon: StatsIcon, group: "primary" },
   { to: "/settings", label: "Settings", icon: SettingsIcon, group: "bottom" },
 ];
 

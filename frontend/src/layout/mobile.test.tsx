@@ -119,7 +119,7 @@ describe("mobile shell", () => {
     expect(router.state.location.pathname).toBe("/watch/search");
   });
 
-  it("More opens a sheet with Groups, Discover, Stats and Settings, and closes on navigation", async () => {
+  it("More opens a sheet with Groups, Discover, Stats, Wrapped and Settings, and closes on navigation", async () => {
     mockApi({ ...auth, "GET /api/me/preferences": prefs(), ...emptyLibrary, "GET /api/groups": { status: 200, body: { items: [] } } });
     const { router } = renderApp("/watch/library");
     const more = await screen.findByRole("button", { name: "More" });
@@ -132,6 +132,7 @@ describe("mobile shell", () => {
       "Groups",
       "Discover",
       "Stats",
+      "Wrapped",
       "Settings",
     ]);
     expect(within(sheet).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
